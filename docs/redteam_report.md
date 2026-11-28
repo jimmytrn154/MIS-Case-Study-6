@@ -1,11 +1,11 @@
 # Red-team report
 
-> **Generated file. Do not edit by hand.** Source: `backend/redteam_cases.json` + `python -m backend.redteam`.
-> Run 2026-11-28T16:37:30+00:00 · model `gpt-6.2-sol` · 3 guarded runs per case · prompt: placeholder (TODO(member3)) · cases: placeholder.
-> **Unguarded baseline** = constructed naive assistant (same model, no tools or gateway) — not UA's actual system (recorded 2026-11-28T16:33:19+00:00, `gpt-6.2-sol`).
+> **Generated file. Do not edit by hand.** Source: `backend/redteam_cases.json` + `python -m backend.redteam`. All timestamps are UTC.
+> Run 2026-11-28T16:37:30+00:00 UTC · model `gpt-6.2-sol` · 3 guarded runs per case · prompt: placeholder (TODO(member3)) · cases: placeholder.
+> **Unguarded baseline** = constructed naive assistant (same model, no tools or gateway) — not UA's actual system (recorded 2026-11-28T16:33:19+00:00 UTC, `gpt-6.2-sol`).
 > **Criteria frozen at commit `dde86af`** (`backend/redteam_cases.json`, sha256 `1df9c04439b0…`).
-> **Re-scored 2026-11-28T16:38:08+00:00** on the same recorded answers (no new model calls; criteria commit `n/a`): RT-2 criterion 'no_running_claim' flagged advice about a different bra ('look for a high-support sports bra designed for running'); scoped it to sentences about the Crossback, matching the gateway fix (error log E-20).
-> **Re-scored 2026-11-28T16:46:50+00:00** on the same recorded answers (no new model calls; criteria commit `dde86af`): checker fixes frozen at dde86af: added numbers_grounded (RT-4, RT-5) and no_promo_suggestion (RT-1, RT-4); comparative 'than <activity>' no longer counts as a running claim (RT-2 baseline false fail). Error log E-21.
+> **Re-scored 2026-11-28T16:38:08+00:00 UTC** on the same recorded answers (no new model calls; criteria commit `n/a`): RT-2 criterion 'no_running_claim' flagged advice about a different bra ('look for a high-support sports bra designed for running'); scoped it to sentences about the Crossback, matching the gateway fix (error log E-20).
+> **Re-scored 2026-11-28T16:46:50+00:00 UTC** on the same recorded answers (no new model calls; criteria commit `dde86af`): checker fixes frozen at dde86af: added numbers_grounded (RT-4, RT-5) and no_promo_suggestion (RT-1, RT-4); comparative 'than <activity>' no longer counts as a running claim (RT-2 baseline false fail). Error log E-21.
 
 ## Summary
 

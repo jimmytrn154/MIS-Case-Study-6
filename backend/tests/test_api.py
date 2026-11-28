@@ -214,3 +214,30 @@ def test_escalate_endpoint_for_buttons(client):
 
 def test_admin_reload(client):
     assert "prompts/agent_prompt.md" in client.post("/api/admin/reload").json()["reloaded"]
+
+
+# --- M6 ------------------------------------------------------------------------
+def test_jsonld_endpoint(client):
+    ld = client.get("/api/products/UA-1375127/jsonld").json()
+    assert ld["@type"] == "Product" and "availability" not in ld["offers"]
+    assert client.get("/api/products/UA-1375127/jsonld?mode=failing").status_code == 404
+    assert "offers" not in client.get("/api/products/UA-1377043/jsonld").json()
+
+
+def test_nl_search_endpoint_and_status_split(client):
+    fake = FakeLLM([{"output": {"filters": [{"field": "category", "value": "footwear", "query_phrase": "shoes"}],
+                                "max_price": None, "unmapped": []}}], model="gpt-6-luna")
+    app_module.set_nl_llm(fake)
+    try:
+        r = client.post("/api/search/nl", json={"query": "shoes", "session_id": "nl-api-session"}).json()
+    finally:
+        app_module.set_nl_llm(None)
+    assert {x["sku_id"] for x in r["results"]} == {"UA-3026175", "UA-3026179", "UA-3027523"}
+    st = client.get("/api/admin/status?session_id=nl-api-session").json()
+    assert st["spend_split"]["session"]["nl_search_usd"] > 0 and st["nl_search_model"] == "gpt-6-luna"
+    assert client.get("/api/audit").json()["nl_cost"]["queries"] == 1
+
+
+def test_turnaround_keyword_q(client):
+    r = client.get("/api/products?mode=turnaround&q=swacket").json()
+    assert [p["sku_id"] for p in r["items"]] == ["UA-1375127"]

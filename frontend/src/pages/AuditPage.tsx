@@ -94,6 +94,8 @@ export function AuditPage() {
                 <dt>This session</dt><dd className={caps.session_hit ? "font-bold text-rose-700" : ""}>{usd(caps.session_spend_usd)} / {usd(caps.session_cap_usd, 2)}</dd>
                 <dt>Today (all sessions)</dt><dd className={caps.daily_hit ? "font-bold text-rose-700" : ""}>{usd(caps.daily_spend_usd)} / {usd(caps.daily_cap_usd, 2)}</dd>
                 <dt>Admin override</dt><dd>{caps.override ? <strong className="text-amber-700">ON (development)</strong> : "off"}</dd>
+                <dt>Today: chat / NL search</dt><dd>{usd(status?.spend_split.today.chat_usd)} / {usd(status?.spend_split.today.nl_search_usd, 5)}</dd>
+                {status?.spend_split.session && (<><dt>Session: chat / NL search</dt><dd>{usd(status.spend_split.session.chat_usd)} / {usd(status.spend_split.session.nl_search_usd, 5)}</dd></>)}
               </dl>
             ) : <Loading />}
           </section>
@@ -103,6 +105,7 @@ export function AuditPage() {
               <p className="mt-1 text-xs">
                 {summary.cost.turns} turns · mean {usd(summary.cost.mean_usd)} · median {usd(summary.cost.median_usd)}
                 <br />range {usd(summary.cost.min_usd)}–{usd(summary.cost.max_usd)} · total {usd(summary.cost.total_usd)}
+                <br />NL search ({status?.nl_search_model}): {summary.nl_cost.queries} queries · mean {usd(summary.nl_cost.mean_usd, 6)} · median {usd(summary.nl_cost.median_usd, 6)}
               </p>
             ) : <Loading />}
           </section>

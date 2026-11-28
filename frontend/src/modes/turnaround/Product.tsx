@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { api } from "../../api/client";
 import type { FitAdvice, Product } from "../../api/types";
 import { Chip, Loading, Price, Reviews, RouteChoices, StoreStatus } from "../../components/Bits";
 import { SimulatedTag } from "../../components/Chrome";
@@ -13,6 +15,7 @@ export function TurnaroundProduct({ p }: { p: Product }) {
   const pref = useStore((s) => s.preferred[p.sku_id]);
   const setPreferred = useStore((s) => s.setPreferred);
   const fit = useFit(p.sku_id);
+  useJsonLd(p.sku_id);
   const route = useRoute([{ sku_id: p.sku_id, qty: 1 }], pref ? { [p.sku_id]: pref } : null);
 
   return (
@@ -212,4 +215,22 @@ function Faq({ p }: { p: Product }) {
       </div>
     </section>
   );
+}
+
+/** schema.org JSON-LD in <head> for Turnaround product pages only (§11.3). Built by the backend from
+ *  seo.schema_org with availability replaced by a "simulated" property; removed when the page unmounts. */
+function useJsonLd(sku: string) {
+  useEffect(() => {
+    let alive = true;
+    const el = document.createElement("script");
+    el.type = "application/ld+json";
+    el.id = "pim-jsonld";
+    api.jsonld(sku).then((ld) => {
+      if (!alive) return;
+      el.textContent = JSON.stringify(ld, null, 2);
+      document.getElementById("pim-jsonld")?.remove();
+      document.head.appendChild(el);
+    }).catch(() => undefined);
+    return () => { alive = false; el.remove(); };
+  }, [sku]);
 }

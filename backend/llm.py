@@ -67,11 +67,14 @@ class LLMClient(Protocol):
 class OpenAIClient:
     """Live client. store=False: OpenAI keeps no conversation state; reasoning is replayed encrypted."""
 
-    def __init__(self, model: Optional[str] = None, moderation_model: Optional[str] = None):
+    def __init__(self, model: Optional[str] = None, moderation_model: Optional[str] = None,
+                 reasoning_effort: Optional[str] = None, max_output_tokens: Optional[int] = None):
         from openai import OpenAI   # imported lazily so tests never need the SDK configured
         self._client = OpenAI()
         self.model = model or config.OPENAI_CHAT_MODEL
         self.moderation_model = moderation_model or config.OPENAI_MODERATION_MODEL
+        self.reasoning_effort = reasoning_effort or C.AGENT_REASONING_EFFORT
+        self.max_output_tokens = max_output_tokens or C.AGENT_MAX_OUTPUT_TOKENS
 
     def respond(self, *, instructions, input_items, tools, text_format, tool_choice="auto") -> LLMResult:
         t0 = time.perf_counter()
@@ -82,8 +85,8 @@ class OpenAIClient:
             tools=tools,
             tool_choice=tool_choice,
             text={"format": text_format},
-            reasoning={"effort": C.AGENT_REASONING_EFFORT},
-            max_output_tokens=C.AGENT_MAX_OUTPUT_TOKENS,
+            reasoning={"effort": self.reasoning_effort},
+            max_output_tokens=self.max_output_tokens,
             store=False,
             include=["reasoning.encrypted_content"],
         )

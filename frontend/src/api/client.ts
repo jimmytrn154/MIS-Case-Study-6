@@ -1,7 +1,7 @@
 // Real API client. A mock client with the same interface serves recorded fixtures in M7 (replay mode).
 import type {
   AdminStatus, AuditEvent, AuditSummary, CatalogResponse, ChatResponse, FitAdvice, ImageEntry, Mode,
-  ObservedFailures, Product, Queue, Quote, RouteResponse,
+  NLResult, ObservedFailures, Product, Queue, Quote, RouteResponse,
 } from "./types";
 
 export interface CartLine { sku_id: string; qty: number; fulfilment?: string }
@@ -52,6 +52,12 @@ export const api = {
   },
   setKillswitch(on: boolean) {
     return http<{ killswitch: boolean }>("/api/admin/killswitch", { method: "POST", body: JSON.stringify({ on }) });
+  },
+  nlSearch(query: string, session_id: string) {
+    return http<NLResult>("/api/search/nl", { method: "POST", body: JSON.stringify({ query, session_id }) });
+  },
+  jsonld(sku: string) {
+    return http<Record<string, unknown>>(`/api/products/${encodeURIComponent(sku)}/jsonld?mode=turnaround`);
   },
   auditSummary() {
     return http<AuditSummary>("/api/audit?limit=50");

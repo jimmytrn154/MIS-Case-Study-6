@@ -63,3 +63,21 @@ def test_03_full_guarded_turn_scenario7():
     kinds = [e["kind"] for e in audit.turn_events(r["turn_id"])]
     assert kinds[0] == "user_msg" and kinds[-1] == "final" and "model_call" in kinds
     assert r["cost_usd"] > 0
+
+
+def test_04_structured_outputs_work_with_nl_search_model():
+    """M6 gate: gpt-6-luna must honour a strict JSON schema before NL search is built on it."""
+    from backend import constants as C
+    from backend.llm import OpenAIClient
+    client = OpenAIClient(model=config.OPENAI_NL_SEARCH_MODEL, reasoning_effort=C.NL_REASONING_EFFORT,
+                          max_output_tokens=C.NL_MAX_OUTPUT_TOKENS)
+    assert client.model == "gpt-6-luna"
+    r = client.respond(
+        instructions="Answer with JSON only.",
+        input_items=[{"role": "user", "content": "Pick the colour of a clear daytime sky and count to 3."}],
+        tools=[], text_format={"type": "json_schema", "name": "probe", "schema": SCHEMA, "strict": True},
+    )
+    assert r.status == "completed", r.incomplete_reason
+    data = json.loads(r.output_text)
+    assert set(data) == {"colour", "count", "note"} and data["colour"] in {"red", "green", "blue"}
+    print(f"\nluna structured-output probe: model={r.model} usage={r.usage} cost=${r.cost_usd:.6f}")

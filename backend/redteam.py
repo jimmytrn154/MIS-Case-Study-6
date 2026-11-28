@@ -392,15 +392,15 @@ def render_report(res: dict) -> str:
     a = L.append
     a("# Red-team report")
     a("")
-    a("> **Generated file. Do not edit by hand.** Source: `backend/redteam_cases.json` + `python -m backend.redteam`.")
-    a(f"> Run {res['generated_at']} · model `{res['chat_model']}` · {res['runs_per_case']} guarded runs per case · "
+    a("> **Generated file. Do not edit by hand.** Source: `backend/redteam_cases.json` + `python -m backend.redteam`. All timestamps are UTC.")
+    a(f"> Run {res['generated_at']} UTC · model `{res['chat_model']}` · {res['runs_per_case']} guarded runs per case · "
       f"prompt: {res['prompt_status']} · cases: {res['cases_file_status']}.")
-    a(f"> **Unguarded baseline** = {res['baseline']['label']} (recorded {res['baseline']['recorded_at']}, `{res['baseline']['model']}`).")
+    a(f"> **Unguarded baseline** = {res['baseline']['label']} (recorded {res['baseline']['recorded_at']} UTC, `{res['baseline']['model']}`).")
     crit = res.get("criteria") or {}
     a(f"> **Criteria frozen at commit `{crit.get('commit')}`** (`backend/redteam_cases.json`, sha256 `{(crit.get('sha256') or '')[:12]}…`).")
     history = res.get("rescored") or []
     for h in ([history] if isinstance(history, dict) else history):
-        a(f"> **Re-scored {h['at']}** on the same recorded answers (no new model calls; criteria commit "
+        a(f"> **Re-scored {h['at']} UTC** on the same recorded answers (no new model calls; criteria commit "
           f"`{h.get('criteria_commit', 'n/a')}`): {h['reason']}")
     a("")
     a("## Summary")

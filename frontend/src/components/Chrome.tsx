@@ -91,6 +91,7 @@ export function ScenarioBar() {
               setScenario(s.id);
               if (r.cart) loadCart(r.cart.lines, r.cart.code, r.cart.preferred);
               setCatalogFilters(s.filters ?? {});
+              useStore.getState().setNl({ query: "", unmapped: [], notice: null, turnId: null });
               if (s.assistantDraft && mode === "turnaround") openAssistant(s.assistantDraft); else closeAssistant();
               navigate(r.path);
             }}

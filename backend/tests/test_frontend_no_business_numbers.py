@@ -25,3 +25,8 @@ def test_failing_mode_source_never_reads_ai_generated_fields():
     code = re.sub(r"//[^\n]*|/\*.*?\*/", "", src, flags=re.S)   # ignore comments
     for field in ("seo", "faq", "meta_description", "schema_org"):
         assert not re.search(rf"\b{field}\b", code, re.I), field
+
+
+def test_noindex_on_all_pages():
+    html = (FRONTEND_SRC.parent / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="robots" content="noindex, nofollow" />' in html

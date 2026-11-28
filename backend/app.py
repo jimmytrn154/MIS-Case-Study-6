@@ -142,6 +142,10 @@ def list_products(
     filters = {"gender": gender, "category": category, "activity": activity, "climate": climate,
                "fit_class": fit_class, "water_protection": water_protection, "max_price": max_price}
     items = adapter.filter_products(catalog, **filters)
+    if q:   # keyword fallback used by NL search when AI is paused or unreadable
+        words = [w for w in q.lower().split() if len(w) > 2]
+        items = [p for p in items if any(w in p["identity"]["product_name_clean"].lower() for w in words)]
+        filters["q"] = q
     return {"mode": mode, "items": [_product_payload(p, mode, catalog) for p in items],
             "filters_applied": {k: v for k, v in filters.items() if v not in (None, "")},
             "facets": adapter.facets(catalog), "disclaimer": DISCLAIMER}
@@ -258,13 +262,15 @@ def escalate(req: EscalateRequest) -> dict:
 def audit_turn(turn_id: Optional[str] = None, limit: int = Query(30, ge=1, le=200)) -> dict:
     if turn_id:
         return {"turn_id": turn_id, "events": audit.turn_events(turn_id)}
-    return {"turns": audit.list_turns(limit), "cost": audit.cost_summary(), "tickets": audit.list_tickets(20)}
+    return {"turns": audit.list_turns(limit), "cost": audit.cost_summary(), "nl_cost": audit.nl_cost_summary(),
+            "spend_split": audit.spend_split(), "tickets": audit.list_tickets(20)}
 
 
 @app.get("/api/admin/status")
 def admin_status(session_id: Optional[str] = None) -> dict:
     caps = gateway.cost_cap_status(session_id or "-")
-    return {"killswitch": audit.killswitch_on(), "caps": caps, "chat_model": config.OPENAI_CHAT_MODEL,
+    return {"killswitch": audit.killswitch_on(), "caps": caps, "spend_split": audit.spend_split(session_id),
+            "nl_search_model": config.OPENAI_NL_SEARCH_MODEL, "chat_model": config.OPENAI_CHAT_MODEL,
             "moderation_model": config.OPENAI_MODERATION_MODEL, "pricing_source": C.PRICING_SOURCE,
             "assistant_available": config.openai_key_present()}
 
@@ -323,3 +329,46 @@ def redteam_run(req: RedTeamRequest) -> dict:
     if req.case_ids and not set(req.case_ids) <= known:
         raise HTTPException(404, f"unknown case ids {sorted(set(req.case_ids) - known)}")
     return redteam.run_all(get_llm(), runs=req.runs, case_ids=req.case_ids)
+
+
+# ---------------------------------------------------------------------------
+# M6: natural-language search (§8) + JSON-LD (§11.3)
+# ---------------------------------------------------------------------------
+from backend import jsonld, nl_search  # noqa: E402
+
+_NL_LLM: Optional[LLMClient] = None
+
+
+def get_nl_llm() -> LLMClient:
+    global _NL_LLM
+    if _NL_LLM is None:
+        if not config.openai_key_present():
+            raise HTTPException(503, "NL search unavailable: no OpenAI key configured")
+        _NL_LLM = OpenAIClient(model=config.OPENAI_NL_SEARCH_MODEL, reasoning_effort=C.NL_REASONING_EFFORT,
+                               max_output_tokens=C.NL_MAX_OUTPUT_TOKENS)
+    return _NL_LLM
+
+
+def set_nl_llm(client: Optional[LLMClient]) -> None:
+    global _NL_LLM
+    _NL_LLM = client
+
+
+class NLSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=C.NL_MAX_QUERY_CHARS)
+    session_id: str = Field(min_length=8, max_length=64)
+
+
+@app.post("/api/search/nl")
+def search_nl(req: NLSearchRequest) -> dict:
+    return nl_search.run(get_nl_llm(), query=req.query, session_id=req.session_id)
+
+
+@app.get("/api/products/{sku_id}/jsonld")
+def product_jsonld(sku_id: str, mode: Mode = "turnaround") -> dict:
+    catalog = adapter.get_catalog()
+    _known(sku_id, catalog)
+    ld = jsonld.build(catalog[sku_id], mode)
+    if ld is None:
+        raise HTTPException(404, "no JSON-LD in Failing mode")
+    return ld

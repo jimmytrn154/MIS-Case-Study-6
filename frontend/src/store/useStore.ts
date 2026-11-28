@@ -29,6 +29,7 @@ interface State {
   observed: ObservedFailures | null;
   sessionId: string;
   catalogFilters: Record<string, string>;
+  nl: { query: string; unmapped: { phrase: string; reason: string; status?: string; label?: string }[]; notice: string | null; turnId: string | null; label: string };
   assistantOpen: boolean;
   assistantDraft: string;
   chat: ChatMessage[];
@@ -49,6 +50,7 @@ interface State {
   setManifest: (m: ImageEntry[]) => void;
   setObserved: (o: ObservedFailures) => void;
   setCatalogFilters: (f: Record<string, string>) => void;
+  setNl: (n: Partial<State["nl"]>) => void;
   openAssistant: (draft?: string) => void;
   closeAssistant: () => void;
   setDraft: (d: string) => void;
@@ -71,6 +73,7 @@ export const useStore = create<State>()(
       observed: null,
       sessionId: tabSessionId(),
       catalogFilters: {},
+      nl: { query: "", unmapped: [], notice: null, turnId: null, label: "not in structured data" },
       assistantOpen: false,
       assistantDraft: "",
       chat: [],
@@ -104,6 +107,7 @@ export const useStore = create<State>()(
       setManifest: (manifest) => set({ manifest }),
       setObserved: (observed) => set({ observed }),
       setCatalogFilters: (catalogFilters) => set({ catalogFilters }),
+      setNl: (n) => set((s) => ({ nl: { ...s.nl, ...n } })),
       openAssistant: (draft) => set((s) => ({ assistantOpen: true, assistantDraft: draft ?? s.assistantDraft })),
       closeAssistant: () => set({ assistantOpen: false }),
       setDraft: (assistantDraft) => set({ assistantDraft }),

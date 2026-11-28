@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { api } from "../../api/client";
 import { Chip, Loading, Price, Reviews } from "../../components/Bits";
 import { ProductImage } from "../../components/ProductImage";
 import { humanize } from "../../lib/format";
@@ -43,6 +45,7 @@ export function TurnaroundCatalog() {
       </aside>
 
       <section>
+        <NLSearch facets={data?.facets ?? {}} />
         {loading && !data ? <Loading /> : error ? <Loading error={error} /> : (
           <>
             <p className="mb-3 text-sm text-slate-500">{data!.items.length} products</p>
@@ -77,6 +80,84 @@ export function TurnaroundCatalog() {
           </>
         )}
       </section>
+    </div>
+  );
+}
+
+/** NL search (§8): the AI only proposes filters; they appear as editable chips and the catalog filter runs them.
+ *  Phrases the data can't express stay visible as "not in structured data" chips; nothing is invented. */
+function NLSearch({ facets }: { facets: Record<string, string[]> }) {
+  const { catalogFilters: filters, setCatalogFilters, nl, setNl, sessionId, status } = useStore();
+  const [query, setQuery] = useState(nl.query);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function search() {
+    const q = query.trim();
+    if (!q) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.nlSearch(q, sessionId);
+      const next: Record<string, string> = {};
+      r.filters.forEach((f) => { next[f.field] = f.value; });
+      if (r.max_price) next.max_price = String(r.max_price.value);
+      if (r.fallback === "keyword") next.q = q;
+      setCatalogFilters(next);
+      setNl({ query: q, unmapped: r.unmapped, notice: r.notice, turnId: r.turn_id, label: r.unmapped_label });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const chips = Object.entries(filters).filter(([, v]) => v);
+  const editChip = (k: string, v: string) => setCatalogFilters({ ...filters, [k]: v });
+  const removeChip = (k: string) => { const { [k]: _gone, ...rest } = filters; setCatalogFilters(rest); };
+
+  return (
+    <div className="mb-4 space-y-2">
+      <form onSubmit={(e) => { e.preventDefault(); search(); }} className="flex gap-2" role="search">
+        <label htmlFor="nl-search" className="sr-only">Describe what you're looking for</label>
+        <input id="nl-search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={300}
+               placeholder="Describe it, e.g. men's running shorts with a phone pocket"
+               className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <button disabled={busy || !query.trim()} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:bg-slate-300">
+          {busy ? "Searching…" : "Search"}
+        </button>
+      </form>
+      {status?.killswitch && <p className="text-xs text-rose-700">AI search is paused; searches use keyword matching.</p>}
+      {error && <p className="text-xs text-rose-700">Search failed. Please try again.</p>}
+      {(chips.length > 0 || nl.unmapped.length > 0) && (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Search filters">
+          {chips.map(([k, v]) => (
+            <span key={k} data-rule="nl_search" data-inspect={nl.turnId ? JSON.stringify({ turn_id: nl.turnId }) : undefined}
+                  className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 py-0.5 pl-2 pr-1 text-xs text-sky-900">
+              <span className="font-medium">{k === "q" ? "keyword" : humanize(k)}:</span>
+              {facets[k] ? (
+                <select aria-label={`Edit ${humanize(k)}`} value={v} onChange={(e) => editChip(k, e.target.value)}
+                        className="rounded border-0 bg-transparent py-0 pl-0 pr-5 text-xs">
+                  {facets[k].map((o) => <option key={o} value={o}>{humanize(o)}</option>)}
+                </select>
+              ) : k === "max_price" ? (
+                <input aria-label="Edit max price" type="number" min={0} value={v} onChange={(e) => editChip(k, e.target.value)}
+                       className="w-16 rounded border-0 bg-transparent p-0 text-xs" />
+              ) : <span>{v}</span>}
+              <button onClick={() => removeChip(k)} aria-label={`Remove ${humanize(k)}`} className="rounded-full px-1 hover:bg-sky-200">✕</button>
+            </span>
+          ))}
+          {nl.unmapped.map((u) => (
+            <span key={u.phrase} title={u.reason}
+                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-400 bg-slate-100 py-0.5 pl-2 pr-1 text-xs text-slate-600">
+              “{u.phrase}” — {u.label ?? nl.label}
+              <button onClick={() => setNl({ unmapped: nl.unmapped.filter((x) => x.phrase !== u.phrase) })}
+                      aria-label={`Dismiss ${u.phrase}`} className="rounded-full px-1 hover:bg-slate-200">✕</button>
+            </span>
+          ))}
+        </div>
+      )}
+      {nl.notice && <p className="text-xs text-amber-800">{nl.notice}</p>}
     </div>
   );
 }

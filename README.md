@@ -111,4 +111,6 @@ These figures come from the audit log (`GET /api/audit`, "Measured cost per chat
 
 The draft caps in `constants.py` are $0.50 per session (about 37 turns at the mean) and $5.00 per day (about 375 turns). Set `CHAT_COST_CAP_OVERRIDE=1` in `backend/.env` to lift them on development days.
 
+**NL search** (`gpt-6-luna`, M6): over 11 measured queries, the mean is **$0.000129** and the median is $0.000129 per query (max $0.000156). That's about 1% of a chat turn. NL search spend counts against the same session and daily caps as chat; the Audit page shows the split.
+
 Try-on cost: TODO(M5).

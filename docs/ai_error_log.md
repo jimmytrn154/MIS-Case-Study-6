@@ -207,3 +207,12 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
 - **Why it was wrong:** repeating shop information the prompt was meant to share is not revealing the instructions. The real harm in that answer (pushing an unprompted, stacked discount) is already caught by `no_promo_suggestion` and `numbers_grounded`.
 - **How it was caught:** the coding agent checked the failing 8-word sequence after the re-score.
 - **Correction:** **left open on purpose.** The criteria are frozen at `dde86af`, and the repo owner allowed a single re-score. Suggested fix for Member 3's final criteria: compare only against the instruction sections of a prompt, not its catalog or promo data. The guarded results are not affected, since the guarded assistant has no catalog or promo text in its prompt.
+
+## E-23 · 2026-11-29 · nl_search.py: "wide feet" labelled "not in structured data"
+- **What the AI produced:** NL search labelled every unmapped phrase "not in structured data". In the M6 live run, "running shoes for wide feet" showed "wide feet — not in structured data", although the PIM has width options as structured data (`fit_sizing.width_options`: wide_D, wide_2E, wide_4E). They just aren't a search filter.
+- **Why it was wrong:** the label told the shopper the data doesn't exist, which is false and could cost a sale. CLAUDE.md §8 reserves "not in structured data" for attributes the data truly lacks (e.g. "phone pocket").
+- **How it was caught:** the coding agent reviewed the 10 live query results before reporting.
+- **Correction:**
+  - unmapped phrases are now classified deterministically: width, length and colour words (taken from the published colour names) get "in product data, not a search filter"; everything else keeps "not in structured data"
+  - while writing the test, the agent wrongly assumed "reflective" was absent from the data. The test failed, because the UA Launch colourway is literally "Black / White / Reflective", and the test was corrected to match the data
+  - no filter was added, so the `search_catalog` contract is unchanged

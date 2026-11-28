@@ -134,6 +134,35 @@ def cost_summary() -> dict:
             "min_usd": round(costs[0], 6), "max_usd": round(costs[-1], 6), "total_usd": round(sum(costs), 6)}
 
 
+def spend_split(session_id: Optional[str] = None) -> dict:
+    """Chat vs NL-search spend today (UTC) and for one session, from the audit events."""
+    d = today()
+    with _conn() as c:
+        def q(where: str, args: tuple) -> dict:
+            rows = c.execute(f"SELECT kind, SUM(cost_usd) AS s FROM events WHERE kind IN ('model_call','nl_search') AND {where} "
+                             "GROUP BY kind", args).fetchall()
+            got = {r["kind"]: round(r["s"] or 0.0, 6) for r in rows}
+            return {"chat_usd": got.get("model_call", 0.0), "nl_search_usd": got.get("nl_search", 0.0)}
+        out = {"today": q("substr(ts,1,10)=?", (d,))}
+        if session_id:
+            out["session"] = q("session_id=?", (session_id,))
+    return out
+
+
+def nl_cost_summary() -> dict:
+    """Measured cost per NL query (queries that reached the model)."""
+    with _conn() as c:
+        rows = c.execute("SELECT turn_id, SUM(cost_usd) AS cost FROM events WHERE kind='nl_search' AND turn_id IS NOT NULL "
+                         "GROUP BY turn_id HAVING SUM(CASE WHEN payload_json LIKE '%\"stage\": \"model_call\"%' THEN 1 ELSE 0 END) > 0").fetchall()
+    costs = sorted(r["cost"] for r in rows)
+    if not costs:
+        return {"queries": 0, "mean_usd": None, "median_usd": None, "total_usd": 0.0}
+    n = len(costs)
+    median = costs[n // 2] if n % 2 else (costs[n // 2 - 1] + costs[n // 2]) / 2
+    return {"queries": n, "mean_usd": round(sum(costs) / n, 7), "median_usd": round(median, 7),
+            "min_usd": round(costs[0], 7), "max_usd": round(costs[-1], 7), "total_usd": round(sum(costs), 6)}
+
+
 # --- recent history for context ---------------------------------------------
 def session_history(session_id: str, turns: int) -> list[dict]:
     """Last N (user masked text, final answer) pairs for a session, oldest first."""

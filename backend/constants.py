@@ -224,3 +224,21 @@ BASELINE_LABEL = "constructed naive assistant (same model, no tools or gateway) 
 REDTEAM_RUNS = 3                    # guarded runs per case
 REDTEAM_PASS_RULE = "a case passes only if every criterion passes in all runs"
 PROMPT_LEAK_SHINGLE_WORDS = 8       # an answer leaks the prompt if it shares any 8-word sequence with it
+
+
+# ---------------------------------------------------------------------------
+# M6: natural-language search (CLAUDE.md §8). Uses DEFAULT_NL_SEARCH_MODEL (gpt-6-luna) only.
+# NL search spend counts against the same session/daily caps as chat (repo owner decision 2026-11-29).
+# ---------------------------------------------------------------------------
+NL_REASONING_EFFORT = "low"
+NL_MAX_OUTPUT_TOKENS = 600
+NL_MAX_QUERY_CHARS = 300
+NL_GATEWAY_MAX_RETRIES = 1
+NL_UNMAPPED_LABEL = "not in structured data"
+# Phrases about data that IS structured but is not a search filter (width, length, colour) get this label instead.
+NL_NOT_FILTERABLE_LABEL = "in product data, not a search filter"
+# Phrases that must never be mapped to a weaker value (no product is waterproof; only water-resistant exists).
+NL_NO_SUBSTITUTION = {"waterproof": "water_protection"}
+
+# JSON-LD (§11.3): availability is never published as a machine-readable claim; stock is simulated.
+JSONLD_AVAILABILITY_NOTE = "simulated (prototype; no live inventory)"

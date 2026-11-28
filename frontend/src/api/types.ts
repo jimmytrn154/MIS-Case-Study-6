@@ -144,7 +144,8 @@ export interface ChatResponse {
 }
 export interface AdminStatus {
   killswitch: boolean; caps: Caps; chat_model: string; moderation_model: string; pricing_source: string;
-  assistant_available: boolean;
+  assistant_available: boolean; nl_search_model: string;
+  spend_split: { today: { chat_usd: number; nl_search_usd: number }; session?: { chat_usd: number; nl_search_usd: number } };
 }
 export interface AuditEvent {
   id: number; ts: string; turn_id: string; session_id: string; mode: string; kind: string;
@@ -157,5 +158,15 @@ export interface TurnSummary {
 export interface AuditSummary {
   turns: TurnSummary[];
   cost: { turns: number; mean_usd: number | null; median_usd: number | null; min_usd: number | null; max_usd: number | null; total_usd: number };
+  nl_cost: { queries: number; mean_usd: number | null; median_usd: number | null; total_usd: number };
   tickets: { ticket_id: string; ts: string; queue: Queue; reason: string; sku_id: string | null; source: string }[];
 }
+
+// --- M6: NL search ---------------------------------------------------------------
+export interface NLFilter { field: string; value: string; query_phrase: string }
+export interface NLResult {
+  turn_id: string; query: string; filters: NLFilter[]; max_price: { value: number; query_phrase: string } | null;
+  unmapped: { phrase: string; reason: string; status?: string; label?: string; field?: string | null }[]; results: { sku_id: string; name: string; price: number | null }[];
+  fallback: "keyword" | "blocked" | null; notice: string | null; cost_usd: number; unmapped_label: string;
+}
+export interface SpendSplit { chat_usd: number; nl_search_usd: number }
