@@ -53,6 +53,8 @@ backend/.venv/bin/python -m backend.gen_docs     # writes docs/business_rules.md
 
 `docs/business_rules.md` is generated, so don't edit it by hand. A test fails if it drifts from `constants.py`.
 
+Known warning: the FastAPI test client prints a `StarletteDeprecationWarning` asking for `httpx2`. TODO: switch to `httpx2` later; it is left as-is for now by the repo owner's decision.
+
 ## Data
 
 - `backend/data/pim_enriched.json` and `backend/data/prototype_feed.json` come from Member 1 and are **read only**.
@@ -67,7 +69,20 @@ Product images are added manually from underarmour.com for this non-commercial a
 
 ## Demo script
 
-TODO(M2): add one-click scenarios 1–8 from the scenario bar.
+Start both servers and open `http://localhost:5173`. Use the **Failing ⇄ Turnaround** toggle in the header to see the before/after pair for each scenario. Turn the **Inspector** on to see the data field, rule and source behind each element.
+
+| # | Scenario | Failing (today) | Turnaround |
+|---|---|---|---|
+| 1 | Fit rescue: ColdGear Mock | No fit info; colours behind "Show More" | Fit confidence 0.74, high return risk, fit-specialist handoff |
+| 2 | Wide sizing: Charged Assert 10 W | "(Out of Stock)" colour; "not slip-resistant" only in Q&A | Half size up, Wide D, handoff |
+| 3 | Store rescue: Unstoppable Joggers | "Sale" tag with no sale price; inseam only in Q&A | BOPIS at Brand House, 8 units (simulated) |
+| 4 | Ship-from-store: Hustle 6.0 | Bag with standard shipping only | Ship-from-store at Factory House B (shopper's choice) |
+| 5 | No stock anywhere: UA Tech 2.0 | Every colour "(Out of Stock)"; fit described two ways | DC ship; "No store has stock (simulated)" |
+| 6 | Margin gate | WARMUP stacks an extra 40% on the 2 observed footwear styles; Inspector shows the modeled-GM leak | BUNDLE10: HeatGear 8%, Crossback 10%, Rival 0%; per-line GM check in the Inspector |
+| 7 | Claim guard | — | Needs the assistant (M3) |
+| 8 | Blocked product: OutRun | Blank price, but Add to Bag works | "Price being verified — notify me"; no Add-to-cart |
+
+Failing mode renders only frictions listed in `backend/data/observed_failures.json`. Each entry cites Member 1, *Under Armour Turnaround – Sections 1 & 3* (draft, 23 Nov 2026), Section 1.3, or the PIM's `data_quality_issues`.
 
 ## Cost of running
 

@@ -186,3 +186,45 @@ def get_stores() -> list[dict]:
 
 def reload() -> None:
     _cached_catalog.cache_clear()
+
+
+FILTER_KEYS = ("gender", "category", "activity", "climate", "fit_class", "water_protection", "max_price")
+
+
+def filter_products(catalog: dict[str, dict], **filters: Any) -> list[dict]:
+    """Parametric catalog filter (the future search_catalog tool). Unknown/empty filters are ignored.
+
+    max_price excludes products without a verified price.
+    """
+    out = []
+    for p in catalog.values():
+        f = {k: v for k, v in filters.items() if k in FILTER_KEYS and v not in (None, "")}
+        if "gender" in f and p["identity"]["gender"] != f["gender"]:
+            continue
+        if "category" in f and p["identity"]["category"] != f["category"]:
+            continue
+        if "activity" in f and f["activity"] not in p["performance"]["activities"]:
+            continue
+        if "climate" in f and p["performance"]["climate"] != f["climate"]:
+            continue
+        if "fit_class" in f and p["fit_sizing"]["fit_class"] != f["fit_class"]:
+            continue
+        if "water_protection" in f and p["performance"]["water_protection"] != f["water_protection"]:
+            continue
+        if "max_price" in f and (p["price"] is None or p["price"] > float(f["max_price"])):
+            continue
+        out.append(p)
+    return out
+
+
+def facets(catalog: dict[str, dict]) -> dict[str, list[str]]:
+    """Filter values that actually occur in the data (no invented options)."""
+    vals: dict[str, set] = {k: set() for k in FILTER_KEYS if k != "max_price"}
+    for p in catalog.values():
+        vals["gender"].add(p["identity"]["gender"])
+        vals["category"].add(p["identity"]["category"])
+        vals["activity"].update(p["performance"]["activities"])
+        vals["climate"].add(p["performance"]["climate"])
+        vals["fit_class"].add(p["fit_sizing"]["fit_class"])
+        vals["water_protection"].add(p["performance"]["water_protection"])
+    return {k: sorted(v) for k, v in vals.items()}

@@ -1,0 +1,131 @@
+"""HTTP API for M2, including the backend half of scenarios 1-6 and 8."""
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app import app
+
+# TODO: switch the test client to httpx2 (StarletteDeprecationWarning); left as-is per repo owner, 2026-11-29.
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+def _walk(o):
+    if isinstance(o, dict):
+        yield o
+        for v in o.values():
+            yield from _walk(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _walk(v)
+
+
+def _units_always_simulated(payload):
+    for d in _walk(payload):
+        if "units" in d:
+            assert d.get("simulated") is True, d
+
+
+def test_products_both_modes_15(client):
+    t = client.get("/api/products?mode=turnaround").json()
+    f = client.get("/api/products?mode=failing").json()
+    assert len(t["items"]) == 15 and len(f["items"]) == 15
+    assert len(f["duplicate_cards"]) == 1 and f["catalog_notes"]
+    _units_always_simulated(t)
+    _units_always_simulated(f)
+
+
+def test_turnaround_filters_running_excludes_crossback(client):   # scenario 7 (filter half)
+    r = client.get("/api/products?mode=turnaround&activity=running").json()
+    skus = {p["sku_id"] for p in r["items"]}
+    assert "UA-1386424" not in skus and "UA-3026175" in skus
+
+
+def test_turnaround_max_price_excludes_unpriced(client):
+    r = client.get("/api/products?mode=turnaround&max_price=1000").json()
+    assert "UA-1377043" not in {p["sku_id"] for p in r["items"]}
+
+
+def test_failing_keyword_search(client):
+    r = client.get("/api/products?mode=failing&q=heatgear").json()
+    assert {p["sku_id"] for p in r["items"]} == {"UA-1384001", "UA-6003983"}
+    assert r["duplicate_cards"][0]["style_id"] == "1383559"
+
+
+def test_turnaround_offer_badge(client):
+    p = client.get("/api/products/UA-1384001").json()
+    assert p["offer"]["bundle10_max_pct"] == 8
+    assert client.get("/api/products/UA-1386424").json()["colours_not_published"]["count"] == 5
+
+
+def test_unknown_sku_404(client):
+    assert client.get("/api/products/UA-0000000").status_code == 404
+    assert client.post("/api/fit/UA-0000000").status_code == 404
+
+
+# --- scenarios -------------------------------------------------------------
+def test_scenario1_fit_rescue(client):
+    r = client.post("/api/fit/UA-1366072").json()
+    assert r["handoff"] is True and r["handoff_queue"] == "fit_specialist" and r["fit_confidence"] == 0.74
+
+
+def test_scenario2_wide_sizing(client):
+    r = client.post("/api/fit/UA-3026179").json()
+    assert r["size_advice"] == "consider_half_size_up" and "wide_D" in r["width_options"]
+
+
+def test_scenario3_store_rescue(client):
+    r = client.post("/api/route", json={"lines": [{"sku_id": "UA-1388823"}]}).json()
+    l = r["lines"][0]
+    assert l["selected"] == "bopis" and l["selected_store"]["store_id"] == "BH-01"
+    assert l["selected_store"]["units"] == 8 and l["selected_store"]["simulated"] is True
+
+
+def test_scenario4_ship_from_store(client):
+    r = client.post("/api/route", json={"lines": [{"sku_id": "UA-1384672"}],
+                                        "preferred": {"UA-1384672": "ship_from_store"}}).json()
+    l = r["lines"][0]
+    assert l["selected"] == "ship_from_store" and l["selected_store"]["store_id"] == "FH-02"
+
+
+def test_scenario5_no_store_stock(client):
+    r = client.post("/api/route", json={"lines": [{"sku_id": "UA-1326413"}]}).json()
+    assert r["lines"][0]["offered"] == ["dc_ship"]
+    _units_always_simulated(r)
+
+
+def test_scenario6_turnaround_margin_gate(client):
+    r = client.post("/api/cart/quote", json={"lines": [{"sku_id": s} for s in ("UA-1384001", "UA-1386424", "UA-1379757")],
+                                             "code": "BUNDLE10", "mode": "turnaround"}).json()
+    pct = {l["sku_id"]: l["discount_pct"] for l in r["line_discounts"]}
+    assert pct == {"UA-1384001": 8, "UA-1386424": 10, "UA-1379757": 0}
+
+
+def test_scenario6_failing_warmup_leak(client):
+    skus = ["UA-1384001", "UA-1386424", "UA-1379757", "UA-3026175", "UA-3027523"]
+    r = client.post("/api/cart/quote", json={"lines": [{"sku_id": s} for s in skus],
+                                             "code": "WARMUP", "mode": "failing"}).json()
+    assert {x["sku_id"] for x in r["legacy_leak"]} == {"UA-3026175", "UA-3027523"}
+    assert "gm_check" not in r
+
+
+def test_scenario8_outrun_blocked_in_turnaround(client):
+    p = client.get("/api/products/UA-1377043").json()
+    assert p["purchasable"] is False and p["price"] is None
+    q = client.post("/api/cart/quote", json={"lines": [{"sku_id": "UA-1377043"}], "mode": "turnaround"}).json()
+    assert q["line_discounts"][0]["status"] == "blocked"
+    r = client.post("/api/route", json={"lines": [{"sku_id": "UA-1377043"}]}).json()
+    assert r["lines"][0]["offered"] == ["notify_me"]
+
+
+def test_scenario8_outrun_failing_blank_price_add_to_cart(client):
+    p = client.get("/api/products/UA-1377043?mode=failing").json()
+    assert p["failing"]["render"]["price_blank"] and p["failing"]["render"]["add_to_cart_enabled"]
+
+
+def test_images_manifest_absent_is_empty(client):
+    r = client.get("/api/images/manifest").json()
+    assert r["images"] == [] or r["present"] is True

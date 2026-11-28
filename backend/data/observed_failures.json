@@ -1,0 +1,232 @@
+{
+  "_meta": {
+    "purpose": "Frictions observed on the live site, used ONLY by Failing mode (CLAUDE.md §11.2). Authored by Member 2.",
+    "observed_on": "2026-11-16",
+    "source_doc": "Member 1, Under Armour Turnaround – Sections 1 & 3 (draft, 23 Nov 2026)",
+    "rules": [
+      "Every friction and every per-SKU entry cites Section 1.3 (or the Section 1.2 / 3.1 / 3.3 text where stated) or the SKU's PIM governance.data_quality_issues.",
+      "Displayed text comes only from a quoted source or from a PIM field path ('pim_field'). Nothing is invented.",
+      "Where the source gives only an aggregate count, no per-SKU attribution is made; the gap is marked TODO(member1)."
+    ]
+  },
+  "catalog_notes": [
+    {
+      "id": "F1-note",
+      "friction_id": "F1",
+      "text": "Observed 16 Nov 2026: 11 of 15 live pages showed every colour as \"(Out of Stock)\", the other 4 showed no stock signal, and no page showed a size list.",
+      "sources": [
+        {"doc": "Section 1.3", "quote": "11 of 15 pages rendered every listed colour as \"(Out of Stock)\", the other 4 showed no stock signal, and no page rendered a size list"}
+      ]
+    }
+  ],
+  "frictions": [
+    {
+      "id": "F1",
+      "friction_point": "Availability invisible to machines",
+      "severity": "High",
+      "claude_md_ref": "§11.2.1",
+      "observed": "11 of 15 pages rendered every listed colour as \"(Out of Stock)\", the other 4 showed no stock signal, and no page rendered a size list",
+      "sources": [
+        {"doc": "Section 1.3", "quote": "11 of 15 pages rendered every listed colour as \"(Out of Stock)\", the other 4 showed no stock signal, and no page rendered a size list"}
+      ],
+      "todo": "TODO(member1): per-SKU list of the 11 pages that showed \"(Out of Stock)\" on every colour, and the 4th page with no stock signal. Until then, per-colour markers appear only where the source names the SKU.",
+      "skus": [
+        {
+          "sku_id": "UA-1326413",
+          "render": {"out_of_stock_all_colours": true},
+          "sources": [{"doc": "Section 3.3, before/after table (UA Tech 2.0, Stock, before)", "quote": "all colours \"(Out of Stock)\""}]
+        },
+        {
+          "sku_id": "UA-3026179",
+          "render": {"out_of_stock_all_colours": true},
+          "sources": [{"doc": "Section 3.3, before/after table (Charged Assert 10 women's, Stock, before)", "quote": "\"(Out of Stock)\""}]
+        },
+        {
+          "sku_id": "UA-1375127",
+          "render": {"no_stock_signal": true},
+          "sources": [{"doc": "Section 3.3, before/after table (UA Storm Swacket, Stock, before)", "quote": "none shown"}]
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "friction_point": "Missing price",
+      "severity": "High",
+      "claude_md_ref": "§11.2.2",
+      "observed": "UA OutRun The Storm Women's Jacket rendered no price at all",
+      "sources": [{"doc": "Section 1.3", "quote": "UA OutRun The Storm Women's Jacket rendered no price at all"}],
+      "skus": [
+        {
+          "sku_id": "UA-1377043",
+          "render": {"price_blank": true, "add_to_cart_enabled": true},
+          "sources": [{"doc": "PIM UA-1377043 governance.data_quality_issues", "quote": "NO PRICE rendered on a live product page"}]
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "friction_point": "Inconsistent fit language",
+      "severity": "High",
+      "claude_md_ref": "§11.2.3",
+      "observed": "4 of 15 pages describe fit two ways (e.g. \"Classic fit\" and \"new, streamlined fit\" on UA Tech 2.0)",
+      "sources": [{"doc": "Section 1.3", "quote": "4 of 15 pages describe fit two ways (e.g. \"Classic fit\" and \"new, streamlined fit\" on UA Tech 2.0)"}],
+      "skus": [
+        {
+          "sku_id": "UA-1326413",
+          "render": {"fit_copy": ["Classic fit", "new, streamlined fit"]},
+          "sources": [
+            {"doc": "Section 1.3", "quote": "\"Classic fit\" and \"new, streamlined fit\" on UA Tech 2.0"},
+            {"doc": "PIM UA-1326413 governance.data_quality_issues", "quote": "Fit described three ways on one page (Classic / streamlined / selector lists Compression & Oversized)"}
+          ]
+        },
+        {
+          "sku_id": "UA-1379757",
+          "render": {"fit_copy": ["Classic"], "indexed_copy_fit": "Loose"},
+          "sources": [{"doc": "PIM UA-1379757 governance.data_quality_issues", "quote": "Fit is 'Classic' on the live page but 'Loose' in the indexed copy of the same style"}]
+        },
+        {
+          "sku_id": "UA-6003983",
+          "render": {"see_friction": "F5"},
+          "sources": [{"doc": "PIM UA-6003983 fit_sizing.fit_conflict", "quote": "true"}]
+        },
+        {
+          "sku_id": "UA-1376700",
+          "render": {},
+          "note": "fit_conflict is true in the PIM, but the conflicting page text was not recorded in the source, so Failing mode shows no fit copy for this SKU.",
+          "sources": [{"doc": "PIM UA-1376700 fit_sizing.fit_conflict", "quote": "true"}]
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "friction_point": "Specs hidden in Q&A",
+      "severity": "Medium",
+      "claude_md_ref": "§11.2.4",
+      "observed": "Inseam, bag weight, \"no UPF\", \"not slip-resistant\" only in customer Q&A",
+      "sources": [{"doc": "Section 1.3", "quote": "Inseam, bag weight, \"no UPF\", \"not slip-resistant\" only in customer Q&A"}],
+      "skus": [
+        {
+          "sku_id": "UA-1388823",
+          "render": {"qa_only": [{"pim_field": "seo.faq[1]"}]},
+          "sources": [{"doc": "PIM UA-1388823 governance.data_quality_issues", "quote": "Inseam only in customer Q&A, not in specs"}]
+        },
+        {
+          "sku_id": "UA-1384672",
+          "render": {"qa_only": [{"pim_field": "governance.verified_claims[4]"}]},
+          "sources": [{"doc": "PIM UA-1384672 governance.data_quality_issues", "quote": "Weight only in customer Q&A"}]
+        },
+        {
+          "sku_id": "UA-1384001",
+          "render": {"qa_only": [{"pim_field": "seo.faq[3]"}]},
+          "sources": [{"doc": "PIM UA-1384001 governance.data_quality_issues", "quote": "Negative attribute (no UPF) only in Q&A"}]
+        },
+        {
+          "sku_id": "UA-3026175",
+          "render": {"qa_only": [{"pim_field": "seo.faq[2]"}]},
+          "sources": [{"doc": "PIM UA-3026175 governance.data_quality_issues", "quote": "Not water-resistant or slip-resistant per Q&A only"}]
+        },
+        {
+          "sku_id": "UA-3026179",
+          "render": {"qa_only": [{"pim_field": "seo.faq[2]"}]},
+          "sources": [{"doc": "PIM UA-3026179 governance.data_quality_issues", "quote": "Q&A: not slip-resistant"}]
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "friction_point": "Taxonomy errors",
+      "severity": "Medium",
+      "claude_md_ref": "§11.2.3",
+      "observed": "Legging fit field shows a sports-bra scale (\"High Support\")",
+      "sources": [
+        {"doc": "Section 1.3", "quote": "Legging fit field shows a sports-bra scale (\"High Support\")"},
+        {"doc": "Section 3.1", "quote": "HeatGear Rib Leggings carry a sports-bra scale (\"High Support\") in their fit field."}
+      ],
+      "skus": [
+        {
+          "sku_id": "UA-6003983",
+          "render": {"fit_field": "High Support"},
+          "sources": [{"doc": "PIM UA-6003983 governance.data_quality_issues", "quote": "Sports-bra 'support level' taxonomy applied to a legging's fit field"}]
+        }
+      ]
+    },
+    {
+      "id": "F6",
+      "friction_point": "Truncated and unnamed variants",
+      "severity": "Medium",
+      "claude_md_ref": "§11.2.5",
+      "observed": "9 of 15 colour lists hidden behind \"Show More\"; 11 of 12 colour codes on UA Launch shorts have no colour name",
+      "sources": [{"doc": "Section 1.3", "quote": "9 of 15 colour lists hidden behind \"Show More\"; 11 of 12 colour codes on UA Launch shorts have no colour name"}],
+      "attribution_note": "The 9 SKUs are those with PIM variants.color_list_complete = false; that count equals Section 1.3's 9 of 15.",
+      "skus": [
+        {"sku_id": "UA-1379757", "render": {"colours_behind_show_more": true}, "sources": [{"doc": "PIM UA-1379757 governance.data_quality_issues", "quote": "Colour list truncated behind 'Show More'"}]},
+        {"sku_id": "UA-1382620", "render": {"colours_behind_show_more": true, "unnamed_codes_raw": true}, "sources": [{"doc": "PIM UA-1382620 governance.data_quality_issues", "quote": "11 of 12 colour codes rendered without a colour name"}, {"doc": "PIM UA-1382620 variants.color_list_complete", "quote": "false"}]},
+        {"sku_id": "UA-1366072", "render": {"colours_behind_show_more": true, "hidden_colour_count": 8}, "sources": [{"doc": "PIM UA-1366072 governance.data_quality_issues", "quote": "'+8' colours hidden"}]},
+        {"sku_id": "UA-1388823", "render": {"colours_behind_show_more": true}, "sources": [{"doc": "PIM UA-1388823 variants.color_list_complete", "quote": "false"}]},
+        {"sku_id": "UA-1386424", "render": {"colours_behind_show_more": true, "hidden_colour_count": 5}, "sources": [{"doc": "PIM UA-1386424 governance.data_quality_issues", "quote": "5 of 13 colours hidden"}]},
+        {"sku_id": "UA-3026175", "render": {"colours_behind_show_more": true}, "sources": [{"doc": "PIM UA-3026175 variants.color_list_complete", "quote": "false"}]},
+        {"sku_id": "UA-3027523", "render": {"colours_behind_show_more": true}, "sources": [{"doc": "PIM UA-3027523 variants.color_list_complete", "quote": "false"}]},
+        {"sku_id": "UA-1384672", "render": {"colours_behind_show_more": true}, "sources": [{"doc": "PIM UA-1384672 variants.color_list_complete", "quote": "false"}]},
+        {"sku_id": "UA-1376700", "render": {"colours_behind_show_more": true}, "sources": [{"doc": "PIM UA-1376700 variants.color_list_complete", "quote": "false"}]}
+      ]
+    },
+    {
+      "id": "F7",
+      "friction_point": "Discount stacking",
+      "severity": "Medium",
+      "claude_md_ref": "§11.2.6, §11.2.7",
+      "observed": "Sale price plus extra-40% code on 2 footwear styles; \"Sale\" tags with no sale price on 3 styles",
+      "sources": [
+        {"doc": "Section 1.3", "quote": "Sale price plus extra-40% code on 2 footwear styles; \"Sale\" tags with no sale price on 3 styles"},
+        {"doc": "Section 1.2", "quote": "sale price plus stacked codes on live pages (e.g. extra 40% off with code WARMUP)"}
+      ],
+      "skus": [
+        {"sku_id": "UA-3026175", "render": {"legacy_warmup": true}, "sources": [{"doc": "PIM UA-3026175 governance.data_quality_issues", "quote": "Stacked discount (sale + code) = margin leak"}]},
+        {"sku_id": "UA-3027523", "render": {"legacy_warmup": true}, "sources": [{"doc": "PIM UA-3027523 margin.promo_stack_risk", "quote": "true (C_erosion with a 10% markdown: tier_rule 'C: markdown >20% or a stacked promo code')"}]},
+        {"sku_id": "UA-1388823", "render": {"sale_tag_no_price": true}, "sources": [{"doc": "PIM UA-1388823 governance.data_quality_issues", "quote": "Sale tag without a sale price"}]},
+        {"sku_id": "UA-1386424", "render": {"sale_tag_no_price": true}, "pending_confirmation": true, "sources": [{"doc": "Section 1.3 count (3 styles) + CLAUDE.md §3.2 attribution", "quote": "\"Sale\" tags with no sale price on 3 styles"}], "todo": "TODO(member1): confirm this SKU is one of the 3"},
+        {"sku_id": "UA-1384672", "render": {"sale_tag_no_price": true}, "pending_confirmation": true, "sources": [{"doc": "Section 1.3 count (3 styles) + CLAUDE.md §3.2 attribution", "quote": "\"Sale\" tags with no sale price on 3 styles"}], "todo": "TODO(member1): confirm this SKU is one of the 3"}
+      ]
+    },
+    {
+      "id": "F8",
+      "friction_point": "Duplicate products",
+      "severity": "Low",
+      "claude_md_ref": "§11.2.8",
+      "observed": "Two HeatGear Women's Leggings pages with different style IDs (1383559, 1384001), one without a price",
+      "sources": [{"doc": "Section 1.3", "quote": "Two HeatGear Women's Leggings pages with different style IDs (1383559, 1384001), one without a price"}],
+      "skus": [
+        {"sku_id": "UA-1384001", "render": {"has_duplicate_card": "1383559"}, "sources": [{"doc": "PIM UA-1384001 governance.data_quality_issues", "quote": "Near-duplicate of style 1383559 (same name, different style id; 1383559 renders no price)"}]}
+      ]
+    }
+  ],
+  "duplicate_cards": [
+    {
+      "card_id": "DUP-1383559",
+      "style_id": "1383559",
+      "name": "HeatGear Women's Leggings",
+      "price": null,
+      "duplicate_of": "UA-1384001",
+      "label": "observed on live site 16 Nov 2026",
+      "friction_id": "F8",
+      "sources": [
+        {"doc": "Section 1.3", "quote": "Two HeatGear Women's Leggings pages with different style IDs (1383559, 1384001), one without a price"},
+        {"doc": "PIM UA-1384001 governance.data_quality_issues", "quote": "Near-duplicate of style 1383559 (same name, different style id; 1383559 renders no price)"}
+      ]
+    }
+  ],
+  "legacy_behaviour": {
+    "search": {
+      "kind": "keyword_substring_on_name",
+      "claude_md_ref": "§11.2.9",
+      "sources": [{"doc": "Section 1.3 (competitive gap)", "quote": "A retailer whose availability, fit and specifications are not structured simply does not appear in those answers"}]
+    },
+    "promo": {
+      "code": "WARMUP",
+      "extra_pct_constant": "constants.LEGACY_WARMUP_PCT",
+      "applies_to_constant": "constants.LEGACY_WARMUP_OBSERVED_SKUS",
+      "friction_id": "F7",
+      "note": "Applied only to the 2 footwear styles Section 1.3 observed it on. Other legacy codes are rejected as 'invalid code'; no bundle logic, no GM check."
+    }
+  }
+}

@@ -29,3 +29,27 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
 - **Why it was wrong:** build outputs don't belong in git (§18.8 calls for small, reviewable commits). The file changes on every build, which adds noise to diffs.
 - **How it was caught:** the coding agent reviewed `git status` before committing.
 - **Correction:** the file was unstaged and deleted, and `*.tsbuildinfo` was added to `.gitignore` before the M0 commit.
+
+## E-5 · 2026-11-29 · frontend (Inspector glossary, fit badge, scenario tooltip)
+- **What the AI produced:** business numbers written directly into frontend code, three times during M2:
+  - the Inspector rule glossary said "B capped by 10% and the 35% modeled-GM floor" and "extra 40%"
+  - the fit-confidence badge coloured itself with thresholds `c <= 0.8` and `c < 0.9`
+  - the scenario 6 tooltip read "HeatGear capped 8%, Crossback 10%, Rival 0%"
+- **Why it was wrong:** CLAUDE.md §18.3 says all business numbers live in `constants.py`, and the UI reads them from the backend. If the GM floor or the B-tier cap changed, the frontend text would silently disagree with the rules engine. The 0.8 threshold also duplicated `FIT_HANDOFF_CONFIDENCE_EQUIV`, which is documented as an equivalence, not a rule.
+- **How it was caught:**
+  - the coding agent caught the first two in self-review while writing the components
+  - the third was found by a grep over `frontend/src` before the M2 commit
+- **Correction:**
+  - the glossary now describes rules in words only
+  - the badge tone now follows the backend's `return_risk_tier`
+  - the tooltip text no longer contains numbers
+  - new guard test `test_frontend_no_business_numbers.py` fails on any percentage or `0.x` decimal written into frontend source
+
+## E-6 · 2026-11-29 · frontend Failing product page (React state reuse)
+- **What the AI produced:** a Failing-mode product page whose "Show More" colour state carried over from the previous product. Going from ColdGear Mock (scenario 1, colours collapsed) to Charged Assert 10 W (scenario 2) left that product's single colour hidden behind "Show More". This also hid its "(Out of Stock)" marker, which Section 3.3 names for that SKU (F1).
+- **Why it was wrong:**
+  - Failing mode must reproduce exactly what Section 1.3 / 3.3 observed per SKU
+  - this page invented a truncation that the live page did not have (`color_list_complete = true`)
+  - it also suppressed a friction that the source documents
+- **How it was caught:** the Playwright walkthrough of scenario 2 in Failing mode. The screenshot showed "Show More" on a one-colour product.
+- **Correction:** product views are now keyed by `sku_id` (`<FailingProduct key={sku}>`), so per-product UI state resets on navigation. The page was re-verified to show "Black / White (Out of Stock)".

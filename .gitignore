@@ -28,3 +28,9 @@ frontend/dist/
 .vscode/
 .idea/
 *.tsbuildinfo
+
+# Member 1 reference documents: kept local, cited by title
+docs/reference/
+
+# Playwright MCP output (logs, local screenshots)
+.playwright-mcp/

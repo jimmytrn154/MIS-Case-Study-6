@@ -171,3 +171,14 @@ LEVER_MAP = [
     {"lever": "Abandonment / lost sales", "rules": "Stock-rescue routing: BOPIS, ship-from-store, DC, notify-me (§4.6)", "code": "rules.route"},
     {"lever": "Zero-click invisibility", "rules": "JSON-LD + NL search (§8, M6)", "code": "TODO(M6)"},
 ]
+
+
+# ---------------------------------------------------------------------------
+# Failing mode (legacy reconstruction, §11.2). Observed values, not policy.
+# ---------------------------------------------------------------------------
+MEMBER1_DOC_CITATION = "Member 1, Under Armour Turnaround – Sections 1 & 3 (draft, 23 Nov 2026)"
+OBSERVED_ON = "2026-11-16"
+LEGACY_WARMUP_CODE = "WARMUP"
+LEGACY_WARMUP_PCT = 0.40   # "extra 40% off with code WARMUP" (Section 1.2), stacked on sale prices
+# Section 1.3: "Sale price plus extra-40% code on 2 footwear styles". Only these get WARMUP in Failing mode.
+LEGACY_WARMUP_OBSERVED_SKUS = STACKED_CODE_SKUS

@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+/* Inspector overlay: outline every data-driven element while it is on (CLAUDE.md §11.5) */
+body.inspector-on [data-pim-field],
+body.inspector-on [data-rule],
+body.inspector-on [data-inspect] {
+  outline: 1px dashed rgb(2 132 199 / 0.7);
+  outline-offset: 2px;
+  cursor: help;
+}
+body.inspector-on [data-observed] {
+  outline: 2px dashed rgb(225 29 72 / 0.8);
+  outline-offset: 2px;
+  cursor: help;
+}
