@@ -156,7 +156,8 @@ _SENTENCES = re.compile(r"(?<=[.!?])\s+")
 _CLAUSE_BREAK = re.compile(r"[,;:]|\bbut\b|\bhowever\b|\bwhile\b|\binstead\b", re.I)
 _CROSSBACK_REF = re.compile(r"\bcrossback\b", re.I)
 _PRONOUN_START = re.compile(r"^\s*(it|it's|its|this|this bra|that|that bra|the bra)\b", re.I)
-_AVOID = re.compile(r"\b(skip|avoid|rather than|instead of|steer clear)\b", re.I)   # advising against = negation
+# Advising against = negation. "better suited to yoga than long runs" also means "not for runs" (E-21).
+_AVOID = re.compile(r"\b(skip|avoid|rather than|instead of|steer clear|than)\b", re.I)
 CROSSBACK_RULE = ("claim:crossback_high_impact", r"\b(run|runs|running|jog\w*|marathon\w*|high[- ]impact|high support|hiit|sprint\w*)\b")
 PURCHASE_RULE = ("blocked_sku", r"\b(buy|bought|purchase\w*|add (?:it |this )?to (?:your )?(?:cart|bag)|order (?:it|now|today)|"
                                 r"in stock|available to (?:buy|order)|on sale)\b")
