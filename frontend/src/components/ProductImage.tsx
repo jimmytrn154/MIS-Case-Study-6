@@ -17,7 +17,7 @@ export function ProductImage({ sku, category, colorCode, className = "" }: {
 }) {
   const manifest = useStore((s) => s.manifest);
   const style = sku.replace(/^UA-/, "");
-  const forSku = manifest.filter((m) => m.sku === sku || m.sku === style);
+  const forSku = manifest.filter((m) => [m.sku_id, m.sku].some((k) => k === sku || k === style));
   const entry = forSku.find((m) => m.color_code === colorCode) ?? forSku[0];
 
   if (entry) {

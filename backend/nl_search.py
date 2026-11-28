@@ -17,7 +17,7 @@ from backend import constants as C
 from backend.config import PROMPTS_DIR
 from backend.llm import LLMClient
 
-CATEGORICAL = ("gender", "category", "activity", "climate", "fit_class", "water_protection")
+CATEGORICAL = ("gender", "category", "activity", "climate", "fit_class", "water_protection", "width")
 _NUM = re.compile(r"\d+(?:\.\d+)?")
 
 
@@ -100,21 +100,19 @@ def post_checks(raw: str, query: str) -> tuple[list[dict], Optional[dict]]:
     return vs, data
 
 
-_WIDTH = re.compile(r"\b(wide|width|narrow|2e|4e)\b", re.I)
 _LENGTH = re.compile(r"\b(tall|long length|regular length|inseam)\b", re.I)
 
 
 def classify_unmapped(unmapped: list[dict]) -> list[dict]:
     """Label each unmapped phrase honestly: 'not in structured data', or 'in product data, not a search filter'
-    when the PIM does hold it as structured data (width/length options, colour names)."""
+    when the PIM does hold it as structured data (length options, colour names). Width is a filter since 29 Nov."""
     cat = adapter.get_catalog()
     colour_words = {w for p in cat.values() for c in p["variants"]["colors"] if c["name"]
                     for w in re.findall(r"[a-z]{3,}", c["name"].lower())}
     out = []
     for u in unmapped:
         phrase = _norm(u["phrase"])
-        field = ("fit_sizing.width_options" if _WIDTH.search(phrase) else
-                 "fit_sizing.length_options" if _LENGTH.search(phrase) else
+        field = ("fit_sizing.length_options" if _LENGTH.search(phrase) else
                  "variants.colors" if set(re.findall(r"[a-z]{3,}", phrase)) & colour_words else None)
         out.append({**u, "status": "not_filterable" if field else "not_in_structured_data",
                     "label": C.NL_NOT_FILTERABLE_LABEL if field else C.NL_UNMAPPED_LABEL, "field": field})

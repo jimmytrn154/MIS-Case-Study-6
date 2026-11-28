@@ -34,3 +34,6 @@ docs/reference/
 
 # Playwright MCP output (logs, local screenshots)
 .playwright-mcp/
+
+# UA product photos: kept local until the team decides whether to commit them (copyright)
+backend/data/images/

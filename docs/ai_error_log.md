@@ -216,3 +216,9 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
   - unmapped phrases are now classified deterministically: width, length and colour words (taken from the published colour names) get "in product data, not a search filter"; everything else keeps "not in structured data"
   - while writing the test, the agent wrongly assumed "reflective" was absent from the data. The test failed, because the UA Launch colourway is literally "Black / White / Reflective", and the test was corrected to match the data
   - no filter was added, so the `search_catalog` contract is unchanged
+
+## E-24 · 2026-11-29 · frontend ProductImage: manifest key name assumed from the spec
+- **What the AI produced:** in M2, `ProductImage` looked images up by `m.sku`, following CLAUDE.md §2 ("sku, color_code, file, …"). The team's manifest uses `sku_id`. Once the photos arrived, no image would have matched and every product would have kept its fallback tile.
+- **Why it was wrong:** the code was written against an assumed field name, with no test against a real manifest. The fallback tile hid the failure.
+- **How it was caught:** the coding agent compared the manifest with the component while validating the images. The M2 code had never seen a real manifest entry.
+- **Correction:** the frontend accepts both `sku_id` and `sku`. A manifest validator (`python -m backend.validate_images`) and tests now check the real manifest's keys, files, SKUs, colour codes, URLs and the try-on allow-list. The browser check showed 15/15 photos loaded in both modes.

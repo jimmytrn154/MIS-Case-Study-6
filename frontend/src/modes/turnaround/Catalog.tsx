@@ -7,7 +7,7 @@ import { humanize } from "../../lib/format";
 import { useCatalog } from "../../lib/hooks";
 import { useStore } from "../../store/useStore";
 
-const FILTERS = ["gender", "category", "activity", "climate", "fit_class", "water_protection"] as const;
+const FILTERS = ["gender", "category", "activity", "climate", "fit_class", "water_protection", "width"] as const;
 
 export function TurnaroundCatalog() {
   const filters = useStore((s) => s.catalogFilters);

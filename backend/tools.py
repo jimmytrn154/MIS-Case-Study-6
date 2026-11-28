@@ -43,7 +43,9 @@ CART_SCHEMA = {
 TOOL_SPECS: list[dict] = [
     _fn("search_catalog", "Filter the 15-product catalog. Use null for any filter you don't need. Returns sku_id, name, price.",
         {"gender": _NULLABLE_STR, "category": _NULLABLE_STR, "activity": _NULLABLE_STR, "climate": _NULLABLE_STR,
-         "fit_class": _NULLABLE_STR, "water_protection": _NULLABLE_STR, "max_price": {"type": ["number", "null"]}}),
+         "fit_class": _NULLABLE_STR, "water_protection": _NULLABLE_STR,
+         "width": {"type": ["string", "null"], "description": "regular, wide (any wide option), wide_D, wide_2E or wide_4E"},
+         "max_price": {"type": ["number", "null"]}}),
     _fn("get_product", "Grounded product view: identity, performance, composition, verified and prohibited claims, "
         "escalation triggers, FAQ, current price, whether it can be bought, colour names, rating and review count, "
         "and length/width options.", {"sku_id": {"type": "string"}}),

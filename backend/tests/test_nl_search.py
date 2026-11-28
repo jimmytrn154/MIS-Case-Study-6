@@ -106,7 +106,7 @@ def test_unmapped_labels_are_honest():
     got = {u["phrase"]: (u["status"], u["field"]) for u in nl_search.classify_unmapped(
         [{"phrase": p, "reason": "x"} for p in ("wide feet", "tall", "black", "phone pocket", "waterproof", "pockets",
                                                 "reflective")])}
-    assert got["wide feet"] == ("not_filterable", "fit_sizing.width_options")
+    assert got["wide feet"] == ("not_in_structured_data", None)    # width is a filter since 29 Nov, not a label
     assert got["tall"] == ("not_filterable", "fit_sizing.length_options")
     assert got["black"] == ("not_filterable", "variants.colors")
     for p in ("phone pocket", "waterproof", "pockets"):
@@ -116,6 +116,17 @@ def test_unmapped_labels_are_honest():
 
 
 def test_run_returns_labelled_unmapped():
-    _, r = run([out([("category", "footwear", "shoes")], unmapped=["wide feet", "phone pocket"])], "shoes for wide feet with a phone pocket")
+    _, r = run([out([("category", "footwear", "shoes")], unmapped=["tall", "phone pocket"])], "tall shoes with a phone pocket")
     labels = {u["phrase"]: u["label"] for u in r["unmapped"]}
-    assert labels == {"wide feet": C.NL_NOT_FILTERABLE_LABEL, "phone pocket": C.NL_UNMAPPED_LABEL}
+    assert labels == {"tall": C.NL_NOT_FILTERABLE_LABEL, "phone pocket": C.NL_UNMAPPED_LABEL}
+
+
+def test_wide_feet_maps_to_width_filter():
+    _, r = run([out([("category", "footwear", "shoes"), ("activity", "running", "running"), ("width", "wide", "wide feet")])],
+               "running shoes for wide feet")
+    assert {x["sku_id"] for x in r["results"]} == {"UA-3026175", "UA-3026179"} and r["unmapped"] == []
+
+
+def test_width_values_come_from_pim(catalog):
+    from backend import adapter
+    assert adapter.facets(catalog)["width"] == ["regular", "wide", "wide_2E", "wide_4E", "wide_D"]

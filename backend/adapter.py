@@ -188,7 +188,14 @@ def reload() -> None:
     _cached_catalog.cache_clear()
 
 
-FILTER_KEYS = ("gender", "category", "activity", "climate", "fit_class", "water_protection", "max_price")
+FILTER_KEYS = ("gender", "category", "activity", "climate", "fit_class", "water_protection", "width", "max_price")
+# Width (contract change approved 2026-11-29): an exact fit_sizing.width_options value, or the derived group
+# "wide" = has any wide_* option. "wide" groups existing PIM values; it adds no data.
+WIDTH_GROUP_WIDE = "wide"
+
+
+def _width_match(options: list[str], wanted: str) -> bool:
+    return any(o.startswith("wide_") for o in options) if wanted == WIDTH_GROUP_WIDE else wanted in options
 
 
 def filter_products(catalog: dict[str, dict], **filters: Any) -> list[dict]:
@@ -211,6 +218,8 @@ def filter_products(catalog: dict[str, dict], **filters: Any) -> list[dict]:
             continue
         if "water_protection" in f and p["performance"]["water_protection"] != f["water_protection"]:
             continue
+        if "width" in f and not _width_match(p["fit_sizing"]["width_options"], f["width"]):
+            continue
         if "max_price" in f and (p["price"] is None or p["price"] > float(f["max_price"])):
             continue
         out.append(p)
@@ -227,4 +236,7 @@ def facets(catalog: dict[str, dict]) -> dict[str, list[str]]:
         vals["climate"].add(p["performance"]["climate"])
         vals["fit_class"].add(p["fit_sizing"]["fit_class"])
         vals["water_protection"].add(p["performance"]["water_protection"])
+        vals["width"].update(p["fit_sizing"]["width_options"])
+    if any(v.startswith("wide_") for v in vals["width"]):
+        vals["width"].add(WIDTH_GROUP_WIDE)
     return {k: sorted(v) for k, v in vals.items()}

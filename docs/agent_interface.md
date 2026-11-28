@@ -37,7 +37,11 @@ Status, as of M3 (29 Nov 2026):
 All `?` fields are optional. SKU ids look like `UA-1375127`.
 
 ### `search_catalog`
-- **Input:** `{gender?, category?, activity?, climate?, fit_class?, water_protection?, max_price?}`
+- **Input:** `{gender?, category?, activity?, climate?, fit_class?, water_protection?, width?, max_price?}`
+- **Contract change, approved 29 Nov 2026:** `width` was added.
+  - It accepts an exact `fit_sizing.width_options` value (`regular`, `wide_D`, `wide_2E`, `wide_4E`), or `wide`, meaning "has any wide option".
+  - `wide` groups existing PIM values; it adds no data.
+  - Only footwear has width options. All other products have none, so a width filter excludes them.
 - **Output:** list of `{sku_id, name, price}`
 - **Notes:** a plain filter over the PIM. OutRun (`UA-1377043`) returns `price: null`.
 

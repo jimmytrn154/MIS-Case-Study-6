@@ -242,3 +242,12 @@ NL_NO_SUBSTITUTION = {"waterproof": "water_protection"}
 
 # JSON-LD (§11.3): availability is never published as a machine-readable claim; stock is simulated.
 JSONLD_AVAILABILITY_NOTE = "simulated (prototype; no live inventory)"
+
+
+# ---------------------------------------------------------------------------
+# M5 (planned): try-on allow-list (CLAUDE.md §7)
+# ---------------------------------------------------------------------------
+TRYON_ALLOWED_SKUS = ["UA-1326413", "UA-1379757", "UA-1382620", "UA-1388823", "UA-1375127",
+                      "UA-3026175", "UA-3026179", "UA-3027523", "UA-1384672", "UA-1376700"]
+TRYON_EXCLUDED_SKUS = {"UA-1386424": "sports bra", "UA-1366072": "compression", "UA-1384001": "compression",
+                       "UA-6003983": "compression", "UA-1377043": "unverified (no price)"}

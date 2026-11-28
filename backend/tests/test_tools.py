@@ -92,7 +92,7 @@ def test_validate_code_strips_gm_check():
 
 def test_search_catalog_null_filters_ignored():
     r = run("search_catalog", gender=None, category=None, activity="running", climate=None, fit_class=None,
-            water_protection=None, max_price=None)
+            water_protection=None, width=None, max_price=None)
     assert "UA-1386424" not in {x["sku_id"] for x in r} and all(set(x) == {"sku_id", "name", "price"} for x in r)
 
 
@@ -111,3 +111,14 @@ def test_bad_input_returns_error_not_exception():
     assert tools.execute("get_product", "{not json", ctx())["error"] == "bad_arguments"
     assert tools.execute("delete_everything", "{}", ctx())["error"] == "unknown_tool"
     assert run("escalate", queue="sales", reason="x")["error"] == "unknown_queue"
+
+
+
+def test_search_catalog_width_filter():
+    """Contract change approved 2026-11-29: width (exact option, or 'wide' = any wide_* option)."""
+    args = dict(gender=None, category=None, activity=None, climate=None, fit_class=None, water_protection=None,
+                max_price=None)
+    assert {x["sku_id"] for x in run("search_catalog", width="wide", **args)} == {"UA-3026175", "UA-3026179"}
+    assert [x["sku_id"] for x in run("search_catalog", width="wide_D", **args)] == ["UA-3026179"]
+    assert {x["sku_id"] for x in run("search_catalog", width="regular", **args)} == {"UA-3026175", "UA-3026179", "UA-3027523"}
+    assert run("search_catalog", width="extra_wide", **args) == []

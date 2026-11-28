@@ -128,6 +128,7 @@ def list_products(
     climate: Optional[str] = None,
     fit_class: Optional[str] = None,
     water_protection: Optional[str] = None,
+    width: Optional[str] = None,
     max_price: Optional[float] = Query(None, ge=0),
 ) -> dict:
     catalog = adapter.get_catalog()
@@ -140,7 +141,7 @@ def list_products(
                 "duplicate_cards": dups, "catalog_notes": fc["catalog_notes"], "disclaimer": DISCLAIMER}
 
     filters = {"gender": gender, "category": category, "activity": activity, "climate": climate,
-               "fit_class": fit_class, "water_protection": water_protection, "max_price": max_price}
+               "fit_class": fit_class, "water_protection": water_protection, "width": width, "max_price": max_price}
     items = adapter.filter_products(catalog, **filters)
     if q:   # keyword fallback used by NL search when AI is paused or unreadable
         words = [w for w in q.lower().split() if len(w) > 2]
@@ -199,7 +200,9 @@ def images_manifest() -> dict:
         return {"images": [], "present": False}
     data = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     images = data if isinstance(data, list) else data.get("images", [])
-    return {"images": images, "present": True}
+    # Serve only entries whose file exists, so the UI never references a missing image (falls back to the tile).
+    usable = [e for e in images if e.get("file") and (IMAGES_DIR / e["file"]).is_file()]
+    return {"images": usable, "present": True, "skipped_missing_files": len(images) - len(usable)}
 
 
 # ---------------------------------------------------------------------------

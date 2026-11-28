@@ -121,7 +121,8 @@ export interface FailingQuote {
 }
 export type Quote = TurnaroundQuote | FailingQuote;
 
-export interface ImageEntry { sku: string; color_code: string; file: string; source_url: string; retrieved_on: string }
+// CLAUDE.md §2 says `sku`; the team's manifest uses `sku_id`. Both are accepted.
+export interface ImageEntry { sku?: string; sku_id?: string; color_code: string | null; file: string; source_url: string; retrieved_on: string; use?: string[] }
 
 export interface ObservedFailures {
   frictions: (Omit<Friction, "render" | "pending_confirmation"> & { skus: { sku_id: string; sources: Source[] }[] })[];
