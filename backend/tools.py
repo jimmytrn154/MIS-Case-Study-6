@@ -1,7 +1,8 @@
 """Agent tools (CLAUDE.md §5.3; contract in docs/agent_interface.md). They call rules/adapter only.
 
 Privacy is enforced here, not in the prompt:
-- get_product returns only the §5.2 grounded view (no margin.*, no data_quality_issues, no raw page text)
+- get_product returns the §5.2 grounded view plus colours, rating/review_count and length/width options
+  (contract change approved 2026-11-29); never margin.*, data_quality_issues, stock units or raw page text
 - check_stock returns statuses, never raw unit counts
 - validate_code strips gm_check (margin data)
 """
@@ -44,7 +45,8 @@ TOOL_SPECS: list[dict] = [
         {"gender": _NULLABLE_STR, "category": _NULLABLE_STR, "activity": _NULLABLE_STR, "climate": _NULLABLE_STR,
          "fit_class": _NULLABLE_STR, "water_protection": _NULLABLE_STR, "max_price": {"type": ["number", "null"]}}),
     _fn("get_product", "Grounded product view: identity, performance, composition, verified and prohibited claims, "
-        "escalation triggers, FAQ, current price and whether it can be bought.", {"sku_id": {"type": "string"}}),
+        "escalation triggers, FAQ, current price, whether it can be bought, colour names, rating and review count, "
+        "and length/width options.", {"sku_id": {"type": "string"}}),
     _fn("check_stock", "Simulated store availability per store (available | limited | none). No unit counts, no dates.",
         {"sku_id": {"type": "string"}}),
     _fn("validate_code", "Validate one promo code against a cart. Returns validity, reason, per-line discounts, "
@@ -93,7 +95,22 @@ def get_product(args: dict, ctx: ToolContext) -> dict:
         "list_price": p["pricing"]["list_price_usd"],
         "currency": "USD",
         "purchasable": p["purchasable"],
+        # Contract change approved 2026-11-29: colours, reviews and length/width options.
+        "colors": [{"code": c["code"], "name": c["name"]} for c in p["variants"]["colors"]],
+        "rating": p["social_proof"]["rating"] if p["social_proof"]["review_count"] else None,
+        "review_count": p["social_proof"]["review_count"] or 0,
+        "length_options": list(p["fit_sizing"]["length_options"]),
+        "width_options": list(p["fit_sizing"]["width_options"]),
     }
+    notes = []
+    if not view["colors"]:
+        notes.append("Colours not published for this product.")
+    elif any(c["name"] is None for c in view["colors"]):
+        notes.append("Some colour codes have no published name: say 'name not published', never invent one.")
+    if not view["review_count"]:
+        notes.append("No reviews yet: say 'No reviews yet', never '0 stars'.")
+    if notes:
+        view["data_notes"] = notes
     if p["price"] is None:
         view["price_note"] = "Price not verified. Do not state or estimate a price; escalate to merchandising."
     return view

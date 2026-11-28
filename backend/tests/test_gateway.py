@@ -289,3 +289,29 @@ def test_size_direction_without_specific_size_passes(text):
 def test_typographic_apostrophe_negations_pass(text, check):
     r = gateway.post_checks(out(text, [SWACKET], SWACKET_CITE + [(SWACKET, "tool:check_stock")]), STOCK_TOOL)
     assert checks(r)[check] == "pass", r.failures
+
+
+def test_widened_get_product_citations_allowed():
+    called = [{"name": "get_product", "args": {"sku_id": "UA-3026179"},
+               "result": {"rating": 4.3, "review_count": 958, "width_options": ["regular", "wide_D"]}}]
+    r = gateway.post_checks(out("It comes in regular and wide D widths, rated 4.3 from 958 reviews.", ["UA-3026179"],
+                                [("UA-3026179", "fit_sizing.width_options"), ("UA-3026179", "social_proof.rating"),
+                                 ("UA-3026179", "variants.colors[0]")]), called)
+    assert r.ok, r.failures
+    no_tool = gateway.post_checks(out("It comes in a wide version.", ["UA-3026179"],
+                                      [("UA-3026179", "fit_sizing.width_options")]), [])
+    assert checks(no_tool)["claim_traceability"] == "block"
+
+
+# Found in the M3 contract-change live run: the model cited get_product's own keys ("colors", "review_count").
+@pytest.mark.parametrize("field", ["colors", "colors[0]", "review_count", "rating", "width_options", "price"])
+def test_get_product_key_names_accepted_as_citations(field):
+    called = [{"name": "get_product", "args": {"sku_id": "UA-3026179"}, "result": {"review_count": 958}}]
+    r = gateway.post_checks(out("Here are the details for the Charged Assert 10 women's shoe.", ["UA-3026179"],
+                                [("UA-3026179", field)]), called)
+    assert checks(r)["claim_traceability"] == "pass", r.failures
+
+
+def test_unknown_flat_key_still_blocked():
+    r = gateway.post_checks(out("Details.", ["UA-3026179"], [("UA-3026179", "margin_tier")]), [])
+    assert checks(r)["claim_traceability"] == "block"

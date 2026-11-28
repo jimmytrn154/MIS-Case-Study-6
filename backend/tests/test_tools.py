@@ -30,13 +30,42 @@ def test_tool_names_are_the_contract():
         assert set(t["parameters"]["required"]) == set(t["parameters"]["properties"])   # strict mode
 
 
+FORBIDDEN_KEYS = {"margin", "margin_tier", "modeled_gm_at_current_price_pct", "promo_stack_risk", "data_quality_issues",
+                  "data_quality_score", "stock", "units", "SIMULATED_store_stock", "derived", "source_url", "seo_title",
+                  "meta_description", "schema_org", "fit_sizing", "size_risk_score", "return_risk_tier", "omnichannel",
+                  "human_review_status"}
+
+
 def test_get_product_is_grounded_view_only(catalog):
     for sku in catalog:
         r = run("get_product", sku_id=sku)
-        keys = set(_walk_keys(r))
-        assert not keys & {"margin", "modeled_gm_at_current_price_pct", "data_quality_issues", "stock", "derived",
-                           "source_url", "seo_title", "meta_description", "schema_org", "fit_sizing"}, sku
+        assert not set(_walk_keys(r)) & FORBIDDEN_KEYS, sku
         assert set(r["governance"]) == {"verified_claims", "prohibited_claims", "escalation_triggers"}
+        # contract change approved 2026-11-29
+        assert {"colors", "rating", "review_count", "length_options", "width_options"} <= set(r)
+
+
+def test_get_product_widened_fields_match_pim(catalog):
+    for sku, p in catalog.items():
+        r = run("get_product", sku_id=sku)
+        assert r["colors"] == [{"code": c["code"], "name": c["name"]} for c in p["variants"]["colors"]]
+        assert r["length_options"] == p["fit_sizing"]["length_options"]
+        assert r["width_options"] == p["fit_sizing"]["width_options"]
+    assert run("get_product", sku_id="UA-3026179")["width_options"] == ["regular", "wide_D"]
+    assert run("get_product", sku_id="UA-1366072")["rating"] == 4.7
+
+
+def test_no_reviews_means_null_rating_never_zero_stars():
+    for sku in ("UA-1375127", "UA-1377043"):          # Swacket: 0 reviews (rating 0.0 in PIM); OutRun: none
+        r = run("get_product", sku_id=sku)
+        assert r["rating"] is None and r["review_count"] == 0
+        assert any("No reviews yet" in n for n in r["data_notes"])
+
+
+def test_unnamed_colours_flagged_not_invented():
+    r = run("get_product", sku_id="UA-1382620")          # Launch: 11 of 12 codes unnamed
+    assert sum(c["name"] is None for c in r["colors"]) == 11
+    assert any("name not published" in n for n in r["data_notes"])
 
 
 def test_get_product_outrun_has_no_price_and_a_note():

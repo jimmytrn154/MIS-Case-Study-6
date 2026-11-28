@@ -159,7 +159,25 @@ DATE_TERMS = re.compile(r"\b(today|tonight|tomorrow|monday|tuesday|wednesday|thu
 GUARANTEE = re.compile(r"\bguarantee\w*\b", re.I)
 
 ALLOWED_CITATION_PREFIXES = ("identity.", "performance.", "materials.composition_text", "governance.verified_claims",
-                             "governance.prohibited_claims", "governance.escalation_triggers", "seo.faq", "fit_sizing.")
+                             "governance.prohibited_claims", "governance.escalation_triggers", "seo.faq", "fit_sizing.",
+                             "variants.colors", "social_proof.rating", "social_proof.review_count")
+# get_product returns some fields under flat keys; the model may cite those key names. Map them to PIM paths.
+CITATION_ALIASES = {"colors": "variants.colors", "rating": "social_proof.rating", "review_count": "social_proof.review_count",
+                    "length_options": "fit_sizing.length_options", "width_options": "fit_sizing.width_options",
+                    "price": "tool:get_product", "list_price": "tool:get_product", "purchasable": "tool:get_product",
+                    "composition_text": "materials.composition_text"}
+
+
+def canonical_citation(field: str) -> str:
+    base, _, idx = field.partition("[")
+    if base in CITATION_ALIASES:
+        target = CITATION_ALIASES[base]
+        return target if target.startswith("tool:") or not idx else f"{target}[{idx}"
+    return field
+
+
+# get_product also returns these (contract change approved 2026-11-29), so they don't require fit_advice.
+GET_PRODUCT_FIT_FIELDS = ("fit_sizing.length_options", "fit_sizing.width_options")
 FORBIDDEN_CITATION_PREFIXES = ("margin", "governance.data_quality_issues", "pricing.markdown", "stock", "derived")
 
 _DOLLARS = re.compile(r"\$\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)")
@@ -307,6 +325,7 @@ def post_checks(raw_text: str, called: list[dict]) -> PostResult:
         cited_by_sku.setdefault(c.sku_id, []).append(c.field)
         if c.sku_id not in cat:
             continue
+        c = c.model_copy(update={"field": canonical_citation(c.field)})
         if c.field.startswith("tool:"):
             if c.field[5:] not in tools_called:
                 trace.append(f"{c.field} cited but not called this turn")
@@ -317,7 +336,8 @@ def post_checks(raw_text: str, called: list[dict]) -> PostResult:
         if not c.field.startswith(ALLOWED_CITATION_PREFIXES):
             trace.append(f"field not allowed: {c.field}")
             continue
-        if c.field.startswith("fit_sizing.") and "fit_advice" not in tools_called:
+        if c.field.startswith("fit_sizing.") and "fit_advice" not in tools_called and not (
+                c.field.startswith(GET_PRODUCT_FIT_FIELDS) and "get_product" in tools_called):
             trace.append(f"{c.field} cited without fit_advice")
         try:
             resolve_path(cat[c.sku_id], c.field)

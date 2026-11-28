@@ -143,3 +143,14 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
   - the guard test now ignores comments
   - the local, unpushed commit was amended only after `pytest`'s own exit status was 0
   - all later commits check `pytest`'s exit code directly
+
+## E-17 · 2026-11-29 · tools.py / gateway.py: tool key names vs citation paths (false blocks)
+- **What the AI produced:** after widening `get_product`, the coding agent returned the new fields under flat keys (`colors`, `rating`, `review_count`, `length_options`, `width_options`). The gateway, however, accepted only PIM paths (`variants.colors`, `social_proof.review_count`, …). In the live re-run the model cited exactly what the tool showed it (`colors`, `review_count`). Two correct answers ("comes in White / Black, …" and "No reviews yet") were blocked by `claim_traceability` and paid for a retry: $0.0141 and $0.0121 instead of about $0.0065.
+- **Why it was wrong:** the tool output and the citation contract disagreed. That inconsistency was the agent's design error, not the model's. A guardrail that blocks correct answers raises cost and the retry rate (compare E-13).
+- **How it was caught:** the coding agent read the `claim_traceability` details in the audit log after the live re-run showed `retried=True` on both new-field turns.
+- **Correction:**
+  - the gateway maps tool key names to PIM paths before checking (`canonical_citation`)
+  - unknown flat keys such as `margin_tier` are still blocked
+  - the prompt's citation examples now include `variants.colors` and `social_proof.review_count`
+  - 7 tests
+  - a live re-run of both questions passed with no retry, at $0.0067 and $0.0063

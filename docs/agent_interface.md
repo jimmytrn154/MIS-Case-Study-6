@@ -20,11 +20,13 @@ Status, as of M3 (29 Nov 2026):
 - `governance.prohibited_claims`
 - `governance.escalation_triggers`
 - `seo.faq`
+- **Added 29 Nov 2026 (contract change, approved):** colour names (`variants.colors`), `rating` and `review_count`, and `length_options` / `width_options`
 
 **The agent never sees:**
 - `margin.*`, including `modeled_gm`
 - raw page text
 - `governance.data_quality_issues`
+- store unit counts, margin tier, return-risk scores (fit comes only from `fit_advice`)
 
 **Prices** come only from `get_product` or `validate_code` outputs in the same turn. **Stock** comes only from `check_stock` in the same turn.
 
@@ -41,7 +43,14 @@ All `?` fields are optional. SKU ids look like `UA-1375127`.
 
 ### `get_product`
 - **Input:** `{sku_id}`
-- **Output:** the grounded product view (the §1 fields only), plus `price` and `purchasable`.
+- **Output:** the grounded product view: `sku_id`, `identity`, `performance`, `materials.composition_text`, `governance` (`verified_claims`, `prohibited_claims`, `escalation_triggers`), `seo.faq`, `price`, `list_price`, `currency`, `purchasable`, and optionally `price_note`.
+- **Contract change, approved 29 Nov 2026:** also returns
+  - `colors`: `[{code, name}]`. `name` is `null` when UA published no name; the agent must say "name not published".
+  - `rating`: `null` when there are no reviews, never 0.
+  - `review_count`: 0 when there are no reviews; the agent says "No reviews yet".
+  - `length_options` and `width_options`
+  - `data_notes`: present when colours or reviews are missing.
+- **Still excluded:** margin data, store unit counts, `data_quality_issues`, return-risk scores, SEO title/meta/schema, raw page text.
 - **Notes:** `purchasable: false` only for OutRun, whose price is missing and blocked pending data.
 
 ### `check_stock`
@@ -187,7 +196,8 @@ Every assistant answer is validated with Pydantic in the gateway:
 
 **Citation format.** Each `cited_fields[].field` is one of:
 - a PIM path the agent may see, such as `performance.water_protection`, `seo.faq[0]`, `governance.verified_claims[2]` or `materials.composition_text`
-- a `fit_sizing.*` path, only when `fit_advice` was called in the same turn
+- `variants.colors[i]`, `social_proof.rating`, `social_proof.review_count` (from `get_product`)
+- a `fit_sizing.*` path, only when `fit_advice` was called in the same turn; `fit_sizing.length_options` and `fit_sizing.width_options` may also come from `get_product`
 - `tool:<tool_name>` for a tool result from the same turn, such as `tool:check_stock` or `tool:get_product` for prices
 
 Citing `margin.*`, `governance.data_quality_issues`, `stock` or `derived` is blocked.
@@ -209,3 +219,13 @@ If any check fails, the agent gets one retry with the failure reasons. If the re
 **It checks that citations exist and are allowed, not that the meaning matches.** An answer that cites `performance.water_protection` but misstates what it says would pass this check. Misstatements in the categories above are caught by the explicit claim scans in check 4; other paraphrase errors are not. A model-based claim judge could be added later, if Member 3 wants one.
 
 **Cost caps.** The drafts are $0.50 per session and $5.00 per day (`constants.py`). When either cap is reached, the turn stops before the next model call with a handoff message. An env flag, `CHAT_COST_CAP_OVERRIDE=1`, lifts the caps on development days; it is off by default.
+
+---
+
+## 8. Known limitations (for Section 5.4)
+
+1. **No authentication on admin endpoints.** `POST /api/admin/killswitch` and `POST /api/admin/reload` are open to anyone who can reach the backend. This is accepted for the local, single-user prototype (repo owner decision, 29 Nov 2026). A hosted version would need authentication and an audit of who flipped the kill switch.
+2. **The claim check is deterministic.** It checks that citations exist and are allowed, not that the meaning matches (see §7). The explicit scans (waterproof, UPF, medical, superlatives, comparisons, price-match, specific sizes, Crossback running, OutRun purchase) catch the listed failure types. Other paraphrase errors can pass.
+3. **Pattern-based checks can over-block.** Negation is detected within a short window before the claim word. Unusual phrasings can still be blocked; each block costs one retry, and the safe template is used if the retry also fails. See error-log E-13 for a fixed example (typographic apostrophes).
+4. **Store stock is simulated** (seed 42), and the routing rules are proposals. No real inventory is checked.
+5. **The prompt is a placeholder** until Member 3 delivers the final `agent_prompt.md`. The tools, schema and gateway don't depend on its wording.
