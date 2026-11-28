@@ -15,3 +15,9 @@ def test_doc_states_key_numbers_and_shopper_choice():
     assert "The shopper chooses among the offered options" in doc
     for s in C.HIGH_RISK_SKUS + C.SALE_TAG_PENDING_CONFIRMATION_SKUS:
         assert s in doc
+
+
+def test_doc_states_pickup_and_no_price_code_on_c():
+    doc = gen_docs.render()
+    assert "No price-reducing code on C-tier" in doc
+    assert "PICKUP is allowed on any BOPIS order, including an all-C-tier cart" in doc

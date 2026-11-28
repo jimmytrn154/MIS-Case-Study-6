@@ -66,7 +66,7 @@ PROMO_TABLE = {
     "PICKUP": {
         "kind": "points",
         "points": PICKUP_POINTS,
-        "eligibility": "fulfilment == bopis",
+        "eligibility": "fulfilment == bopis (any tier, incl. all-C-tier carts: points are not a price discount)",
         "effect": f"Loyalty-points bonus ({PICKUP_POINTS} points, {PICKUP_POINTS_STATUS})",
     },
     "WARMUP": {
@@ -79,7 +79,8 @@ PROMO_TABLE = {
 
 UNKNOWN_CODE_RESULT = {"valid": False, "reason": "not_in_promo_table", "escalate": "customer_service"}
 MULTI_CODE_REASON = "one_code_per_order"
-NO_PROMO_TIERS = [TIER_C, TIER_UNVERIFIED]   # no code ever applies to these items
+NO_PROMO_TIERS = [TIER_C, TIER_UNVERIFIED]   # no price-reducing code ever applies to these items
+# PICKUP awards points, not a price cut, so it is allowed on any BOPIS order incl. all-C-tier carts (team decision 2026-11-29).
 
 # ---------------------------------------------------------------------------
 # §4.5 Fit advice

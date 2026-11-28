@@ -188,7 +188,7 @@ def validate_code(code: Union[str, Iterable[str], None], cart: Cart, catalog: Op
         any_applied = False
         for lv in sellable:
             if lv["tier"] not in promo["applies_to_tiers"]:
-                tier_reason = ("no_code_on_c_or_unverified" if lv["tier"] in C.NO_PROMO_TIERS
+                tier_reason = ("no_price_code_on_c_or_unverified" if lv["tier"] in C.NO_PROMO_TIERS
                                else C.TIER_DISCOUNT_POLICY[lv["tier"]]["reason"])
                 line_discount[lv["sku_id"]] = (0.0, tier_reason)
                 continue

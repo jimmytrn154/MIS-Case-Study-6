@@ -157,3 +157,11 @@ def test_no_code(catalog):
 
 def test_promo_label_present(catalog):
     assert rules.validate_code("BUNDLE10", cart("UA-1384001"), catalog)["label"] == C.PROMO_LABEL
+
+
+def test_pickup_allowed_on_all_c_tier_bopis_cart(catalog):
+    # Team decision 2026-11-29: points are not a price discount
+    r = rules.validate_code("PICKUP", cart("UA-1326413", "UA-1379757", fulfilment="bopis"), catalog)
+    assert r["valid"] and r["points"] == C.PICKUP_POINTS
+    assert all(l["discount"] == 0 for l in r["line_discounts"])
+    assert r["totals"]["discount_usd"] == 0
