@@ -62,6 +62,9 @@ export function Header() {
           <Link to="/audit" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-800">
             Audit
           </Link>
+          <Link to="/redteam" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-800">
+            Red team
+          </Link>
           <Link to="/cart" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-800">
             Cart ({count})
           </Link>

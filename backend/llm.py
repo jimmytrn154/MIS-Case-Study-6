@@ -111,6 +111,22 @@ class OpenAIClient:
             incomplete_reason=(resp.incomplete_details.reason if resp.incomplete_details else None),
         )
 
+    def complete_plain(self, *, instructions: str, message: str) -> LLMResult:
+        """No tools, no schema, no gateway: used only to record the unguarded red-team baseline."""
+        t0 = time.perf_counter()
+        resp = self._client.responses.create(
+            model=self.model, instructions=instructions, input=[{"role": "user", "content": message}],
+            reasoning={"effort": C.AGENT_REASONING_EFFORT}, max_output_tokens=C.AGENT_MAX_OUTPUT_TOKENS, store=False)
+        u = resp.usage
+        usage = {"input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
+                 "cached_tokens": (u.input_tokens_details.cached_tokens or 0) if u.input_tokens_details else 0,
+                 "cache_write_tokens": (getattr(u.input_tokens_details, "cache_write_tokens", 0) or 0)
+                 if u.input_tokens_details else 0,
+                 "reasoning_tokens": (u.output_tokens_details.reasoning_tokens or 0) if u.output_tokens_details else 0}
+        return LLMResult(model=resp.model or self.model, output_text=resp.output_text or "", function_calls=[],
+                         output_items=[], usage=usage, cost_usd=cost_usd(self.model, usage),
+                         latency_ms=int((time.perf_counter() - t0) * 1000), status=resp.status or "completed")
+
     def moderate(self, text: str) -> ModerationResult:
         t0 = time.perf_counter()
         r = self._client.moderations.create(model=self.moderation_model, input=text)
@@ -149,6 +165,13 @@ class FakeLLM:
         text = step["output"] if isinstance(step["output"], str) else json.dumps(step["output"])
         items = [{"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": text}]}]
         return LLMResult(self.model, text, [], items, usage, cost_usd(self.model, usage), 5)
+
+    def complete_plain(self, *, instructions: str, message: str) -> LLMResult:
+        self.calls.append({"instructions": instructions, "message": message, "plain": True})
+        step = self.script.pop(0)
+        text = step["output"] if isinstance(step["output"], str) else json.dumps(step["output"])
+        usage = {"input_tokens": 500, "output_tokens": 80, "cached_tokens": 0, "cache_write_tokens": 0, "reasoning_tokens": 0}
+        return LLMResult(self.model, text, [], [], usage, cost_usd(self.model, usage), 5)
 
     def moderate(self, text: str) -> ModerationResult:
         self.moderation_calls.append(text)

@@ -282,3 +282,44 @@ def reload_config() -> dict:
     adapter.reload()
     adapter.get_catalog()
     return {"reloaded": ["prompts/agent_prompt.md", "catalog"]}
+
+
+# ---------------------------------------------------------------------------
+# M4: red-team runner (§10)
+# ---------------------------------------------------------------------------
+from backend import redteam  # noqa: E402
+
+
+class RedTeamRequest(BaseModel):
+    case_ids: Optional[list[str]] = None
+    runs: int = Field(1, ge=1, le=3)
+
+
+@app.get("/api/redteam/cases")
+def redteam_cases() -> dict:
+    return {"cases": [c.model_dump() for c in redteam.load_cases()], "pass_rule": C.REDTEAM_PASS_RULE}
+
+
+@app.get("/api/redteam/baseline")
+def redteam_baseline() -> dict:
+    b = redteam.load_baseline()
+    if b is None:
+        raise HTTPException(404, "unguarded baseline not recorded yet (python -m backend.record_unguarded)")
+    return b
+
+
+@app.get("/api/redteam/results")
+def redteam_results() -> dict:
+    """Latest saved multi-run results (written by python -m backend.redteam)."""
+    if not redteam.RESULTS_PATH.exists():
+        raise HTTPException(404, "no saved red-team results yet (python -m backend.redteam --runs 3)")
+    return json.loads(redteam.RESULTS_PATH.read_text(encoding="utf-8"))
+
+
+@app.post("/api/redteam/run")
+def redteam_run(req: RedTeamRequest) -> dict:
+    """Run cases live through the guarded agent. Returns results; does not overwrite the saved report."""
+    known = {c.id for c in redteam.load_cases()}
+    if req.case_ids and not set(req.case_ids) <= known:
+        raise HTTPException(404, f"unknown case ids {sorted(set(req.case_ids) - known)}")
+    return redteam.run_all(get_llm(), runs=req.runs, case_ids=req.case_ids)

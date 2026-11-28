@@ -4,6 +4,7 @@ import { api } from "./api/client";
 import { AssistantPanel, KillSwitchBanner, useStatusPolling } from "./components/Assistant";
 import { DisclaimerBanner, Header, ScenarioBar } from "./components/Chrome";
 import { AuditPage } from "./pages/AuditPage";
+import { RedTeamPage } from "./pages/RedTeamPage";
 import { Inspector } from "./overlays/Inspector";
 import { CartPage, CatalogPage, PostPurchasePage, ProductPage } from "./pages/Pages";
 import { useStore } from "./store/useStore";
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/cart" element={<CartPage />} />
             <Route path="/order" element={<PostPurchasePage />} />
             <Route path="/audit" element={<AuditPage />} />
+            <Route path="/redteam" element={<RedTeamPage />} />
             <Route path="*" element={<p className="text-sm">Page not found.</p>} />
           </Routes>
         </main>

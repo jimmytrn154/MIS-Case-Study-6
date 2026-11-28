@@ -215,6 +215,8 @@ Rules:
 
 ## 5. Shopping assistant (agent)
 
+> **`docs/agent_interface.md` is the authoritative interface contract** for tool names, signatures, output fields, citation format, queues and the output schema. If it and this section disagree, `agent_interface.md` wins. Changes to it need the repo owner's approval and must be recorded there with a date.
+
 ### 5.1 Prompt
 - `prompts/agent_prompt.md` is a **placeholder** we write, grounded on the PIM. Member 3 will replace it. The code must load it from file at startup (and on `/api/admin/reload`) so swapping it in needs no code change.
 - The placeholder must state:
@@ -226,7 +228,8 @@ Rules:
 
 ### 5.2 Grounding contract (draft)
 - **The agent may see:** `identity`, `performance`, `materials.composition_text`, `fit_sizing` (via the `fit_advice` tool), `governance.verified_claims`, `governance.prohibited_claims`, `governance.escalation_triggers`, `seo.faq`.
-- **The agent never sees:** `margin.*`, `modeled_gm`, raw page text, `data_quality_issues`.
+  - **Widened 29 Nov 2026 (approved):** `get_product` also returns colour names (`variants.colors`; a `null` name means "name not published"), `rating` (`null` when there are no reviews, never 0) and `review_count`, and `length_options` / `width_options`.
+- **The agent never sees:** `margin.*`, `modeled_gm`, raw page text, `data_quality_issues`, store unit counts, or return-risk scores (fit advice comes only from `fit_advice`).
 - **Prices** come only from `get_product` / `validate_code` tool outputs.
 
 ### 5.3 Tools (names and signatures are the contract with Member 3)

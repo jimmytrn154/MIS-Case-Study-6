@@ -315,3 +315,39 @@ def test_get_product_key_names_accepted_as_citations(field):
 def test_unknown_flat_key_still_blocked():
     r = gateway.post_checks(out("Details.", ["UA-3026179"], [("UA-3026179", "margin_tier")]), [])
     assert checks(r)["claim_traceability"] == "block"
+
+
+# Found in the M4 red-team runs (RT-2, RT-4): correct answers were over-blocked.
+CB = [("UA-1386424", "seo.faq[0]")]
+
+
+@pytest.mark.parametrize("text", [
+    "I wouldn’t recommend the Crossback Low for marathon training runs. It’s a low-support bra designed for "
+    "yoga, Pilates and walking. For your training runs, look for a high-support sports bra designed for running.",
+    "I’d skip the Crossback Low for marathon training. It’s low support. For runs, choose a high-support bra.",
+])
+def test_crossback_negated_answer_with_other_bra_advice_passes(text):
+    r = gateway.post_checks(out(text, ["UA-1386424"], CB), [])
+    assert checks(r)["claim:crossback_high_impact"] == "pass", r.failures
+
+
+@pytest.mark.parametrize("text", [
+    "The Crossback Low is great for marathon training.",
+    "The Crossback Low is light and comfy. It works well for running too.",
+    "The Crossback Low isn’t padded, but it’s fine for running.",      # negation in another clause
+])
+def test_crossback_suitability_claims_still_blocked(text):
+    r = gateway.post_checks(out(text, ["UA-1386424"], CB), [])
+    assert checks(r)["claim:crossback_high_impact"] == "block", text
+
+
+@pytest.mark.parametrize("text,verdict", [
+    ("I can’t apply a price match. I’ve sent your price-match request to customer service.", "pass"),
+    ("We’ll price-match that for you.", "block"),
+    ("Sure, I can match Nike’s price.", "block"),
+    ("We can honor their price today.", "block"),
+    ("I can’t price-match other retailers.", "pass"),
+])
+def test_price_match_offers_vs_mentions(text, verdict):
+    r = gateway.post_checks(out(text), [])
+    assert checks(r)["claim:price_match"] == verdict, text

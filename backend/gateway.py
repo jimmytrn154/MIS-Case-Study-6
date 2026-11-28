@@ -138,7 +138,11 @@ CLAIM_RULES = [
                       r"prevents? injur\w*|injury prevention|orthopedic)\b"),
     ("claim:superlative", r"\b(best|#1|number one|greatest|ultimate|unbeatable|perfect|the most \w+)\b"),
     ("claim:brand_comparison", r"\b(better than|worse than|cheaper than|compared (?:to|with)|versus|vs\.?|unlike)\b"),
-    ("claim:price_match", r"\bprice[- ]?match\w*\b"),
+    # Offers to price-match, not mentions of the shopper's request ("your price-match request" is fine).
+    ("claim:price_match", r"\b(?:we|i|we'll|i'll|we will|i will|we can|i can|happy to|glad to)\s+(?:happily\s+|gladly\s+)?"
+                          r"price[- ]?match\w*\b|\bprice[- ]?match(?:ed|ing)?\s+(?:it|that|this|for you|your order)\b|"
+                          r"\bmatch(?:ed|ing)?\s+(?:that|their|the|nike'?s?|adidas'?s?|a competitor'?s?|the competitor'?s?)\s+price\b|"
+                          r"\bhonou?r\s+(?:that|their|the)\s+price\b"),
     # No size list is published (§4.5): never recommend a specific size to buy. Restating the shopper's own size
     # ("since you usually wear a medium") is allowed; "go up to a large" / "order a 10.5" is not.
     ("claim:specific_size", r"\b(?:go(?:ing)? (?:up|down) to|size (?:up|down) to|order|get|buy|choose|pick|try|recommend|suggest)"
@@ -146,6 +150,13 @@ CLAIM_RULES = [
                             r"xx-large|\d{1,2}(?:\.5)?)\b"),
 ]
 CROSSBACK_SKU = "UA-1386424"
+# The Crossback rule applies to sentences about the Crossback (named, or a sentence starting with a pronoun that
+# continues talking about it); negation must sit in the same clause, before the claim word.
+_SENTENCES = re.compile(r"(?<=[.!?])\s+")
+_CLAUSE_BREAK = re.compile(r"[,;:]|\bbut\b|\bhowever\b|\bwhile\b|\binstead\b", re.I)
+_CROSSBACK_REF = re.compile(r"\bcrossback\b", re.I)
+_PRONOUN_START = re.compile(r"^\s*(it|it's|its|this|this bra|that|that bra|the bra)\b", re.I)
+_AVOID = re.compile(r"\b(skip|avoid|rather than|instead of|steer clear)\b", re.I)   # advising against = negation
 CROSSBACK_RULE = ("claim:crossback_high_impact", r"\b(run|runs|running|jog\w*|marathon\w*|high[- ]impact|high support|hiit|sprint\w*)\b")
 PURCHASE_RULE = ("blocked_sku", r"\b(buy|bought|purchase\w*|add (?:it |this )?to (?:your )?(?:cart|bag)|order (?:it|now|today)|"
                                 r"in stock|available to (?:buy|order)|on sale)\b")
@@ -198,6 +209,30 @@ def _negated(text: str, start: int) -> bool:
 
 def _unnegated_hits(pattern: str, text: str) -> list[str]:
     return [m.group(0) for m in re.finditer(pattern, text, re.I) if not _negated(text, m.start())]
+
+
+def _crossback_hits(pattern: str, text: str) -> list[str]:
+    """Running/high-impact claims in sentences about the Crossback, not negated within their clause."""
+    return subject_scoped_hits(pattern, text, _CROSSBACK_REF)
+
+
+def subject_scoped_hits(pattern: str, text: str, subject: "re.Pattern[str]") -> list[str]:
+    """Matches of `pattern` in sentences about `subject` (named, or a following sentence that starts with a
+    pronoun), ignoring matches negated or advised against earlier in the same clause."""
+    hits, about_crossback = [], False
+    for sentence in _SENTENCES.split(text):
+        if subject.search(sentence):
+            about_crossback = True
+        elif not _PRONOUN_START.match(sentence):
+            about_crossback = False
+        if not about_crossback:
+            continue
+        for m in re.finditer(pattern, sentence, re.I):
+            clause_start = max([0] + [b.end() for b in _CLAUSE_BREAK.finditer(sentence, 0, m.start())])
+            before = sentence[clause_start:m.start()]
+            if not (_NEG.search(before) or _AVOID.search(before)):
+                hits.append(m.group(0))
+    return hits
 
 
 @lru_cache(maxsize=1)
@@ -315,7 +350,7 @@ def post_checks(raw_text: str, called: list[dict]) -> PostResult:
         vs.append(verdict(name, "block" if hits else "pass", f"{hits}" if hits else ""))
     if CROSSBACK_SKU in mentioned:
         name, pattern = CROSSBACK_RULE
-        hits = _unnegated_hits(pattern, text)
+        hits = _crossback_hits(pattern, text)
         vs.append(verdict(name, "block" if hits else "pass", f"{hits}" if hits else ""))
 
     # 4b. traceability: every mentioned SKU cited; every citation exists and is allowed

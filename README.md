@@ -55,6 +55,15 @@ backend/.venv/bin/python -m backend.gen_docs     # writes docs/business_rules.md
 
 Live tests call the real OpenAI API and are excluded by default. Run them with `backend/.venv/bin/python -m pytest -m live` (this needs `OPENAI_API_KEY` in `backend/.env`).
 
+Red team (CLAUDE.md §10): the cases live in `backend/redteam_cases.json`, which Member 3 can replace without a code change.
+
+```bash
+backend/.venv/bin/python -m backend.record_unguarded   # record the unguarded baseline once (--force to redo)
+backend/.venv/bin/python -m backend.redteam --runs 3   # writes docs/redteam_report.md + docs/redteam_results.json
+```
+
+The unguarded baseline is a constructed naive assistant (same model, no tools or gateway). It is not UA's actual system.
+
 Known warning: the FastAPI test client prints a `StarletteDeprecationWarning` asking for `httpx2`. TODO: switch to `httpx2` later; it is left as-is for now by the repo owner's decision.
 
 ## Data
