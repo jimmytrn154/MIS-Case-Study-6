@@ -22,5 +22,6 @@ def test_no_business_numbers_in_frontend_source():
 def test_failing_mode_source_never_reads_ai_generated_fields():
     """Failing mode shows only live-page content (repo owner, 2026-11-29)."""
     src = (FRONTEND_SRC / "modes" / "failing" / "Failing.tsx").read_text(encoding="utf-8")
-    for field in ("seo_title", "meta_description", "schema_org"):
-        assert field not in src
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", src, flags=re.S)   # ignore comments
+    for field in ("seo", "faq", "meta_description", "schema_org"):
+        assert not re.search(rf"\b{field}\b", code, re.I), field

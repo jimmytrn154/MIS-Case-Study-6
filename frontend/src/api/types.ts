@@ -56,7 +56,7 @@ export interface Product {
     content: {
       feature_bullets: { pim_field: string; value: string }[];
       composition: { pim_field: string; value: string } | null;
-      qa: { pim_field: string; q: string | null; a: string; source_field: string; generated_by: string | null }[];
+      qa: { pim_field: string; q: null; a: string }[];
       qa_only_fields: string[];
     };
   };

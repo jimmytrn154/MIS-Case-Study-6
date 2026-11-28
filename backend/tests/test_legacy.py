@@ -64,9 +64,7 @@ def test_failing_total_present_without_blank_lines(catalog):
 def test_failing_payload_has_no_ai_generated_fields(catalog):
     for sku, p in catalog.items():
         out = legacy.strip_ai_fields(p)
-        for path in legacy.AI_GENERATED_FIELDS:
-            parent, key = path.rsplit(".", 1)
-            assert key not in legacy.resolve_path(out, parent), (sku, path)
+        assert "seo" not in out, sku
         assert "seo_title" in p["seo"]          # source data untouched
 
 
@@ -87,5 +85,15 @@ def test_failing_content_values_resolve_to_pim(catalog):
         for item in c["feature_bullets"]:
             assert legacy.resolve_path(p, item["pim_field"]) == item["value"]
         for item in c["qa"]:
-            v = legacy.resolve_path(p, item["pim_field"])
-            assert item["a"] == (v["a"] if isinstance(v, dict) else v)
+            assert not item["pim_field"].startswith("seo.")
+            assert item["a"] == legacy.resolve_path(p, item["pim_field"])
+
+
+def test_failing_qa_is_only_the_f4_facts(catalog):
+    qa = {s: [q["pim_field"] for q in legacy.failing_view(s, p)["content"]["qa"]] for s, p in catalog.items()}
+    assert {s: f for s, f in qa.items() if f} == {
+        "UA-1384672": ["governance.verified_claims[4]"],      # Hustle weight
+        "UA-1384001": ["governance.verified_claims[6]"],      # HeatGear no UPF
+        "UA-3026175": ["governance.data_quality_issues[1]"],  # Charged Assert M not slip-resistant
+        "UA-3026179": ["governance.data_quality_issues[2]"],  # Charged Assert W not slip-resistant
+    }   # Unstoppable inseam: value only exists in seo.faq (P3 LLM) -> not shown, TODO(member1)

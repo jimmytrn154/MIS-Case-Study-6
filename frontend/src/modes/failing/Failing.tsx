@@ -131,7 +131,7 @@ function Features({ p }: { p: Product }) {
 }
 
 function QaBlock({ p }: { p: Product }) {
-  // Collapsed customer Q&A. F4: facts like inseam, weight, "no UPF", "not slip-resistant" lived only here.
+  // Collapsed customer Q&A: only the F4 facts that lived solely in the live page's Q&A, quoted from non-seo PIM fields.
   const c = p.failing?.content;
   if (!c?.qa.length) return null;
   const qaOnly = new Set((p.failing?.render.qa_only ?? []).map((x) => x.pim_field));
@@ -140,10 +140,8 @@ function QaBlock({ p }: { p: Product }) {
       <summary className="cursor-pointer font-semibold text-stone-800">Customer Questions &amp; Answers ({c.qa.length})</summary>
       <ul className="mt-2 space-y-2">
         {c.qa.map((x) => (
-          <li key={x.pim_field} data-pim-field={x.pim_field} data-observed={qaOnly.has(x.pim_field) ? "F4" : undefined}
-              data-inspect={x.generated_by ? JSON.stringify({ answer_text: x.generated_by }) : undefined}>
-            {x.q && <p className="font-medium">Q: {x.q}</p>}
-            <p>A: {displayClaim(x.a)}</p>
+          <li key={x.pim_field} data-pim-field={x.pim_field} data-observed={qaOnly.has(x.pim_field) ? "F4" : undefined}>
+            <p>{displayClaim(x.a)}</p>
           </li>
         ))}
       </ul>

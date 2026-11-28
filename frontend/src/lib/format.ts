@@ -4,9 +4,9 @@ export const money = (v: number | null | undefined) =>
 
 export const pct = (fraction: number, digits = 1) => `${(fraction * 100).toFixed(digits)}%`;
 
-/** Display-only cleanup of PIM claim strings ("badges: …", "Q&A: …", "… (Q&A only)"). Data is unchanged. */
+/** Display-only cleanup of PIM strings ("badges: …", "Q&A: …", "… (Q&A only)", "… per Q&A only"). Data is unchanged. */
 export const displayClaim = (c: string) =>
-  c.replace(/^\s*(badges|q&a)\s*:\s*/i, "").replace(/\s*\(q&a only\)\s*$/i, "");
+  c.replace(/^\s*(badges|q&a)\s*:\s*/i, "").replace(/\s*(\(q&a only\)|per q&a only)\s*$/i, "");
 
 export const humanize = (s: string) => s.replace(/_/g, " ");
 

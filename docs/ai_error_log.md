@@ -83,3 +83,23 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
   - it also dropped the hidden-colour count the PIM states (ColdGear +8, Crossback 5 of 13)
 - **How it was caught:** human review by the repo owner after M2.
 - **Correction:** Failing mode now lists the rendered colour names, followed by "Show More (+N)" when the PIM states a hidden count, or "Show More" when it doesn't. The colour row is omitted entirely when no colours were rendered.
+
+## E-10 · 2026-11-29 · Failing-mode content (human instruction error, caught by agent review)
+- **What was produced:** a repo-owner instruction for the M2 fixes (item B4) to show "the seo.faq answers inside the collapsed Q&A" in Failing mode, which is meant to show "only content that came from the live page".
+- **Why it was wrong:** Member 1's Section 3.2 data dictionary lists `seo.faq[]` as "P3 LLM", and Section 3.3 step P3 says the LLM wrote "2 to 4 FAQs". The FAQ answers never appeared on the live page; they are AI output, just like `seo_title` and `meta_description`. For example, the ColdGear FAQ "Many reviewers size up" was shown as if it were 16 Nov 2026 page content.
+- **How it was caught:** the coding agent compared the instruction against the source PDF before implementing it, implemented it as instructed, and flagged the conflict in the M2 fixes report. The repo owner confirmed the agent's reading.
+- **Correction:**
+  - all `seo.*` fields are now stripped from every Failing-mode payload
+  - the Failing Q&A shows only the F4 Q&A-only facts, quoted from non-seo PIM fields
+  - tests assert that no `seo` key or `seo.*` field path reaches Failing mode (API, `observed_failures.json`, and the Failing frontend source)
+
+## E-11 · 2026-11-29 · observed_failures.json F4 mapping (AI used P3 LLM text as "observed" Q&A)
+- **What the AI produced:** in M2, the coding agent pointed three of the five F4 "specs only in Q&A" facts at `seo.faq` entries: Unstoppable inseam `seo.faq[1]`, HeatGear "no UPF" `seo.faq[3]`, and Charged Assert M/W "not slip-resistant" `seo.faq[2]`. Failing mode therefore quoted LLM-written FAQ answers as if they were the live page's customer Q&A.
+- **Why it was wrong:** the same reason as E-10. `seo.faq` is P3 LLM output, not observed page text. The agent picked the FAQ because it read best, without checking where the field came from.
+- **How it was caught:** the coding agent's review while fixing E-10. It searched the PIM for a non-seo source for each F4 fact.
+- **Correction:** each fact now points to its non-seo source:
+  - HeatGear: `governance.verified_claims[6]`
+  - Hustle: `governance.verified_claims[4]`
+  - Charged Assert M: `governance.data_quality_issues[1]`, Member 1's audit note quoting the live Q&A
+  - Charged Assert W: `governance.data_quality_issues[2]`, the same kind of audit note
+  - Unstoppable inseam: the value exists only in `seo.faq[1]`, so it is no longer shown. `TODO(member1)`: the verbatim live Q&A text (raw `size_guidance_raw`).

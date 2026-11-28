@@ -131,10 +131,26 @@ def test_images_manifest_absent_is_empty(client):
     assert r["images"] == [] or r["present"] is True
 
 
-def test_failing_api_never_ships_ai_seo_fields(client):
-    r = client.get("/api/products?mode=failing").json()
-    for p in r["items"]:
-        assert not {"seo_title", "meta_description", "schema_org"} & set(p["seo"]), p["sku_id"]
+def _all_keys_and_fields(o):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield k
+            if k == "pim_field":
+                yield v
+            yield from _all_keys_and_fields(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _all_keys_and_fields(v)
+
+
+def test_failing_api_never_ships_any_seo_field(client):
+    """seo.* is Member 1's P3 LLM output: no part of it may reach Failing mode (decision 2026-11-29)."""
+    payloads = [client.get("/api/products?mode=failing").json()]
+    payloads += [client.get(f"/api/products/{p['sku_id']}?mode=failing").json() for p in payloads[0]["items"]]
+    for payload in payloads:
+        found = list(_all_keys_and_fields(payload))
+        assert "seo" not in found
+        assert not [f for f in found if isinstance(f, str) and f.startswith("seo.")]
     t = client.get("/api/products/UA-1375127").json()
     assert "seo_title" in t["seo"]          # Turnaround keeps them (JSON-LD arrives in M6)
 

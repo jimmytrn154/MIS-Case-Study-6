@@ -92,7 +92,7 @@ def test_f2_only_outrun_and_f8_duplicate(of):
 
 
 def test_qa_only_fields_resolve_to_pim_text(catalog):
-    for sku in ("UA-1388823", "UA-1384672", "UA-1384001", "UA-3026175", "UA-3026179"):
+    for sku in ("UA-1384672", "UA-1384001", "UA-3026175", "UA-3026179"):
         qa = legacy.failing_view(sku, catalog[sku])["render"]["qa_only"]
         assert qa and all(isinstance(x["value"], (str, dict)) and x["value"] for x in qa)
 
@@ -101,3 +101,11 @@ def test_hidden_colour_counts_quoted(of):
     f6 = next(x for x in of["frictions"] if x["id"] == "F6")
     counts = {e["sku_id"]: e["render"]["hidden_colour_count"] for e in f6["skus"] if "hidden_colour_count" in e["render"]}
     assert counts == {"UA-1366072": 8, "UA-1386424": 5}
+
+
+def test_no_seo_field_referenced_anywhere(of):
+    import json as _json
+    assert '"seo.' not in _json.dumps(of)
+    f4 = next(x for x in of["frictions"] if x["id"] == "F4")
+    unstoppable = next(e for e in f4["skus"] if e["sku_id"] == "UA-1388823")
+    assert unstoppable["render"] == {} and "TODO(member1)" in unstoppable["todo"]

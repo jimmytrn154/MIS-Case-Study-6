@@ -59,9 +59,9 @@ def failing_view(sku_id: str, product: Optional[dict] = None) -> dict:
             "observed_on": C.OBSERVED_ON, "source_doc": C.MEMBER1_DOC_CITATION}
 
 
-# Fields Member 1's pipeline generated (P3 LLM) or computed (P2) that never appeared on the live page.
-# Failing mode must not show them.
-AI_GENERATED_FIELDS = ("seo.seo_title", "seo.meta_description", "seo.schema_org")
+# Member 1's pipeline wrote everything under seo.* with the P3 LLM step (SEO title, meta description, FAQ)
+# or computed it (schema_org). None of it appeared on the live page, so Failing mode never receives seo.*.
+AI_GENERATED_ROOTS = ("seo",)
 
 
 def failing_content(p: dict, render: dict) -> dict:
@@ -69,8 +69,7 @@ def failing_content(p: dict, render: dict) -> dict:
 
     - feature bullets: governance.verified_claims, minus claims the source says were only in customer Q&A (F4)
     - composition: materials.composition_text
-    - Q&A (collapsed): seo.faq answers (repo owner decision 2026-11-29; note: written by Member 1's P3 step
-      from the page's source_field) plus any Q&A-only claim from F4
+    - Q&A (collapsed): only the F4 Q&A-only facts, quoted from the non-seo PIM field they came from
     """
     qa_only_fields = {q["pim_field"] for q in render.get("qa_only", [])}
     claims = p["governance"]["verified_claims"]
@@ -80,13 +79,7 @@ def failing_content(p: dict, render: dict) -> dict:
         for i, c in enumerate(claims)
         if f"governance.verified_claims[{i}]" not in qa_only_fields and "Q&A" not in c and c != composition
     ]
-    qa = [{"pim_field": f"seo.faq[{i}]", "q": f["q"], "a": f["a"], "source_field": f["source_field"],
-           "generated_by": "Member 1 P3 step, from the page's " + f["source_field"]}
-          for i, f in enumerate(p["seo"]["faq"])]
-    for i, c in enumerate(claims):
-        field = f"governance.verified_claims[{i}]"
-        if field in qa_only_fields:   # e.g. Hustle weight; "Q&A:" claims already covered by an F4 FAQ are not repeated
-            qa.append({"pim_field": field, "q": None, "a": c, "source_field": "customer Q&A", "generated_by": None})
+    qa = [{"pim_field": q["pim_field"], "q": None, "a": q["value"]} for q in render.get("qa_only", [])]
     return {"feature_bullets": bullets,
             "composition": {"pim_field": "materials.composition_text", "value": composition} if composition else None,
             "qa": qa, "qa_only_fields": sorted(qa_only_fields)}
@@ -95,9 +88,8 @@ def failing_content(p: dict, render: dict) -> dict:
 def strip_ai_fields(p: dict) -> dict:
     """Copy of a product without AI-generated fields (for Failing-mode payloads)."""
     out = copy.deepcopy(p)
-    for path in AI_GENERATED_FIELDS:
-        parent, key = path.rsplit(".", 1)
-        resolve_path(out, parent).pop(key, None)
+    for root in AI_GENERATED_ROOTS:
+        out.pop(root, None)
     return out
 
 
