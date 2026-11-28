@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "Frictions observed on the live site, used ONLY by Failing mode (CLAUDE.md §11.2). Authored by Member 2.",
     "observed_on": "2026-11-16",
-    "source_doc": "Member 1, Under Armour Turnaround – Sections 1 & 3 (draft, 23 Nov 2026)",
+    "source_doc": "Member 1, Under Armour Turnaround – Sections 1 & 3 (draft, 16 Nov 2026)",
     "rules": [
       "Every friction and every per-SKU entry cites Section 1.3 (or the Section 1.2 / 3.1 / 3.3 text where stated) or the SKU's PIM governance.data_quality_issues.",
       "Displayed text comes only from a quoted source or from a PIM field path ('pim_field'). Nothing is invented.",

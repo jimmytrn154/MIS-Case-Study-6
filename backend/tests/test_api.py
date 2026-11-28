@@ -129,3 +129,18 @@ def test_scenario8_outrun_failing_blank_price_add_to_cart(client):
 def test_images_manifest_absent_is_empty(client):
     r = client.get("/api/images/manifest").json()
     assert r["images"] == [] or r["present"] is True
+
+
+def test_failing_api_never_ships_ai_seo_fields(client):
+    r = client.get("/api/products?mode=failing").json()
+    for p in r["items"]:
+        assert not {"seo_title", "meta_description", "schema_org"} & set(p["seo"]), p["sku_id"]
+    t = client.get("/api/products/UA-1375127").json()
+    assert "seo_title" in t["seo"]          # Turnaround keeps them (JSON-LD arrives in M6)
+
+
+def test_quote_accepts_per_line_fulfilment(client):
+    r = client.post("/api/cart/quote", json={"mode": "turnaround", "code": "PICKUP",
+                                             "lines": [{"sku_id": "UA-1388823", "fulfilment": "bopis"},
+                                                       {"sku_id": "UA-1326413", "fulfilment": "dc_ship"}]}).json()
+    assert r["valid"] and r["points"] == 100

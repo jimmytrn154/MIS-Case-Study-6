@@ -39,7 +39,7 @@ export const SCENARIOS: Scenario[] = [
       },
     },
   },
-  { id: 7, title: "Claim guard", summary: "Needs the assistant", path: "/", disabled: "Needs the assistant (M3)" },
+  { id: 7, title: "Claim guard", summary: "Needs the assistant", path: "/", disabled: "Assistant not available yet" },
   { id: 8, title: "Blocked product", summary: "OutRun: price missing", path: "/product/UA-1377043" },
 ];
 

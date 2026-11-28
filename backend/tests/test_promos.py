@@ -165,3 +165,26 @@ def test_pickup_allowed_on_all_c_tier_bopis_cart(catalog):
     assert r["valid"] and r["points"] == C.PICKUP_POINTS
     assert all(l["discount"] == 0 for l in r["line_discounts"])
     assert r["totals"]["discount_usd"] == 0
+
+
+# --- PICKUP: once per order if at least one line is BOPIS (decision 2026-11-29) -----------------
+def _lines_with(fulfilments):
+    skus = ["UA-1388823", "UA-1384672", "UA-1326413"]
+    return {"lines": [{"sku_id": s, "qty": 2, "fulfilment": f} for s, f in zip(skus, fulfilments)]}
+
+
+def test_pickup_one_bopis_line_is_enough_and_awarded_once(catalog):
+    r = rules.validate_code("PICKUP", _lines_with(["bopis", "dc_ship", "ship_from_store"]), catalog)
+    assert r["valid"] and r["points"] == C.PICKUP_POINTS          # once per order, not per line or per unit
+    r2 = rules.validate_code("PICKUP", _lines_with(["bopis", "bopis", "bopis"]), catalog)
+    assert r2["points"] == C.PICKUP_POINTS
+
+
+def test_pickup_no_bopis_line_rejected(catalog):
+    r = rules.validate_code("PICKUP", _lines_with(["dc_ship", "ship_from_store", "dc_ship"]), catalog)
+    assert r["valid"] is False and r["reason"] == "requires_bopis_fulfilment" and r["points"] == 0
+
+
+def test_pickup_bopis_on_blocked_line_does_not_count(catalog):
+    c = {"lines": [{"sku_id": "UA-1377043", "fulfilment": "bopis"}, {"sku_id": "UA-1326413", "fulfilment": "dc_ship"}]}
+    assert rules.validate_code("PICKUP", c, catalog)["valid"] is False

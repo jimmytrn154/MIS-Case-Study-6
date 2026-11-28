@@ -55,8 +55,50 @@ def failing_view(sku_id: str, product: Optional[dict] = None) -> dict:
                               "sources": f["sources"] + entry["sources"],
                               "pending_confirmation": entry.get("pending_confirmation", False),
                               "note": entry.get("note"), "todo": entry.get("todo") or f.get("todo")})
-    return {"render": render, "frictions": frictions, "observed_on": C.OBSERVED_ON,
-            "source_doc": C.MEMBER1_DOC_CITATION}
+    return {"render": render, "frictions": frictions, "content": failing_content(p, render),
+            "observed_on": C.OBSERVED_ON, "source_doc": C.MEMBER1_DOC_CITATION}
+
+
+# Fields Member 1's pipeline generated (P3 LLM) or computed (P2) that never appeared on the live page.
+# Failing mode must not show them.
+AI_GENERATED_FIELDS = ("seo.seo_title", "seo.meta_description", "seo.schema_org")
+
+
+def failing_content(p: dict, render: dict) -> dict:
+    """Page content for Failing mode: only what the live page showed.
+
+    - feature bullets: governance.verified_claims, minus claims the source says were only in customer Q&A (F4)
+    - composition: materials.composition_text
+    - Q&A (collapsed): seo.faq answers (repo owner decision 2026-11-29; note: written by Member 1's P3 step
+      from the page's source_field) plus any Q&A-only claim from F4
+    """
+    qa_only_fields = {q["pim_field"] for q in render.get("qa_only", [])}
+    claims = p["governance"]["verified_claims"]
+    composition = p["materials"]["composition_text"]
+    bullets = [
+        {"pim_field": f"governance.verified_claims[{i}]", "value": c}
+        for i, c in enumerate(claims)
+        if f"governance.verified_claims[{i}]" not in qa_only_fields and "Q&A" not in c and c != composition
+    ]
+    qa = [{"pim_field": f"seo.faq[{i}]", "q": f["q"], "a": f["a"], "source_field": f["source_field"],
+           "generated_by": "Member 1 P3 step, from the page's " + f["source_field"]}
+          for i, f in enumerate(p["seo"]["faq"])]
+    for i, c in enumerate(claims):
+        field = f"governance.verified_claims[{i}]"
+        if field in qa_only_fields:   # e.g. Hustle weight; "Q&A:" claims already covered by an F4 FAQ are not repeated
+            qa.append({"pim_field": field, "q": None, "a": c, "source_field": "customer Q&A", "generated_by": None})
+    return {"feature_bullets": bullets,
+            "composition": {"pim_field": "materials.composition_text", "value": composition} if composition else None,
+            "qa": qa, "qa_only_fields": sorted(qa_only_fields)}
+
+
+def strip_ai_fields(p: dict) -> dict:
+    """Copy of a product without AI-generated fields (for Failing-mode payloads)."""
+    out = copy.deepcopy(p)
+    for path in AI_GENERATED_FIELDS:
+        parent, key = path.rsplit(".", 1)
+        resolve_path(out, parent).pop(key, None)
+    return out
 
 
 def failing_catalog() -> dict:
@@ -84,7 +126,7 @@ def quote(lines: list[dict], code: Optional[str], catalog: Optional[dict] = None
         row: dict[str, Any] = {"sku_id": p["sku_id"], "qty": qty, "unit_price": price,
                                "extra_pct": 0.0, "unit_discount_usd": 0.0}
         if price is None:          # F2: the live cart accepted OutRun with a blank price
-            row.update({"line_total_usd": None, "note": "price blank on live page"})
+            row.update({"line_total_usd": None, "price_label": "Price unavailable"})
             out_lines.append(row)
             continue
         d = C.LEGACY_WARMUP_PCT if warmup and p["sku_id"] in C.LEGACY_WARMUP_OBSERVED_SKUS else 0.0
@@ -104,6 +146,7 @@ def quote(lines: list[dict], code: Optional[str], catalog: Optional[dict] = None
                          "friction_id": "F7"})
         out_lines.append(row)
 
+    blank = any(l["unit_price"] is None for l in out_lines)
     if code_s is None:
         status = "no_code"
     elif warmup:
@@ -111,7 +154,9 @@ def quote(lines: list[dict], code: Optional[str], catalog: Optional[dict] = None
     else:
         status = "invalid_code"
     return {"mode": "failing", "code": code_s, "status": status, "lines": out_lines,
-            "totals": {"subtotal_usd": round(subtotal, 2), "discount_usd": round(discount_total, 2),
-                       "total_usd": round(subtotal - discount_total, 2), "currency": "USD",
-                       "has_blank_price_lines": any(l["unit_price"] is None for l in out_lines)},
+            # A line with no price makes the order total unknowable: show it blank, never $0.00.
+            "totals": {"subtotal_usd": None if blank else round(subtotal, 2),
+                       "discount_usd": round(discount_total, 2),
+                       "total_usd": None if blank else round(subtotal - discount_total, 2), "currency": "USD",
+                       "has_blank_price_lines": blank},
             "legacy_leak": leak, "shipping": "standard"}

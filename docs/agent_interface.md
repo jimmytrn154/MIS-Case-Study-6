@@ -53,11 +53,11 @@ All `?` fields are optional. SKU ids look like `UA-1375127`.
   - The output never contains a delivery date.
 
 ### `validate_code`
-- **Input:** `{code, cart}`, where `cart = {lines: [{sku_id, qty}], fulfilment?}`
+- **Input:** `{code, cart}`, where `cart = {lines: [{sku_id, qty, fulfilment?}], fulfilment?}`
 - **Output:** see §3.1.
 - **Notes:**
   - `code` is a string. Several codes in one string, or a list, return `one_code_per_order`.
-  - `fulfilment` is one of `bopis`, `ship_from_store` or `dc_ship`.
+  - `fulfilment` is one of `bopis`, `ship_from_store` or `dc_ship`. It can be set per line (added 29 Nov 2026, additive); a cart-level `fulfilment: bopis` means every line is BOPIS.
 
 ### `fit_advice`
 - **Input:** `{sku_id}`
@@ -104,7 +104,7 @@ Each `line_discounts[]` entry has these fields:
 |---|---|
 | `BUNDLE10` | Up to 10% off each B-tier item when the cart has at least one anchor and one add-on. Each item is capped by the GM floor (HeatGear Leggings is capped at 8%). |
 | `SHIPFREE` | Free standard shipping if the cart has an A- or B-tier item. |
-| `PICKUP` | Loyalty points on any BOPIS order. |
+| `PICKUP` | Loyalty points, awarded once per order when at least one line is BOPIS (any tier). |
 | `WARMUP` | Retired (`retired_stacked_promo`). |
 
 There is no price-reducing code on C-tier or UNVERIFIED items, and only one code per order.

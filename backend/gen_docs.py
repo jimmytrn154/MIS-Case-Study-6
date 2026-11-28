@@ -121,7 +121,7 @@ def render() -> str:
     a("")
     a(f"- **One code per order.** More than one code returns `{C.MULTI_CODE_REASON}` and no discount.")
     a("- **No price-reducing code on C-tier** (or `UNVERIFIED`) items. UNVERIFIED lines (OutRun) are `blocked` at 0% and excluded from totals.")
-    a(f"- PICKUP is allowed on any BOPIS order, including an all-C-tier cart: it awards {C.PICKUP_POINTS} loyalty points ({C.PICKUP_POINTS_STATUS}) and never changes a price.")
+    a(f"- PICKUP is awarded **once per order** when at least one line is picked up in store (BOPIS), including an all-C-tier cart: {C.PICKUP_POINTS} loyalty points ({C.PICKUP_POINTS_STATUS}); it never changes a price.")
     a("- No code stacks on an item already below list price, except that BUNDLE10 may apply to a B item while still respecting the GM floor.")
     a(f"- An unknown code returns `valid: false`, reason `{C.UNKNOWN_CODE_RESULT['reason']}`, "
       f"and escalates to `{C.UNKNOWN_CODE_RESULT['escalate']}`.")

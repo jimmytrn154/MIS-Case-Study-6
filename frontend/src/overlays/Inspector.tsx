@@ -104,6 +104,9 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
   );
 }
 
+// Display only: floats rounded to 3 decimals (values in the API are unrounded).
+const round3 = (_k: string, x: unknown) => (typeof x === "number" && !Number.isInteger(x) ? Math.round(x * 1000) / 1000 : x);
+
 function Pre({ v }: { v: unknown }) {
-  return <pre className="whitespace-pre-wrap break-words rounded bg-slate-50 p-1 font-mono text-[11px]">{JSON.stringify(v, null, 1)}</pre>;
+  return <pre className="whitespace-pre-wrap break-words rounded bg-slate-50 p-1 font-mono text-[11px]">{JSON.stringify(v, round3, 1)}</pre>;
 }

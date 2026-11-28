@@ -2,10 +2,10 @@
 // data-observed="F#" so the Inspector shows the observation and its source quote.
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { FailingQuote, FAQ, Product } from "../../api/types";
+import type { FailingQuote, Product } from "../../api/types";
 import { Loading } from "../../components/Bits";
 import { ProductImage } from "../../components/ProductImage";
-import { money, pct } from "../../lib/format";
+import { displayClaim, money, pct } from "../../lib/format";
 import { useCartProducts, useCatalog, useQuote } from "../../lib/hooks";
 import { useStore } from "../../store/useStore";
 import { EmptyCart } from "../turnaround/Cart";
@@ -82,44 +82,70 @@ export function FailingCatalog() {
 }
 
 function Colours({ p }: { p: Product }) {
+  // B5: the colour names the live page rendered (PIM variants.colors), then "Show More (+N)" where the PIM
+  // states a hidden count. Never an empty colour row.
   const r = p.failing?.render ?? {};
-  const [open, setOpen] = useState(!r.colours_behind_show_more);
+  const [expanded, setExpanded] = useState(false);
   if (!p.variants.colors.length) return null;
   const oos = r.out_of_stock_all_colours;
+  const hidden = r.hidden_colour_count;
   return (
-    <section aria-label="Colours" data-observed={r.colours_behind_show_more ? "F6" : oos ? "F1" : undefined} data-pim-field="variants.colors">
+    <section aria-label="Colours" data-pim-field="variants.colors">
       <h2 className="text-sm font-semibold text-stone-800">Color</h2>
-      {open ? (
-        <ul className="mt-1 space-y-0.5 text-sm">
-          {p.variants.colors.map((c) => (
-            <li key={c.code} data-observed={oos ? "F1" : c.name == null ? "F6" : undefined}>
-              {/* F6: unnamed codes are shown raw; F1: "(Out of Stock)" only where Section 3.3 names the SKU */}
-              {c.name ?? c.code}{oos && <span className="text-stone-500"> (Out of Stock)</span>}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <button onClick={() => setOpen(true)} className="mt-1 text-sm text-blue-700 underline">Show More</button>
+      <ul className="mt-1 space-y-0.5 text-sm">
+        {p.variants.colors.map((c) => (
+          <li key={c.code} data-observed={oos ? "F1" : c.name == null ? "F6" : undefined}>
+            {/* F6: unnamed codes are shown raw; F1: "(Out of Stock)" only where Section 3.3 names the SKU */}
+            {c.name ?? c.code}{oos && <span className="text-stone-500"> (Out of Stock)</span>}
+          </li>
+        ))}
+      </ul>
+      {r.colours_behind_show_more && (
+        <div data-observed="F6" className="mt-1 text-sm">
+          <button onClick={() => setExpanded(true)} className="text-blue-700 underline">
+            Show More{hidden ? ` (+${hidden})` : ""}
+          </button>
+          {expanded && (
+            <p className="mt-1 text-xs text-stone-500">
+              The live page hid {hidden ? `${hidden} more colours` : "more colours"} here; their names were not captured.
+            </p>
+          )}
+        </div>
       )}
     </section>
   );
 }
 
-function QaBlock({ p }: { p: Product }) {
-  const qa = p.failing?.render.qa_only;
-  if (!qa?.length) return null;
+function Features({ p }: { p: Product }) {
+  const c = p.failing?.content;
+  if (!c || (!c.feature_bullets.length && !c.composition)) return null;
   return (
-    <details data-observed="F4" className="border border-stone-300 bg-white p-2 text-sm">
-      <summary className="cursor-pointer font-semibold text-stone-800">Customer Questions &amp; Answers</summary>
+    <section aria-label="Features" className="text-sm text-stone-800">
+      <h2 className="font-semibold">Features</h2>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5">
+        {c.feature_bullets.map((b) => <li key={b.pim_field} data-pim-field={b.pim_field}>{displayClaim(b.value)}</li>)}
+      </ul>
+      {c.composition && <p className="mt-2" data-pim-field={c.composition.pim_field}>{c.composition.value}</p>}
+    </section>
+  );
+}
+
+function QaBlock({ p }: { p: Product }) {
+  // Collapsed customer Q&A. F4: facts like inseam, weight, "no UPF", "not slip-resistant" lived only here.
+  const c = p.failing?.content;
+  if (!c?.qa.length) return null;
+  const qaOnly = new Set((p.failing?.render.qa_only ?? []).map((x) => x.pim_field));
+  return (
+    <details data-observed={qaOnly.size ? "F4" : undefined} className="border border-stone-300 bg-white p-2 text-sm">
+      <summary className="cursor-pointer font-semibold text-stone-800">Customer Questions &amp; Answers ({c.qa.length})</summary>
       <ul className="mt-2 space-y-2">
-        {qa.map((x) => {
-          const faq = typeof x.value === "object" ? (x.value as FAQ) : null;
-          return (
-            <li key={x.pim_field} data-pim-field={x.pim_field}>
-              {faq ? <><p className="font-medium">Q: {faq.q}</p><p>A: {faq.a}</p></> : <p>A: {String(x.value)}</p>}
-            </li>
-          );
-        })}
+        {c.qa.map((x) => (
+          <li key={x.pim_field} data-pim-field={x.pim_field} data-observed={qaOnly.has(x.pim_field) ? "F4" : undefined}
+              data-inspect={x.generated_by ? JSON.stringify({ answer_text: x.generated_by }) : undefined}>
+            {x.q && <p className="font-medium">Q: {x.q}</p>}
+            <p>A: {displayClaim(x.a)}</p>
+          </li>
+        ))}
       </ul>
     </details>
   );
@@ -149,6 +175,7 @@ export function FailingProduct({ p }: { p: Product }) {
         >
           Add to Bag
         </button>
+        <Features p={p} />
         <QaBlock p={p} />
       </div>
     </article>
@@ -181,15 +208,23 @@ export function FailingCart() {
             <article key={l.sku_id} data-sku={l.sku_id} className="border border-stone-300 bg-white p-3">
               <div className="flex justify-between gap-3">
                 <span className="text-stone-900">{p.identity.product_name_clean}</span>
-                <span className="text-right text-sm">
-                  {ql?.unit_price == null ? <span data-observed="F2" className="inline-block min-w-12" aria-label="no price shown" /> : money(ql.unit_price)}
+                {/* C12: stacked column with spacing so the WARMUP label never overlaps the struck price */}
+                <div className="flex flex-col items-end gap-1.5 text-right text-sm">
+                  {ql?.unit_price == null ? (
+                    <span data-observed="F2" className="text-stone-500">{ql?.price_label ?? "Price unavailable"}</span>
+                  ) : ql.extra_pct > 0 ? (
+                    <s className="text-stone-500">{money(ql.unit_price)}</s>
+                  ) : (
+                    <span>{money(ql.unit_price)}</span>
+                  )}
                   {ql && ql.extra_pct > 0 && (
-                    <span data-observed="F7" data-rule="legacy.warmup" className="block font-bold text-red-700">
+                    <span data-observed="F7" data-rule="legacy.warmup"
+                          className="whitespace-nowrap rounded-sm bg-red-50 px-1.5 py-0.5 text-xs font-bold text-red-700">
                       {q?.code}: extra {pct(ql.extra_pct, 0)} off sale price
                     </span>
                   )}
-                  <span className="block font-semibold">{money(ql?.line_total_usd)}</span>
-                </span>
+                  <span className="font-semibold">{money(ql?.line_total_usd)}</span>
+                </div>
               </div>
               <div className="mt-1 flex items-center gap-2 text-xs">
                 <label>Qty <input type="number" min={1} max={20} value={l.qty} onChange={(e) => setQty(l.sku_id, Number(e.target.value))} className="w-12 border border-stone-300 px-1" /></label>

@@ -47,3 +47,45 @@ def test_outrun_accepted_with_blank_price_in_failing(catalog):
 
 def test_legacy_pct_is_a_constant():
     assert C.LEGACY_WARMUP_PCT == 0.40
+
+
+def test_outrun_failing_bag_price_unavailable_and_blank_total(catalog):
+    q = _q(["UA-1377043", "UA-1326413"], None, catalog)
+    out = {l["sku_id"]: l for l in q["lines"]}
+    assert out["UA-1377043"]["price_label"] == "Price unavailable" and out["UA-1377043"]["line_total_usd"] is None
+    assert q["totals"]["total_usd"] is None and q["totals"]["subtotal_usd"] is None   # never $0.00
+
+
+def test_failing_total_present_without_blank_lines(catalog):
+    assert _q(["UA-1326413"], None, catalog)["totals"]["total_usd"] == 21.0
+
+
+# --- Failing content: only what the live page showed ---------------------------------------
+def test_failing_payload_has_no_ai_generated_fields(catalog):
+    for sku, p in catalog.items():
+        out = legacy.strip_ai_fields(p)
+        for path in legacy.AI_GENERATED_FIELDS:
+            parent, key = path.rsplit(".", 1)
+            assert key not in legacy.resolve_path(out, parent), (sku, path)
+        assert "seo_title" in p["seo"]          # source data untouched
+
+
+def test_failing_bullets_exclude_qa_only_claims(catalog):
+    for sku, p in catalog.items():
+        c = legacy.failing_view(sku, p)["content"]
+        bullets = [b["value"] for b in c["feature_bullets"]]
+        assert not any("Q&A" in b for b in bullets), sku
+        for f in c["qa_only_fields"]:
+            assert f not in [b["pim_field"] for b in c["feature_bullets"]]
+    hustle = legacy.failing_view("UA-1384672", catalog["UA-1384672"])["content"]
+    assert "weight 19.4 oz (Q&A only)" in [q["a"] for q in hustle["qa"]]
+
+
+def test_failing_content_values_resolve_to_pim(catalog):
+    for sku, p in catalog.items():
+        c = legacy.failing_view(sku, p)["content"]
+        for item in c["feature_bullets"]:
+            assert legacy.resolve_path(p, item["pim_field"]) == item["value"]
+        for item in c["qa"]:
+            v = legacy.resolve_path(p, item["pim_field"])
+            assert item["a"] == (v["a"] if isinstance(v, dict) else v)

@@ -44,14 +44,22 @@ export interface Product {
   omnichannel: { bopis_candidate: boolean; ship_from_store_candidate: boolean; split_shipment_risk: string };
   social_proof: { rating: number | null; review_count: number | null; recommend_pct: number | null; quality_flag: string };
   governance: { verified_claims: string[]; prohibited_claims: string[]; human_review_status: string; data_quality_issues: string[] };
-  seo: { faq: FAQ[] };
+  seo: { faq: FAQ[]; seo_title?: string; meta_description?: string };
   bundle_role: "anchor" | "add_on";
   price: number | null;
   purchasable: boolean;
   stock: { simulated: true; label: string; stores: StoreRow[] };
   derived: Record<string, DerivedEntry>;
   // mode-specific extras
-  failing?: { render: FailingRender; frictions: Friction[]; observed_on: string; source_doc: string };
+  failing?: {
+    render: FailingRender; frictions: Friction[]; observed_on: string; source_doc: string;
+    content: {
+      feature_bullets: { pim_field: string; value: string }[];
+      composition: { pim_field: string; value: string } | null;
+      qa: { pim_field: string; q: string | null; a: string; source_field: string; generated_by: string | null }[];
+      qa_only_fields: string[];
+    };
+  };
   offer?: { tier: string; status: string; bundle10_max_pct: number; rule: string; label: string };
   colours_not_published?: { count: number; sources: Source[] } | null;
 }
@@ -107,8 +115,9 @@ export interface LegacyLeak {
 }
 export interface FailingQuote {
   mode: "failing"; code: string | null; status: string;
-  lines: { sku_id: string; qty: number; unit_price: number | null; extra_pct: number; unit_discount_usd: number; line_total_usd: number | null; note?: string }[];
-  totals: Totals & { has_blank_price_lines: boolean }; legacy_leak: LegacyLeak[]; shipping: string;
+  lines: { sku_id: string; qty: number; unit_price: number | null; extra_pct: number; unit_discount_usd: number; line_total_usd: number | null; price_label?: string }[];
+  totals: { subtotal_usd: number | null; discount_usd: number; total_usd: number | null; currency: string; has_blank_price_lines: boolean };
+  legacy_leak: LegacyLeak[]; shipping: string;
 }
 export type Quote = TurnaroundQuote | FailingQuote;
 

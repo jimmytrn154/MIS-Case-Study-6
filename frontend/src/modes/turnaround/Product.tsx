@@ -3,14 +3,16 @@ import type { FitAdvice, Product } from "../../api/types";
 import { Chip, Loading, Price, Reviews, RouteChoices, StoreStatus } from "../../components/Bits";
 import { SimulatedTag } from "../../components/Chrome";
 import { ProductImage } from "../../components/ProductImage";
-import { humanize } from "../../lib/format";
+import { displayClaim, humanize } from "../../lib/format";
 import { useFit, useRoute } from "../../lib/hooks";
 import { useStore } from "../../store/useStore";
 
 export function TurnaroundProduct({ p }: { p: Product }) {
   const addToCart = useStore((s) => s.addToCart);
+  const pref = useStore((s) => s.preferred[p.sku_id]);
+  const setPreferred = useStore((s) => s.setPreferred);
   const fit = useFit(p.sku_id);
-  const route = useRoute([{ sku_id: p.sku_id, qty: 1 }], null);
+  const route = useRoute([{ sku_id: p.sku_id, qty: 1 }], pref ? { [p.sku_id]: pref } : null);
 
   return (
     <article data-sku={p.sku_id} className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -39,6 +41,8 @@ export function TurnaroundProduct({ p }: { p: Product }) {
 
         <Claims p={p} />
 
+        {fit.data ? <FitCard f={fit.data} /> : <Loading error={fit.error} />}
+
         {p.purchasable ? (
           <button
             onClick={() => addToCart(p.sku_id)}
@@ -51,11 +55,8 @@ export function TurnaroundProduct({ p }: { p: Product }) {
                className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
             <strong>Price being verified — notify me.</strong> This product can't be bought until its price is confirmed.
             <button className="ml-2 rounded border border-amber-400 bg-white px-2 py-0.5 text-xs font-semibold">Notify me</button>
-            <span className="ml-2 text-xs text-amber-800">(demo: no notification is sent)</span>
           </div>
         )}
-
-        {fit.data ? <FitCard f={fit.data} /> : <Loading error={fit.error} />}
 
         <section aria-labelledby="avail" className="rounded-xl border border-slate-200 bg-white p-4">
           <h2 id="avail" className="text-sm font-semibold text-slate-900">
@@ -69,8 +70,8 @@ export function TurnaroundProduct({ p }: { p: Product }) {
                 </ul>
               )}
               <div className="mt-3 border-t border-slate-100 pt-3">
-                <p className="mb-1 text-xs font-medium text-slate-500">Ways to get it (you choose at checkout)</p>
-                <RouteChoices line={route.data.lines[0]} />
+                <p className="mb-1 text-xs font-medium text-slate-500">Ways to get it</p>
+                <RouteChoices line={route.data.lines[0]} onChoose={(o) => setPreferred(p.sku_id, o)} />
               </div>
             </>
           ) : <Loading error={route.error} />}
@@ -123,7 +124,7 @@ function Claims({ p }: { p: Product }) {
         <Chip tone="amber" data-pim-field="performance.support_level">{humanize(p.performance.support_level)} support</Chip>
       )}
       {p.governance.verified_claims.map((c, i) => (
-        <Chip key={i} tone="green" data-pim-field={`governance.verified_claims[${i}]`}>✓ {c}</Chip>
+        <Chip key={i} tone="green" data-pim-field={`governance.verified_claims[${i}]`}>✓ {displayClaim(c)}</Chip>
       ))}
     </section>
   );
@@ -158,11 +159,10 @@ function FitCard({ f }: { f: FitAdvice }) {
       )}
       <p className="mt-1 text-xs italic text-slate-500">{f.size_list_note}</p>
       {f.handoff && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button className="rounded-lg bg-rose-700 px-3 py-1.5 text-sm font-semibold text-white" title="Escalation queue wiring arrives in M3">
+        <div className="mt-3">
+          <button className="rounded-lg bg-rose-700 px-3 py-1.5 text-sm font-semibold text-white" data-inspect={JSON.stringify({ queue: f.handoff_queue })}>
             Ask a fit specialist
           </button>
-          <span className="text-xs text-rose-900">Queue: <code>{f.handoff_queue}</code> · connects in M3 (no ticket is created yet)</span>
         </div>
       )}
     </section>

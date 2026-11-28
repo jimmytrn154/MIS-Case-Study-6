@@ -58,7 +58,7 @@ export function TurnaroundPostPurchase() {
             </button>
           ))}
         </div>
-        {lastOrder.reminder && <p className="mt-2 text-xs text-emerald-700">Reminder set for {lastOrder.reminder} (demo: stored in this browser only).</p>}
+        {lastOrder.reminder && <p className="mt-2 text-xs text-emerald-700">Reminder set for {lastOrder.reminder}.</p>}
       </section>
     </div>
   );

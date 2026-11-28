@@ -16,7 +16,7 @@ const REASON_TEXT: Record<string, string> = {
   bundle_requires_anchor_and_add_on: "BUNDLE10 needs at least one main item (anchor) and one add-on.",
   no_b_tier_items_in_bundle: "None of the items in this bundle are eligible for BUNDLE10.",
   requires_a_or_b_item: "SHIPFREE needs at least one eligible item in the cart.",
-  requires_bopis_fulfilment: "PICKUP needs every item to be picked up in store.",
+  requires_bopis_fulfilment: "PICKUP needs at least one item picked up in store.",
 };
 
 export function TurnaroundCart() {
@@ -26,9 +26,10 @@ export function TurnaroundCart() {
   const navigate = useNavigate();
   const products = useCartProducts(cart);
   const route = useRoute(cart, preferred);
-  const sellableRoute = route.data?.lines.filter((l) => l.purchasable) ?? [];
-  const fulfilment = sellableRoute.length && sellableRoute.every((l) => l.selected === "bopis") ? "bopis" : null;
-  const quote = useQuote(cart, code, fulfilment);
+  const linesWithFulfilment = cart.map((l) => ({
+    ...l, fulfilment: route.data?.lines.find((r) => r.sku_id === l.sku_id)?.selected,
+  }));
+  const quote = useQuote(linesWithFulfilment, code, null);
   const q = quote.data as TurnaroundQuote | null;
 
   if (!cart.length) return <EmptyCart />;
@@ -128,7 +129,6 @@ export function TurnaroundCart() {
           <p data-rule="rules.validate_code" data-inspect={JSON.stringify({ valid: q.valid, reason: q.reason, escalate: q.escalate })}
              className={`text-xs ${q.valid ? "text-emerald-700" : "text-rose-700"}`}>
             {REASON_TEXT[q.reason] ?? q.reason}
-            {q.escalate && <> (handoff: <code>{q.escalate}</code>)</>}
           </p>
         )}
         <p className="text-[11px] text-slate-400">{q?.label}</p>
@@ -144,7 +144,7 @@ export function TurnaroundCart() {
         {blocked.length > 0 && <p className="text-xs text-amber-800">Remove items that can't be bought yet to place the order.</p>}
         <button
           disabled={!q || blocked.length > 0}
-          onClick={() => { if (q) { placeOrder({ mode: "turnaround", lines: cart, quote: q, route: route.data ?? null, reminder: null }); navigate("/order"); } }}
+          onClick={() => { if (q) { placeOrder({ mode: "turnaround", lines: linesWithFulfilment, quote: q, route: route.data ?? null, reminder: null }); navigate("/order"); } }}
           className="w-full rounded-lg bg-emerald-700 py-2.5 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           Place demo order

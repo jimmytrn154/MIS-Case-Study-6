@@ -82,7 +82,7 @@ Start both servers and open `http://localhost:5173`. Use the **Failing ⇄ Turna
 | 7 | Claim guard | — | Needs the assistant (M3) |
 | 8 | Blocked product: OutRun | Blank price, but Add to Bag works | "Price being verified — notify me"; no Add-to-cart |
 
-Failing mode renders only frictions listed in `backend/data/observed_failures.json`. Each entry cites Member 1, *Under Armour Turnaround – Sections 1 & 3* (draft, 23 Nov 2026), Section 1.3, or the PIM's `data_quality_issues`.
+Failing mode renders only frictions listed in `backend/data/observed_failures.json`. Each entry cites Member 1, *Under Armour Turnaround – Sections 1 & 3* (draft, 16 Nov 2026), Section 1.3, or the PIM's `data_quality_issues`.
 
 ## Cost of running
 

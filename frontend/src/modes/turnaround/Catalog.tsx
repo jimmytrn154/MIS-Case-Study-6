@@ -39,7 +39,6 @@ export function TurnaroundCatalog() {
         {Object.values(filters).some(Boolean) && (
           <button onClick={() => setFilters({})} className="text-xs font-medium text-sky-700 underline">Clear filters</button>
         )}
-        <p className="text-[11px] text-slate-400">Natural-language search arrives in M6.</p>
       </aside>
 
       <section>

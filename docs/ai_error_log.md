@@ -53,3 +53,33 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
   - it also suppressed a friction that the source documents
 - **How it was caught:** the Playwright walkthrough of scenario 2 in Failing mode. The screenshot showed "Show More" on a one-colour product.
 - **Correction:** product views are now keyed by `sku_id` (`<FailingProduct key={sku}>`), so per-product UI state resets on navigation. The page was re-verified to show "Black / White (Out of Stock)".
+
+## E-7 · 2026-11-29 · frontend (developer-facing text in the shopper UI)
+- **What the AI produced:** build-process text shown to shoppers:
+  - "Queue: fit_specialist · connects in M3 (no ticket is created yet)"
+  - "(demo: no notification is sent)"
+  - "Natural-language search arrives in M6"
+  - "(handoff: customer_service)"
+  - the rules engine's internal note "A store shows 1 unit: limited, check with store. Never auto-selected."
+- **Why it was wrong:** the storefront is the artifact the report's Section 4.2 screenshots are taken from. Milestone names, queue ids and engine notes are developer information. They confuse a shopper and make the "after" screenshots look unfinished. Required labels are different and stay: SIMULATED, illustrative codes, demo order.
+- **How it was caught:**
+  - human review by the repo owner after M2 (the "connects in M3" text)
+  - the coding agent then found the other instances, including the route notes, by searching the UI for milestone and engine wording
+- **Correction:**
+  - all such strings were removed or rewritten as shopper copy, e.g. "No store has enough stock for pickup"
+  - engine notes are now visible only in the Inspector (`data-inspect`)
+
+## E-8 · 2026-11-29 · legacy.py (Failing bag total with a missing price)
+- **What the AI produced:** a Failing-mode bag where OutRun (no price) added $0.00. The bag with only OutRun showed "Total $0.00".
+- **Why it was wrong:** the source (Section 1.3, F2) only says the live page rendered no price. A $0.00 total states a price that was never observed, which is the same "inventing a number" failure the prototype exists to expose.
+- **How it was caught:** the coding agent flagged it as an open question in the M2 report. The repo owner ruled it wrong.
+- **Correction:** a blank-price line now shows "Price unavailable", and the subtotal and total are `null` (shown blank) whenever any line has no price. Tests: `test_outrun_failing_bag_price_unavailable_and_blank_total`.
+
+## E-9 · 2026-11-29 · frontend Failing colour row (over-collapsed colours)
+- **What the AI produced:** for the 9 SKUs whose colour lists were truncated on the live page, Failing mode hid every colour name behind a bare "Show More". The ColdGear Mock page, for example, showed an empty colour row.
+- **Why it was wrong:**
+  - Section 1.3 says the lists were *truncated*: the page rendered some names (PIM `variants.colors`, `color_count_rendered`) and hid the rest
+  - collapsing everything misrepresented the observation
+  - it also dropped the hidden-colour count the PIM states (ColdGear +8, Crossback 5 of 13)
+- **How it was caught:** human review by the repo owner after M2.
+- **Correction:** Failing mode now lists the rendered colour names, followed by "Show More (+N)" when the PIM states a hidden count, or "Show More" when it doesn't. The colour row is omitted entirely when no colours were rendered.

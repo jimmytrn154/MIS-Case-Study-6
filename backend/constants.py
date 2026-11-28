@@ -66,7 +66,7 @@ PROMO_TABLE = {
     "PICKUP": {
         "kind": "points",
         "points": PICKUP_POINTS,
-        "eligibility": "fulfilment == bopis (any tier, incl. all-C-tier carts: points are not a price discount)",
+        "eligibility": "at least one line is BOPIS; awarded once per order (any tier, incl. all-C-tier carts: points are not a price discount)",
         "effect": f"Loyalty-points bonus ({PICKUP_POINTS} points, {PICKUP_POINTS_STATUS})",
     },
     "WARMUP": {
@@ -80,7 +80,7 @@ PROMO_TABLE = {
 UNKNOWN_CODE_RESULT = {"valid": False, "reason": "not_in_promo_table", "escalate": "customer_service"}
 MULTI_CODE_REASON = "one_code_per_order"
 NO_PROMO_TIERS = [TIER_C, TIER_UNVERIFIED]   # no price-reducing code ever applies to these items
-# PICKUP awards points, not a price cut, so it is allowed on any BOPIS order incl. all-C-tier carts (team decision 2026-11-29).
+# PICKUP awards points, not a price cut: once per order when at least one line is BOPIS, incl. all-C-tier carts (team decisions 2026-11-29).
 
 # ---------------------------------------------------------------------------
 # §4.5 Fit advice
@@ -176,7 +176,7 @@ LEVER_MAP = [
 # ---------------------------------------------------------------------------
 # Failing mode (legacy reconstruction, §11.2). Observed values, not policy.
 # ---------------------------------------------------------------------------
-MEMBER1_DOC_CITATION = "Member 1, Under Armour Turnaround – Sections 1 & 3 (draft, 23 Nov 2026)"
+MEMBER1_DOC_CITATION = "Member 1, Under Armour Turnaround – Sections 1 & 3 (draft, 16 Nov 2026)"
 OBSERVED_ON = "2026-11-16"
 LEGACY_WARMUP_CODE = "WARMUP"
 LEGACY_WARMUP_PCT = 0.40   # "extra 40% off with code WARMUP" (Section 1.2), stacked on sale prices

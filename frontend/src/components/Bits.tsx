@@ -64,9 +64,11 @@ export function StoreStatus({ row }: { row: StoreRow }) {
   );
 }
 
-/** One cart/product line's fulfilment options from rules.route. Shopper chooses; never a delivery date. */
-export function RouteChoices({ line, onChoose }: { line: RouteLine; onChoose?: (option: string) => void }) {
+/** One cart/product line's fulfilment options from rules.route. Shopper chooses; never a delivery date.
+ *  The engine's notes (e.g. why a 1-unit store isn't offered) go to the Inspector, not the shopper. */
+export function RouteChoices({ line, onChoose }: { line: RouteLine; onChoose: (option: string) => void }) {
   const noStore = !line.offered.some((o) => o === "bopis" || o === "ship_from_store");
+  const onlyLimited = line.store_stock.some((r) => r.status === "limited");
   return (
     <div data-rule="rules.route" data-inspect={JSON.stringify({ offered: line.offered, selected: line.selected, selection: line.selection, notes: line.notes })}>
       <fieldset className="space-y-1">
@@ -74,23 +76,16 @@ export function RouteChoices({ line, onChoose }: { line: RouteLine; onChoose?: (
         {line.options.map((o) => {
           const store = line.selected === o.type ? line.selected_store : o.stores?.[0] ?? null;
           return (
-            <label key={o.type} className={`flex items-start gap-2 text-sm ${onChoose ? "cursor-pointer" : ""}`}>
-              {onChoose ? (
-                <input
-                  type="radio"
-                  name={`ful-${line.sku_id}`}
-                  checked={line.selected === o.type}
-                  onChange={() => onChoose(o.type)}
-                  className="mt-1"
-                />
-              ) : (
-                <span aria-hidden className="mt-0.5 w-3 text-slate-400">•</span>
-              )}
+            <label key={o.type} className="flex cursor-pointer items-start gap-2 text-sm">
+              <input
+                type="radio"
+                name={`ful-${line.sku_id}`}
+                checked={line.selected === o.type}
+                onChange={() => onChoose(o.type)}
+                className="mt-1"
+              />
               <span>
                 <span className="font-medium">{OPTION_LABEL[o.type] ?? humanize(o.type)}</span>
-                {!onChoose && line.selected === o.type && line.options.length > 1 && (
-                  <span className="ml-1 text-xs text-slate-500">(default)</span>
-                )}
                 {store && (
                   <span className="text-slate-600"> · {store.label} ({store.units} units<SimulatedTag />)</span>
                 )}
@@ -101,9 +96,10 @@ export function RouteChoices({ line, onChoose }: { line: RouteLine; onChoose?: (
         })}
       </fieldset>
       {noStore && line.purchasable && (
-        <p className="mt-1 text-xs text-slate-500">No store has stock <SimulatedTag /></p>
+        <p className="mt-1 text-xs text-slate-500">
+          {onlyLimited ? "No store has enough stock for pickup" : "No store has stock"} <SimulatedTag />
+        </p>
       )}
-      {line.notes.map((n) => <p key={n} className="mt-1 text-xs text-amber-800">{n}</p>)}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import type {
   CatalogResponse, FitAdvice, ImageEntry, Mode, ObservedFailures, Product, Quote, RouteResponse,
 } from "./types";
 
-export interface CartLine { sku_id: string; qty: number }
+export interface CartLine { sku_id: string; qty: number; fulfilment?: string }
 
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...init });

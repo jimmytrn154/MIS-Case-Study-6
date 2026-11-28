@@ -11,7 +11,7 @@ from typing import Any, Iterable, Optional, Union
 from backend import constants as C
 
 Catalog = dict[str, dict]
-Cart = dict[str, Any]   # {"lines": [{"sku_id": str, "qty": int}], "fulfilment": Optional[str]}
+Cart = dict[str, Any]   # {"lines": [{"sku_id": str, "qty": int, "fulfilment"?: str}], "fulfilment"?: str}
 
 
 def _catalog(catalog: Optional[Catalog]) -> Catalog:
@@ -105,7 +105,7 @@ def _line_view(line: dict, cat: Catalog) -> dict:
     return {"sku_id": p["sku_id"], "name": p["identity"]["product_name_clean"], "qty": qty,
             "tier": p["margin"]["margin_tier"], "bundle_role": p["bundle_role"],
             "price": p["price"], "list_price": p["pricing"]["list_price_usd"],
-            "purchasable": p["purchasable"], "product": p}
+            "purchasable": p["purchasable"], "fulfilment": line.get("fulfilment"), "product": p}
 
 
 def _gm_row(lv: dict, d: float) -> dict:
@@ -213,7 +213,11 @@ def validate_code(code: Union[str, Iterable[str], None], cart: Cart, catalog: Op
         return finish()
 
     if kind == "points":   # PICKUP
-        if cart.get("fulfilment") == C.OPTION_BOPIS and sellable:
+        # Once per order, if at least one sellable line is BOPIS (team decision 2026-11-29).
+        # A cart-level "fulfilment": "bopis" means every line is BOPIS and also qualifies.
+        any_bopis = any(lv["fulfilment"] == C.OPTION_BOPIS for lv in sellable) or (
+            cart.get("fulfilment") == C.OPTION_BOPIS and bool(sellable))
+        if any_bopis:
             result.update({"valid": True, "reason": "ok", "points": promo["points"],
                            "points_status": C.PICKUP_POINTS_STATUS})
         else:

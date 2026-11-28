@@ -47,6 +47,7 @@ if IMAGES_DIR.is_dir():
 class Line(BaseModel):
     sku_id: str
     qty: int = Field(1, ge=1, le=20)
+    fulfilment: Optional[Literal["bopis", "ship_from_store", "dc_ship", "notify_me"]] = None
 
 
 class QuoteRequest(BaseModel):
@@ -79,14 +80,15 @@ def _hidden_colour_counts() -> dict[str, dict]:
 
 
 def _product_payload(p: dict, mode: Mode, catalog: dict) -> dict:
-    out = dict(p)
     if mode == "failing":
+        out = legacy.strip_ai_fields(p)      # never ship AI-generated SEO copy to Failing mode
         out["failing"] = legacy.failing_view(p["sku_id"], p)
-    else:
-        md = rules.max_discount(p["sku_id"], catalog)
-        out["offer"] = {"tier": md["tier"], "status": md["status"], "bundle10_max_pct": md["max_discount_pct"],
-                        "rule": "rules.max_discount", "label": C.PROMO_LABEL}
-        out["colours_not_published"] = _hidden_colour_counts().get(p["sku_id"])
+        return out
+    out = dict(p)
+    md = rules.max_discount(p["sku_id"], catalog)
+    out["offer"] = {"tier": md["tier"], "status": md["status"], "bundle10_max_pct": md["max_discount_pct"],
+                    "rule": "rules.max_discount", "label": C.PROMO_LABEL}
+    out["colours_not_published"] = _hidden_colour_counts().get(p["sku_id"])
     return out
 
 
@@ -167,7 +169,8 @@ def route(req: RouteRequest) -> dict:
     catalog = adapter.get_catalog()
     for l in req.lines:
         _known(l.sku_id, catalog)
-    return rules.route({"lines": [l.model_dump() for l in req.lines]}, preferred=req.preferred, catalog=catalog)
+    lines = [{"sku_id": l.sku_id, "qty": l.qty} for l in req.lines]
+    return rules.route({"lines": lines}, preferred=req.preferred, catalog=catalog)
 
 
 @app.post("/api/fit/{sku_id}")

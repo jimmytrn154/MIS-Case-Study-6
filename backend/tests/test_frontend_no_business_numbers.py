@@ -17,3 +17,10 @@ def test_no_business_numbers_in_frontend_source():
             for m in PATTERN.finditer(line):
                 hits.append(f"{f.relative_to(FRONTEND_SRC)}:{n}: {m.group(0)}")
     assert not hits, "hardcoded numbers in frontend (move to constants.py / API):\n" + "\n".join(hits)
+
+
+def test_failing_mode_source_never_reads_ai_generated_fields():
+    """Failing mode shows only live-page content (repo owner, 2026-11-29)."""
+    src = (FRONTEND_SRC / "modes" / "failing" / "Failing.tsx").read_text(encoding="utf-8")
+    for field in ("seo_title", "meta_description", "schema_org"):
+        assert field not in src

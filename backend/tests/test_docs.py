@@ -20,4 +20,8 @@ def test_doc_states_key_numbers_and_shopper_choice():
 def test_doc_states_pickup_and_no_price_code_on_c():
     doc = gen_docs.render()
     assert "No price-reducing code on C-tier" in doc
-    assert "PICKUP is allowed on any BOPIS order, including an all-C-tier cart" in doc
+    assert "including an all-C-tier cart" in doc
+
+
+def test_doc_states_pickup_once_per_order():
+    assert "PICKUP is awarded **once per order** when at least one line is picked up in store" in gen_docs.render()

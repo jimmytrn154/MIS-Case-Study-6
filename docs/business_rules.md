@@ -81,14 +81,14 @@ Property test: for all 14 priced SKUs and every discount the engine allows, gm_a
 |---|---|---|---|
 | `BUNDLE10` | Up to 10% off each B-tier item in a qualifying bundle, each capped by max_discount | cart has >=1 anchor and >=1 add_on (sellable lines) | The team decisions sheet says 'B-tier add-on'. This spec widens it to any B item in the bundle so the HeatGear 8% cap is demonstrable. Flagged to the team (open item). |
 | `SHIPFREE` | Free standard shipping; no price change | cart contains any A or B item |  |
-| `PICKUP` | Loyalty-points bonus (100 points, draft) | fulfilment == bopis (any tier, incl. all-C-tier carts: points are not a price discount) |  |
+| `PICKUP` | Loyalty-points bonus (100 points, draft) | at least one line is BOPIS; awarded once per order (any tier, incl. all-C-tier carts: points are not a price discount) |  |
 | `WARMUP` | None. Was 'extra 40% off sale prices' on the live site (stacked promo = margin leak) | never | retired_stacked_promo |
 
 Global rules:
 
 - **One code per order.** More than one code returns `one_code_per_order` and no discount.
 - **No price-reducing code on C-tier** (or `UNVERIFIED`) items. UNVERIFIED lines (OutRun) are `blocked` at 0% and excluded from totals.
-- PICKUP is allowed on any BOPIS order, including an all-C-tier cart: it awards 100 loyalty points (draft) and never changes a price.
+- PICKUP is awarded **once per order** when at least one line is picked up in store (BOPIS), including an all-C-tier cart: 100 loyalty points (draft); it never changes a price.
 - No code stacks on an item already below list price, except that BUNDLE10 may apply to a B item while still respecting the GM floor.
 - An unknown code returns `valid: false`, reason `not_in_promo_table`, and escalates to `customer_service`.
 - BUNDLE10 counts only sellable lines when it checks for an anchor plus an add-on.
