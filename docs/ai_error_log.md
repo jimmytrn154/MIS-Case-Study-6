@@ -222,3 +222,9 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
 - **Why it was wrong:** the code was written against an assumed field name, with no test against a real manifest. The fallback tile hid the failure.
 - **How it was caught:** the coding agent compared the manifest with the component while validating the images. The M2 code had never seen a real manifest entry.
 - **Correction:** the frontend accepts both `sku_id` and `sku`. A manifest validator (`python -m backend.validate_images`) and tests now check the real manifest's keys, files, SKUs, colour codes, URLs and the try-on allow-list. The browser check showed 15/15 photos loaded in both modes.
+
+## E-25 · 2026-11-29 · try-on probe prompt removed the product's own logo
+- **What the AI produced:** the coding agent's probe prompt for `gpt-image-2.5-flare` said "Do not add text or logos". The preview dressed the mannequin in the UA Tech 2.0 shirt but **removed the shirt's chest logo**, which is clearly visible in the product photo.
+- **Why it was wrong:** a styling preview must show the product as it is (§7: "dress them in the product only"). Removing product details misrepresents the item. The intended rule was "don't *add* text, logos or watermarks that aren't on the product", not "strip the product's own branding".
+- **How it was caught:** the coding agent compared the probe output with the product image before planning M5.
+- **Correction (for the M5 prompt template):** "Keep the garment from image 2 exactly as shown, including its colours, logos and details. Do not add any other text, logos or graphics." An M5 live check will compare a preview against its product image for this.
