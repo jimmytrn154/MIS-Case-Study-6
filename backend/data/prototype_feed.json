@@ -1,0 +1,1182 @@
+{
+  "_readme": "Flat feed for Member 2's storefront prototype and Member 3's agent prompt. All fields come from pim_enriched.json EXCEPT 'SIMULATED_store_stock', which is randomly generated (seed 42) for prototype demonstration only: Under Armour store inventory is not public. Label it as simulated in any screenshot.",
+  "stores": [
+    {
+      "store_id": "BH-01",
+      "type": "Brand House",
+      "label": "Brand House (illustrative)"
+    },
+    {
+      "store_id": "FH-01",
+      "type": "Factory House",
+      "label": "Factory House A (illustrative)"
+    },
+    {
+      "store_id": "FH-02",
+      "type": "Factory House",
+      "label": "Factory House B (illustrative)"
+    }
+  ],
+  "products": [
+    {
+      "sku_id": "UA-1326413",
+      "name": "UA Tech 2.0 Men's Short Sleeve",
+      "gender": "men",
+      "category": "tops",
+      "price": 21.0,
+      "list_price": 28.0,
+      "markdown_pct": 25.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/shirts_and_tops/ua_tech_2.0/1326413.html",
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / Graphite"
+        },
+        {
+          "code": "002",
+          "name": "Black"
+        },
+        {
+          "code": "025",
+          "name": "Castlerock / Black"
+        },
+        {
+          "code": "036",
+          "name": "Steel Light Heather / Black"
+        },
+        {
+          "code": "090",
+          "name": "Carbon Heather / Black"
+        },
+        {
+          "code": "100",
+          "name": "White / Overcast Gray"
+        }
+      ],
+      "fit_class": "fitted",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 25,
+      "return_risk_tier": "medium",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "climate": "all_season",
+      "activities": [
+        "training"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "C_erosion",
+      "bundle_role": "add_on",
+      "rating": 4.6,
+      "review_count": 5455,
+      "seo_title": "UA Tech 2.0 Men's Short Sleeve Training T-Shirt | Quick-Dry",
+      "faq": [
+        {
+          "q": "Is the UA Tech 2.0 shirt loose or fitted?",
+          "a": "UA lists it as a classic fit with a new, streamlined cut and shaped hem. If you are between sizes, use the size chart.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "What is it made of?",
+          "a": "100% polyester UA Tech fabric. Recycled content varies by colour; check the garment label.",
+          "source_field": "fabric_raw"
+        },
+        {
+          "q": "Does it come in tall sizes?",
+          "a": "Yes, it is offered in Regular and Tall lengths.",
+          "source_field": "length_options_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 0
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 0
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1379757",
+      "name": "UA Rival Fleece Men's Hoodie",
+      "gender": "men",
+      "category": "tops",
+      "price": 34.98,
+      "list_price": 55.0,
+      "markdown_pct": 36.4,
+      "purchasable": true,
+      "url": "https://underarmour.com/en-us/p/shirts_and_tops/ua_rival_fleece/1379757.html",
+      "colors": [
+        {
+          "code": "025",
+          "name": "Castlerock Light Heather / White"
+        },
+        {
+          "code": "100",
+          "name": "White / Black"
+        },
+        {
+          "code": "390",
+          "name": "Marine OD Green / White"
+        },
+        {
+          "code": "475",
+          "name": "Carolina Blue / White"
+        },
+        {
+          "code": "842",
+          "name": "Surplus Orange"
+        },
+        {
+          "code": "860",
+          "name": "Dark Orange / White"
+        }
+      ],
+      "fit_class": "regular",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 25,
+      "return_risk_tier": "medium",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "climate": "cold",
+      "activities": [
+        "lifestyle"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "C_erosion",
+      "bundle_role": "add_on",
+      "rating": 4.8,
+      "review_count": 1740,
+      "seo_title": "UA Rival Fleece Men's Hoodie | Brushed Cotton-Blend Fleece",
+      "faq": [
+        {
+          "q": "What is the fabric?",
+          "a": "80% cotton and 20% polyester fleece, brushed on the inside for extra warmth.",
+          "source_field": "fabric_raw"
+        },
+        {
+          "q": "How should I wash it?",
+          "a": "Machine wash cold with like colors and tumble dry low. Do not bleach, iron, dry clean or use softeners.",
+          "source_field": "care_raw"
+        },
+        {
+          "q": "Is there a tall length?",
+          "a": "Yes, Regular and Tall lengths are offered.",
+          "source_field": "length_options_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 3
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 2
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1382620",
+      "name": "UA Launch Men's 7\" Shorts",
+      "gender": "men",
+      "category": "bottoms",
+      "price": 43.0,
+      "list_price": 43.0,
+      "markdown_pct": 0.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/shorts/mens_ua_launch_7_shorts/1382620.html",
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / White / Reflective"
+        },
+        {
+          "code": "012",
+          "name": null
+        },
+        {
+          "code": "025",
+          "name": null
+        },
+        {
+          "code": "390",
+          "name": null
+        },
+        {
+          "code": "635",
+          "name": null
+        },
+        {
+          "code": "770",
+          "name": null
+        }
+      ],
+      "fit_class": "fitted",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 10,
+      "return_risk_tier": "low",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "climate": "all_season",
+      "activities": [
+        "running"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "A_protect",
+      "bundle_role": "anchor",
+      "rating": 4.7,
+      "review_count": 236,
+      "seo_title": "UA Launch Men's 7\" Running Shorts with Liner | Fast-Drying",
+      "faq": [
+        {
+          "q": "Do the UA Launch shorts have a liner?",
+          "a": "Yes, they have an internal mesh liner.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "What is the inseam?",
+          "a": "The inseam is 7 inches.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "How do they fit?",
+          "a": "Fitted: a streamlined fit that is not too tight or too loose.",
+          "source_field": "fit_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 2
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1366072",
+      "name": "ColdGear Men's Compression Mock Long Sleeve",
+      "gender": "men",
+      "category": "tops",
+      "price": 60.0,
+      "list_price": 60.0,
+      "markdown_pct": 0.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/shirts_and_tops/coldgear_mens_compression_mock_long_sleeve/1366072.html",
+      "colors": [
+        {
+          "code": "100",
+          "name": "White / Black"
+        },
+        {
+          "code": "001",
+          "name": "Black / White"
+        },
+        {
+          "code": "020",
+          "name": "Charcoal Light Heather / Black"
+        },
+        {
+          "code": "301",
+          "name": "Forest Green / White"
+        },
+        {
+          "code": "400",
+          "name": "Royal / White"
+        },
+        {
+          "code": "410",
+          "name": "Midnight Navy / White"
+        }
+      ],
+      "fit_class": "compression",
+      "size_advice": "consider_size_up",
+      "size_risk_score": 65,
+      "return_risk_tier": "high",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "climate": "cold",
+      "activities": [
+        "cold_weather_training",
+        "training"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "A_protect",
+      "bundle_role": "add_on",
+      "rating": 4.7,
+      "review_count": 636,
+      "seo_title": "ColdGear Men's Compression Mock Long Sleeve Baselayer",
+      "faq": [
+        {
+          "q": "How tight is the ColdGear compression mock?",
+          "a": "It is a compression fit, described as ultra-tight. Many reviewers size up.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "What is it made of?",
+          "a": "87% polyester and 13% elastane, dual-layer ColdGear fabric.",
+          "source_field": "fabric_raw"
+        },
+        {
+          "q": "Can I wear it under pads?",
+          "a": "Yes, it is designed as a cold-weather baselayer under pads or a uniform, or on its own.",
+          "source_field": "activity_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 1
+        },
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 0
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 0
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1388823",
+      "name": "UA Unstoppable Men's Joggers",
+      "gender": "men",
+      "category": "bottoms",
+      "price": 100.0,
+      "list_price": 100.0,
+      "markdown_pct": 0.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/pants_and_leggings/mens_ua_unstoppable_joggers/1388823.html",
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black"
+        },
+        {
+          "code": "025",
+          "name": "Castlerock / Black"
+        },
+        {
+          "code": "219",
+          "name": "Desert Taupe / Black"
+        },
+        {
+          "code": "299",
+          "name": "City Khaki / Black"
+        },
+        {
+          "code": "410",
+          "name": "Midnight Navy / Black"
+        },
+        {
+          "code": "526",
+          "name": "Purple Echo / Black"
+        }
+      ],
+      "fit_class": "regular",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 10,
+      "return_risk_tier": "low",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "climate": "wet_cool",
+      "activities": [
+        "training"
+      ],
+      "water_protection": "water_resistant",
+      "support_level": "not_applicable",
+      "margin_tier": "B_watch",
+      "bundle_role": "anchor",
+      "rating": 4.8,
+      "review_count": 355,
+      "seo_title": "UA Unstoppable Men's Joggers | Water-Resistant 4-Way Stretch",
+      "faq": [
+        {
+          "q": "Are the Unstoppable joggers waterproof?",
+          "a": "They use UA Storm technology with a fluorine-free water repellent, so they are water-resistant.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "What is the inseam?",
+          "a": "29.5 inches in Regular and 31.5 inches in Tall.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "What is the fit?",
+          "a": "Classic fit through the body with a tapered leg.",
+          "source_field": "fit_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 8
+        },
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 0
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 0
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1384001",
+      "name": "HeatGear Women's Leggings",
+      "gender": "women",
+      "category": "bottoms",
+      "price": 45.97,
+      "list_price": 50.0,
+      "markdown_pct": 8.1,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/pants_and_leggings/womens_heatgear_leggings/1384001.html",
+      "colors": [],
+      "fit_class": "compression",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 40,
+      "return_risk_tier": "medium",
+      "length_options": [],
+      "width_options": [],
+      "climate": "hot",
+      "activities": [
+        "training"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "B_watch",
+      "bundle_role": "anchor",
+      "rating": 4.9,
+      "review_count": 34,
+      "seo_title": "HeatGear Women's Leggings | Compression Fit, Sweat-Wicking",
+      "faq": [
+        {
+          "q": "How tight are HeatGear leggings?",
+          "a": "They are compression fit: ultra-tight, second-skin.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "What is the inseam?",
+          "a": "29 inches.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "Does the waistband slip?",
+          "a": "They have a UA No-Slip Waistband.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "Do they protect from the sun?",
+          "a": "No. UA states these leggings have no built-in UPF sun protection.",
+          "source_field": "tech_claims_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 0
+        },
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 2
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 2
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-6003983",
+      "name": "HeatGear Rib Women's Leggings",
+      "gender": "women",
+      "category": "bottoms",
+      "price": 60.0,
+      "list_price": 60.0,
+      "markdown_pct": 0.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/pants_and_leggings/heatgear_rib_womens_leggings/6003983.html",
+      "colors": [
+        {
+          "code": "403",
+          "name": "Washed Navy / Blue Atlantis"
+        }
+      ],
+      "fit_class": "compression",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 65,
+      "return_risk_tier": "high",
+      "length_options": [],
+      "width_options": [],
+      "climate": "hot",
+      "activities": [
+        "hiit",
+        "training"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "A_protect",
+      "bundle_role": "anchor",
+      "rating": 3.8,
+      "review_count": 8,
+      "seo_title": "HeatGear Rib Women's Leggings | Fast-Drying, 4-Way Stretch",
+      "faq": [
+        {
+          "q": "What workouts are they for?",
+          "a": "Warm-weather activities, in-gym lifting, HIIT workouts and training.",
+          "source_field": "activity_raw"
+        },
+        {
+          "q": "What are they made of?",
+          "a": "Body 87% polyester / 13% elastane; rib panels 94% polyester / 6% elastane.",
+          "source_field": "fabric_raw"
+        },
+        {
+          "q": "What is the inseam?",
+          "a": "29 inches.",
+          "source_field": "size_guidance_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 0
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1386424",
+      "name": "UA Crossback Low Women's Sports Bra",
+      "gender": "women",
+      "category": "sports_bras",
+      "price": 38.0,
+      "list_price": 38.0,
+      "markdown_pct": 0.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/sports_bras/ua_crossback_low/1386424.html",
+      "colors": [
+        {
+          "code": "008",
+          "name": "Ultimate Black / White"
+        },
+        {
+          "code": "102",
+          "name": "White / Halo Gray"
+        },
+        {
+          "code": "200",
+          "name": "Peppercorn / Kona Brown"
+        },
+        {
+          "code": "637",
+          "name": "Pink Frenzy / Prime Pink"
+        },
+        {
+          "code": "698",
+          "name": "Mauve Pink / Purple Echo"
+        },
+        {
+          "code": "430",
+          "name": "Aegean Blue / Blackout Navy"
+        }
+      ],
+      "fit_class": "compression",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 55,
+      "return_risk_tier": "high",
+      "length_options": [],
+      "width_options": [],
+      "climate": "hot",
+      "activities": [
+        "low_impact"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "low",
+      "margin_tier": "B_watch",
+      "bundle_role": "add_on",
+      "rating": 4.8,
+      "review_count": 113,
+      "seo_title": "UA Crossback Low Women's Sports Bra | Light Support",
+      "faq": [
+        {
+          "q": "Can I run in the Crossback Low?",
+          "a": "UA designs it for low-impact activity such as yoga, Pilates and walking, and for all-day wear.",
+          "source_field": "activity_raw"
+        },
+        {
+          "q": "Are the cups removable?",
+          "a": "Yes, the cups are removable. Remove pads before washing.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "Has the sizing changed?",
+          "a": "Yes, UA updated its bra sizing. Check the size chart before ordering.",
+          "source_field": "fit_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 2
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1375127",
+      "name": "UA Storm Women's Swacket",
+      "gender": "women",
+      "category": "outerwear",
+      "price": 89.97,
+      "list_price": 120.0,
+      "markdown_pct": 25.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/jackets_and_vests/womens_ua_storm_swacket/1375127.html",
+      "colors": [],
+      "fit_class": "loose",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 10,
+      "return_risk_tier": "low",
+      "length_options": [],
+      "width_options": [],
+      "climate": "wet_cool",
+      "activities": [
+        "lifestyle"
+      ],
+      "water_protection": "water_resistant",
+      "support_level": "not_applicable",
+      "margin_tier": "C_erosion",
+      "bundle_role": "anchor",
+      "rating": 0.0,
+      "review_count": 0,
+      "seo_title": "UA Storm Women's Swacket | Water-Resistant Sweatshirt Jacket",
+      "faq": [
+        {
+          "q": "Is the Swacket waterproof?",
+          "a": "No. It is water-resistant: UA Storm technology repels water without sacrificing breathability.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "How does it fit?",
+          "a": "Loose: a fuller cut for complete comfort.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "How do I wash it?",
+          "a": "Zip it closed, machine wash cold with like colors and tumble dry low. No softener, iron or dry cleaning.",
+          "source_field": "care_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 8
+        },
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 2
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 12
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1377043",
+      "name": "UA OutRun The Storm Women's Jacket",
+      "gender": "women",
+      "category": "outerwear",
+      "price": null,
+      "list_price": null,
+      "markdown_pct": null,
+      "purchasable": false,
+      "url": "https://www.underarmour.com/en-us/p/jackets_and_vests/womens_ua_outrun_the_storm_jacket/1377043.html",
+      "colors": [],
+      "fit_class": "fitted",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 10,
+      "return_risk_tier": "low",
+      "length_options": [],
+      "width_options": [],
+      "climate": "wet_cool",
+      "activities": [
+        "lifestyle",
+        "running"
+      ],
+      "water_protection": "water_resistant",
+      "support_level": "not_applicable",
+      "margin_tier": "UNVERIFIED",
+      "bundle_role": "anchor",
+      "rating": null,
+      "review_count": null,
+      "seo_title": "UA OutRun The Storm Women's Running Jacket | Water-Resistant",
+      "faq": [
+        {
+          "q": "Is it good for night runs?",
+          "a": "It has reflective details for low-light runs.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "Is it waterproof?",
+          "a": "No. It is water-resistant: UA Storm technology repels water and the treatment is fluorine-free.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "How does it fit?",
+          "a": "Fitted: streamlined, not too tight or too loose.",
+          "source_field": "fit_raw"
+        }
+      ],
+      "SIMULATED_store_stock": []
+    },
+    {
+      "sku_id": "UA-3026175",
+      "name": "UA Charged Assert 10 Men's Running Shoes",
+      "gender": "men",
+      "category": "footwear",
+      "price": 58.97,
+      "list_price": 75.0,
+      "markdown_pct": 21.4,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/running/mens_ua_charged_assert_10_running_shoes/3026175.html",
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / White"
+        },
+        {
+          "code": "004",
+          "name": "Black"
+        },
+        {
+          "code": "104",
+          "name": "White / Black"
+        },
+        {
+          "code": "400",
+          "name": "Academy / White"
+        },
+        {
+          "code": "600",
+          "name": "Red / Black"
+        },
+        {
+          "code": "203",
+          "name": "Timberwolf Taupe / Khaki Base / Taupe Dusk"
+        }
+      ],
+      "fit_class": "regular",
+      "size_advice": "consider_half_size_up",
+      "size_risk_score": 45,
+      "return_risk_tier": "medium",
+      "length_options": [],
+      "width_options": [
+        "regular",
+        "wide_2E",
+        "wide_4E"
+      ],
+      "climate": "all_season",
+      "activities": [
+        "running"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "C_erosion",
+      "bundle_role": "anchor",
+      "rating": 4.7,
+      "review_count": 2809,
+      "seo_title": "UA Charged Assert 10 Men's Running Shoes | Neutral",
+      "faq": [
+        {
+          "q": "Do they run small?",
+          "a": "Some reviewers find them slightly small and order a half size up.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Are they available in wide?",
+          "a": "Yes, separate Wide (2E) and Wide (4E) versions exist.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Are they waterproof or slip-resistant?",
+          "a": "No, they are not designed to be water-resistant or slip-resistant.",
+          "source_field": "observed_issues"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 3
+        },
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 0
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 1
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-3026179",
+      "name": "UA Charged Assert 10 Women's Running Shoes",
+      "gender": "women",
+      "category": "footwear",
+      "price": 69.97,
+      "list_price": 75.0,
+      "markdown_pct": 6.7,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/running/womens_ua_charged_assert_10_running_shoes/3026179.html",
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / White"
+        }
+      ],
+      "fit_class": "regular",
+      "size_advice": "consider_half_size_up",
+      "size_risk_score": 55,
+      "return_risk_tier": "high",
+      "length_options": [],
+      "width_options": [
+        "regular",
+        "wide_D"
+      ],
+      "climate": "all_season",
+      "activities": [
+        "running"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "B_watch",
+      "bundle_role": "anchor",
+      "rating": 4.3,
+      "review_count": 958,
+      "seo_title": "UA Charged Assert 10 Women's Running Shoes | Neutral",
+      "faq": [
+        {
+          "q": "Should I size up?",
+          "a": "Reviewers often find them snug. Consider a half size up, or a half to whole size up with orthotics.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Is there a wide version?",
+          "a": "Yes, a Wide version is available as style 3026180.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Are they slip-resistant?",
+          "a": "No, they are not designed to be slip-resistant.",
+          "source_field": "observed_issues"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 8
+        },
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 5
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 3
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-3027523",
+      "name": "UA Infinite Men's Running Shoes",
+      "gender": "men",
+      "category": "footwear",
+      "price": 98.97,
+      "list_price": 110.0,
+      "markdown_pct": 10.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/running/ua_infinite_mens_running_shoes/3027523.html",
+      "colors": [
+        {
+          "code": "713",
+          "name": "Racer Red / Castlerock / White"
+        },
+        {
+          "code": "107",
+          "name": "Halo Gray / Steel"
+        }
+      ],
+      "fit_class": "regular",
+      "size_advice": "true_to_size",
+      "size_risk_score": 20,
+      "return_risk_tier": "low",
+      "length_options": [],
+      "width_options": [
+        "regular"
+      ],
+      "climate": "all_season",
+      "activities": [
+        "running"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "C_erosion",
+      "bundle_role": "anchor",
+      "rating": 4.8,
+      "review_count": 353,
+      "seo_title": "UA Infinite Men's Running Shoes | UA HOVR Cushioning",
+      "faq": [
+        {
+          "q": "Do they fit true to size?",
+          "a": "Reviewers commonly describe them as true to size.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Is there a wide width?",
+          "a": "No, the UA Infinite is not offered in wide widths.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "What is the drop?",
+          "a": "The heel-to-toe offset is 8mm.",
+          "source_field": "tech_claims_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 1
+        },
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 2
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 5
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1384672",
+      "name": "UA Hustle 6.0 Backpack",
+      "gender": "unisex",
+      "category": "bags",
+      "price": 60.0,
+      "list_price": 60.0,
+      "markdown_pct": 0.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/backpacks_and_bags/ua_hustle_6.0_backpack/1384672.html",
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / Metallic Gold"
+        },
+        {
+          "code": "002",
+          "name": "Black / White"
+        },
+        {
+          "code": "006",
+          "name": "Black Full Heather / Black / Metallic Silver"
+        },
+        {
+          "code": "007",
+          "name": "Black / Metallic Silver"
+        },
+        {
+          "code": "069",
+          "name": "Titanium / Clay Green"
+        },
+        {
+          "code": "100",
+          "name": "White / Black"
+        }
+      ],
+      "fit_class": "one_size",
+      "size_advice": "not_applicable",
+      "size_risk_score": 5,
+      "return_risk_tier": "low",
+      "length_options": [],
+      "width_options": [],
+      "climate": "all_season",
+      "activities": [
+        "school_commute"
+      ],
+      "water_protection": "water_resistant",
+      "support_level": "not_applicable",
+      "margin_tier": "B_watch",
+      "bundle_role": "add_on",
+      "rating": 4.8,
+      "review_count": 396,
+      "seo_title": "UA Hustle 6.0 Backpack 29L | Water-Resistant",
+      "faq": [
+        {
+          "q": "What size laptop fits?",
+          "a": "The padded sleeve holds up to a 16-inch MacBook Pro or similar.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "How big is it?",
+          "a": "29 litres; 6.6 x 20.1 x 12.6 inches when full.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "Is it waterproof?",
+          "a": "It is water-resistant (UA Storm technology), not waterproof.",
+          "source_field": "tech_claims_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "BH-01",
+          "label": "Brand House (illustrative)",
+          "units": 0
+        },
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 0
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 8
+        }
+      ]
+    },
+    {
+      "sku_id": "UA-1376700",
+      "name": "UA Blitzing Low Men's Stretch Fit Cap",
+      "gender": "men",
+      "category": "headwear",
+      "price": 21.0,
+      "list_price": 28.0,
+      "markdown_pct": 25.0,
+      "purchasable": true,
+      "url": "https://www.underarmour.com/en-us/p/hats_and_visors/ua_blitzing_mens_cap/1376700.html",
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / White"
+        },
+        {
+          "code": "002",
+          "name": "Black"
+        },
+        {
+          "code": "003",
+          "name": "Black"
+        },
+        {
+          "code": "035",
+          "name": "Steel / White"
+        },
+        {
+          "code": "044",
+          "name": "Downpour Gray / Harbor Blue"
+        },
+        {
+          "code": "100",
+          "name": "White / Black"
+        }
+      ],
+      "fit_class": "regular",
+      "size_advice": "use_size_chart",
+      "size_risk_score": 25,
+      "return_risk_tier": "medium",
+      "length_options": [],
+      "width_options": [],
+      "climate": "all_season",
+      "activities": [
+        "golf_baseball_casual"
+      ],
+      "water_protection": "not_stated",
+      "support_level": "not_applicable",
+      "margin_tier": "C_erosion",
+      "bundle_role": "add_on",
+      "rating": 4.8,
+      "review_count": 832,
+      "seo_title": "UA Blitzing Low Men's Stretch Fit Cap | HeatGear Sweatband",
+      "faq": [
+        {
+          "q": "How should it fit?",
+          "a": "It sits low, with the sides just above the ears.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "What sizes are there?",
+          "a": "Check the Size & Fit Guide for stretch-fit sizes.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "Is it waterproof?",
+          "a": "No. It is made of breathable polyester knit with a sweat-wicking band.",
+          "source_field": "fabric_raw"
+        }
+      ],
+      "SIMULATED_store_stock": [
+        {
+          "store_id": "FH-01",
+          "label": "Factory House A (illustrative)",
+          "units": 0
+        },
+        {
+          "store_id": "FH-02",
+          "label": "Factory House B (illustrative)",
+          "units": 5
+        }
+      ]
+    }
+  ]
+}

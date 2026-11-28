@@ -1,0 +1,3391 @@
+[
+  {
+    "sku_id": "UA-1326413",
+    "style_id": "1326413",
+    "source_url": "https://www.underarmour.com/en-us/p/shirts_and_tops/ua_tech_2.0/1326413.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Tech 2.0 Men's Short Sleeve",
+      "gender": "men",
+      "department": "apparel",
+      "category": "tops",
+      "subcategory": "tee"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 28.0,
+      "current_price_usd": 21.0,
+      "markdown_pct": 25.0,
+      "price_status": "verified_markdown"
+    },
+    "margin": {
+      "margin_tier": "C_erosion",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 27.3,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 100.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "100% Polyester",
+      "recycled_claim_status": "conflicting_escalate"
+    },
+    "performance": {
+      "technologies": [
+        "UA Tech"
+      ],
+      "climate": "all_season",
+      "water_protection": "not_stated",
+      "activities": [
+        "training"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / Graphite"
+        },
+        {
+          "code": "002",
+          "name": "Black"
+        },
+        {
+          "code": "025",
+          "name": "Castlerock / Black"
+        },
+        {
+          "code": "036",
+          "name": "Steel Light Heather / Black"
+        },
+        {
+          "code": "090",
+          "name": "Carbon Heather / Black"
+        },
+        {
+          "code": "100",
+          "name": "White / Overcast Gray"
+        },
+        {
+          "code": "390",
+          "name": "Marine OD Green / Black"
+        },
+        {
+          "code": "400",
+          "name": "Royal / Graphite"
+        },
+        {
+          "code": "408",
+          "name": "Academy / Graphite"
+        },
+        {
+          "code": "409",
+          "name": "Academy / Steel"
+        },
+        {
+          "code": "430",
+          "name": "Aegean Blue / Black"
+        },
+        {
+          "code": "600",
+          "name": "Red / Graphite"
+        },
+        {
+          "code": "993",
+          "name": "Geode Green / Black"
+        },
+        {
+          "code": "034",
+          "name": "Blue Fog / Black"
+        },
+        {
+          "code": "395",
+          "name": "Green Citrine / Black"
+        }
+      ],
+      "color_count_rendered": 15,
+      "color_list_complete": true
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "fitted",
+      "fit_conflict": true,
+      "size_system": "alpha_apparel",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 25,
+      "return_risk_tier": "medium",
+      "return_risk_drivers": [
+        "conflicting fit descriptions on page"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": false,
+      "factory_house": true,
+      "bopis_candidate": true,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "low",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.6,
+      "review_count": 5455,
+      "recommend_pct": 92,
+      "quality_flag": "ok"
+    },
+    "governance": {
+      "verified_claims": [
+        "UA Tech fabric quick-drying, ultra-soft",
+        "moisture-wicking",
+        "fast-drying",
+        "odor control technology",
+        "100% Polyester; main body at least 90% recycled polyester; colourways 002, 036, 090, 390, 409, 432, 466, 525 at least 30% recycled polyester"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 68,
+      "data_quality_issues": [
+        "Fit described three ways on one page (Classic / streamlined / selector lists Compression & Oversized)",
+        "Recycled-content claim contradicts itself (>=90% vs >=30%), and lists colour codes 432, 466, 525 that are not among the rendered colourways",
+        "Care instructions not rendered",
+        "Search-engine snippet of a sibling URL showed $25 list price; live page shows $28 list / $21 sale"
+      ],
+      "human_review_status": "approved_with_flags"
+    },
+    "seo": {
+      "seo_title": "UA Tech 2.0 Men's Short Sleeve Training T-Shirt | Quick-Dry",
+      "meta_description": "Men's UA Tech 2.0 training tee in quick-drying, ultra-soft polyester that wicks sweat and controls odor. Regular and Tall lengths.",
+      "faq": [
+        {
+          "q": "Is the UA Tech 2.0 shirt loose or fitted?",
+          "a": "UA lists it as a classic fit with a new, streamlined cut and shaped hem. If you are between sizes, use the size chart.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "What is it made of?",
+          "a": "100% polyester UA Tech fabric. Recycled content varies by colour; check the garment label.",
+          "source_field": "fabric_raw"
+        },
+        {
+          "q": "Does it come in tall sizes?",
+          "a": "Yes, it is offered in Regular and Tall lengths.",
+          "source_field": "length_options_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Tech 2.0 Men's Short Sleeve",
+        "sku": "1326413",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/shirts_and_tops/ua_tech_2.0/1326413.html",
+        "material": "100% Polyester",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "male"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "fitted"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "all_season"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "training"
+          }
+        ],
+        "color": [
+          "Black / Graphite",
+          "Black",
+          "Castlerock / Black",
+          "Steel Light Heather / Black",
+          "Carbon Heather / Black",
+          "White / Overcast Gray",
+          "Marine OD Green / Black",
+          "Royal / Graphite",
+          "Academy / Graphite",
+          "Academy / Steel",
+          "Aegean Blue / Black",
+          "Red / Graphite",
+          "Geode Green / Black",
+          "Blue Fog / Black",
+          "Green Citrine / Black"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 21.0,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.6,
+          "reviewCount": 5455
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1379757",
+    "style_id": "1379757",
+    "source_url": "https://underarmour.com/en-us/p/shirts_and_tops/ua_rival_fleece/1379757.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Rival Fleece Men's Hoodie",
+      "gender": "men",
+      "department": "apparel",
+      "category": "tops",
+      "subcategory": "hoodie"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 55.0,
+      "current_price_usd": 34.98,
+      "markdown_pct": 36.4,
+      "price_status": "verified_markdown"
+    },
+    "margin": {
+      "margin_tier": "C_erosion",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 14.3,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "cotton",
+          "pct": 80.0,
+          "part": "main"
+        },
+        {
+          "fiber": "polyester",
+          "pct": 20.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "80% Cotton / 20% Polyester",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [],
+      "climate": "cold",
+      "water_protection": "not_stated",
+      "activities": [
+        "lifestyle"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "025",
+          "name": "Castlerock Light Heather / White"
+        },
+        {
+          "code": "100",
+          "name": "White / Black"
+        },
+        {
+          "code": "390",
+          "name": "Marine OD Green / White"
+        },
+        {
+          "code": "475",
+          "name": "Carolina Blue / White"
+        },
+        {
+          "code": "842",
+          "name": "Surplus Orange"
+        },
+        {
+          "code": "860",
+          "name": "Dark Orange / White"
+        }
+      ],
+      "color_count_rendered": 6,
+      "color_list_complete": false
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "regular",
+      "fit_conflict": true,
+      "size_system": "alpha_apparel",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 25,
+      "return_risk_tier": "medium",
+      "return_risk_drivers": [
+        "conflicting fit descriptions on page"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": false,
+      "factory_house": true,
+      "bopis_candidate": true,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "low",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.8,
+      "review_count": 1740,
+      "recommend_pct": 97,
+      "quality_flag": "strong"
+    },
+    "governance": {
+      "verified_claims": [
+        "ultra-soft cotton-blend fleece with brushed inside for extra warmth",
+        "80% Cotton / 20% Polyester"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 74,
+      "data_quality_issues": [
+        "Fit is 'Classic' on the live page but 'Loose' in the indexed copy of the same style",
+        "No activity field",
+        "Colour list truncated behind 'Show More'"
+      ],
+      "human_review_status": "approved_with_flags"
+    },
+    "seo": {
+      "seo_title": "UA Rival Fleece Men's Hoodie | Brushed Cotton-Blend Fleece",
+      "meta_description": "Men's UA Rival Fleece hoodie in ultra-soft 80% cotton / 20% polyester fleece, brushed inside for warmth, with front kangaroo pocket. Regular and Tall.",
+      "faq": [
+        {
+          "q": "What is the fabric?",
+          "a": "80% cotton and 20% polyester fleece, brushed on the inside for extra warmth.",
+          "source_field": "fabric_raw"
+        },
+        {
+          "q": "How should I wash it?",
+          "a": "Machine wash cold with like colors and tumble dry low. Do not bleach, iron, dry clean or use softeners.",
+          "source_field": "care_raw"
+        },
+        {
+          "q": "Is there a tall length?",
+          "a": "Yes, Regular and Tall lengths are offered.",
+          "source_field": "length_options_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Rival Fleece Men's Hoodie",
+        "sku": "1379757",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://underarmour.com/en-us/p/shirts_and_tops/ua_rival_fleece/1379757.html",
+        "material": "80% Cotton / 20% Polyester",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "male"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "regular"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "cold"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "lifestyle"
+          }
+        ],
+        "color": [
+          "Castlerock Light Heather / White",
+          "White / Black",
+          "Marine OD Green / White",
+          "Carolina Blue / White",
+          "Surplus Orange",
+          "Dark Orange / White"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 34.98,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.8,
+          "reviewCount": 1740
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1382620",
+    "style_id": "1382620",
+    "source_url": "https://www.underarmour.com/en-us/p/shorts/mens_ua_launch_7_shorts/1382620.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Launch Men's 7\" Shorts",
+      "gender": "men",
+      "department": "apparel",
+      "category": "bottoms",
+      "subcategory": "shorts"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 43.0,
+      "current_price_usd": 43.0,
+      "markdown_pct": 0.0,
+      "price_status": "verified_full_price"
+    },
+    "margin": {
+      "margin_tier": "A_protect",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 45.5,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 100.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "100% Polyester",
+      "recycled_claim_status": "conflicting_escalate"
+    },
+    "performance": {
+      "technologies": [],
+      "climate": "all_season",
+      "water_protection": "not_stated",
+      "activities": [
+        "running"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / White / Reflective"
+        },
+        {
+          "code": "012",
+          "name": null
+        },
+        {
+          "code": "025",
+          "name": null
+        },
+        {
+          "code": "390",
+          "name": null
+        },
+        {
+          "code": "635",
+          "name": null
+        },
+        {
+          "code": "770",
+          "name": null
+        },
+        {
+          "code": "997",
+          "name": null
+        },
+        {
+          "code": "738",
+          "name": null
+        },
+        {
+          "code": "402",
+          "name": null
+        },
+        {
+          "code": "498",
+          "name": null
+        },
+        {
+          "code": "703",
+          "name": null
+        },
+        {
+          "code": "712",
+          "name": null
+        }
+      ],
+      "color_count_rendered": 12,
+      "color_list_complete": false
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "fitted",
+      "fit_conflict": false,
+      "size_system": "alpha_apparel",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 10,
+      "return_risk_tier": "low",
+      "return_risk_drivers": []
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": false,
+      "bopis_candidate": false,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "low",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.7,
+      "review_count": 236,
+      "recommend_pct": 95,
+      "quality_flag": "ok"
+    },
+    "governance": {
+      "verified_claims": [
+        "fast-drying",
+        "ventilated",
+        "moisture-wicking",
+        "odor control",
+        "internal mesh liner",
+        "mesh ventilation panels",
+        "reflective logo",
+        "100% Polyester; main body at least 90% recycled polyester excluding trims; colourways 012 and 348 at least 20% recycled polyester"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 70,
+      "data_quality_issues": [
+        "11 of 12 colour codes rendered without a colour name",
+        "Recycled-content exception cites colour 348, which is not rendered",
+        "Price $43 live vs $38 in indexed copy of same style (price drift)",
+        "Activity not a structured field although product is a running short"
+      ],
+      "human_review_status": "approved_with_flags"
+    },
+    "seo": {
+      "seo_title": "UA Launch Men's 7\" Running Shorts with Liner | Fast-Drying",
+      "meta_description": "Men's UA Launch 7-inch running shorts: lightweight fast-drying woven polyester, internal mesh liner, mesh vents, odor control and a reflective logo.",
+      "faq": [
+        {
+          "q": "Do the UA Launch shorts have a liner?",
+          "a": "Yes, they have an internal mesh liner.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "What is the inseam?",
+          "a": "The inseam is 7 inches.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "How do they fit?",
+          "a": "Fitted: a streamlined fit that is not too tight or too loose.",
+          "source_field": "fit_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Launch Men's 7\" Shorts",
+        "sku": "1382620",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/shorts/mens_ua_launch_7_shorts/1382620.html",
+        "material": "100% Polyester",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "male"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "fitted"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "all_season"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "running"
+          }
+        ],
+        "color": [
+          "Black / White / Reflective"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 43.0,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.7,
+          "reviewCount": 236
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1366072",
+    "style_id": "1366072",
+    "source_url": "https://www.underarmour.com/en-us/p/shirts_and_tops/coldgear_mens_compression_mock_long_sleeve/1366072.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "ColdGear Men's Compression Mock Long Sleeve",
+      "gender": "men",
+      "department": "apparel",
+      "category": "tops",
+      "subcategory": "baselayer_long_sleeve"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 60.0,
+      "current_price_usd": 60.0,
+      "markdown_pct": 0.0,
+      "price_status": "verified_full_price"
+    },
+    "margin": {
+      "margin_tier": "A_protect",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 45.5,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 87.0,
+          "part": "main"
+        },
+        {
+          "fiber": "elastane",
+          "pct": 13.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "87% Polyester / 13% Elastane",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "ColdGear"
+      ],
+      "climate": "cold",
+      "water_protection": "not_stated",
+      "activities": [
+        "cold_weather_training",
+        "training"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "100",
+          "name": "White / Black"
+        },
+        {
+          "code": "001",
+          "name": "Black / White"
+        },
+        {
+          "code": "020",
+          "name": "Charcoal Light Heather / Black"
+        },
+        {
+          "code": "301",
+          "name": "Forest Green / White"
+        },
+        {
+          "code": "400",
+          "name": "Royal / White"
+        },
+        {
+          "code": "410",
+          "name": "Midnight Navy / White"
+        },
+        {
+          "code": "475",
+          "name": "Carolina Blue / White"
+        },
+        {
+          "code": "500",
+          "name": "Purple / White"
+        },
+        {
+          "code": "600",
+          "name": "Red / White"
+        },
+        {
+          "code": "609",
+          "name": "Maroon / White"
+        },
+        {
+          "code": "625",
+          "name": "Cardinal / White"
+        }
+      ],
+      "color_count_rendered": 11,
+      "color_list_complete": false
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "compression",
+      "fit_conflict": false,
+      "size_system": "alpha_apparel",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "size_advice": "consider_size_up",
+      "size_risk_score": 65,
+      "return_risk_tier": "high",
+      "return_risk_drivers": [
+        "compression fit (tight sizing tolerance)",
+        "customers report running small"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": true,
+      "bopis_candidate": true,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "low",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.7,
+      "review_count": 636,
+      "recommend_pct": 96,
+      "quality_flag": "strong"
+    },
+    "governance": {
+      "verified_claims": [
+        "dual-layer ColdGear fabric, brushed interior, fast-drying exterior",
+        "stretch-mesh back and underarm panels",
+        "4-way stretch",
+        "odor control",
+        "badges: Keeps You Warm, Ventilated, Anti-Odor",
+        "87% Polyester / 13% Elastane"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question",
+        "size question with confidence < 0.8: hand off to fit specialist"
+      ],
+      "data_quality_score": 94,
+      "data_quality_issues": [
+        "Sizing risk only visible in an AI-generated review summary, not in structured fit data",
+        "'+8' colours hidden"
+      ],
+      "human_review_status": "approved"
+    },
+    "seo": {
+      "seo_title": "ColdGear Men's Compression Mock Long Sleeve Baselayer",
+      "meta_description": "Men's ColdGear compression mock: dual-layer fabric, brushed interior for warmth, fast-drying exterior and mesh panels for ventilation.",
+      "faq": [
+        {
+          "q": "How tight is the ColdGear compression mock?",
+          "a": "It is a compression fit, described as ultra-tight. Many reviewers size up.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "What is it made of?",
+          "a": "87% polyester and 13% elastane, dual-layer ColdGear fabric.",
+          "source_field": "fabric_raw"
+        },
+        {
+          "q": "Can I wear it under pads?",
+          "a": "Yes, it is designed as a cold-weather baselayer under pads or a uniform, or on its own.",
+          "source_field": "activity_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "ColdGear Men's Compression Mock Long Sleeve",
+        "sku": "1366072",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/shirts_and_tops/coldgear_mens_compression_mock_long_sleeve/1366072.html",
+        "material": "87% Polyester / 13% Elastane",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "male"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "compression"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "cold"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "cold_weather_training, training"
+          }
+        ],
+        "color": [
+          "White / Black",
+          "Black / White",
+          "Charcoal Light Heather / Black",
+          "Forest Green / White",
+          "Royal / White",
+          "Midnight Navy / White",
+          "Carolina Blue / White",
+          "Purple / White",
+          "Red / White",
+          "Maroon / White",
+          "Cardinal / White"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 60.0,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.7,
+          "reviewCount": 636
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1388823",
+    "style_id": "1388823",
+    "source_url": "https://www.underarmour.com/en-us/p/pants_and_leggings/mens_ua_unstoppable_joggers/1388823.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Unstoppable Men's Joggers",
+      "gender": "men",
+      "department": "apparel",
+      "category": "bottoms",
+      "subcategory": "joggers"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 100.0,
+      "current_price_usd": 100.0,
+      "markdown_pct": 0.0,
+      "price_status": "verified_full_price"
+    },
+    "margin": {
+      "margin_tier": "B_watch",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 45.5,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": true
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 90.0,
+          "part": "main"
+        },
+        {
+          "fiber": "elastane",
+          "pct": 10.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "90% Polyester / 10% Elastane",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "UA Storm"
+      ],
+      "climate": "wet_cool",
+      "water_protection": "water_resistant",
+      "activities": [
+        "training"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black"
+        },
+        {
+          "code": "025",
+          "name": "Castlerock / Black"
+        },
+        {
+          "code": "219",
+          "name": "Desert Taupe / Black"
+        },
+        {
+          "code": "299",
+          "name": "City Khaki / Black"
+        },
+        {
+          "code": "410",
+          "name": "Midnight Navy / Black"
+        },
+        {
+          "code": "526",
+          "name": "Purple Echo / Black"
+        },
+        {
+          "code": "034",
+          "name": "Blue Fog / Black"
+        },
+        {
+          "code": "466",
+          "name": "Boundless Blue / Black"
+        }
+      ],
+      "color_count_rendered": 8,
+      "color_list_complete": false
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "regular",
+      "fit_conflict": false,
+      "size_system": "alpha_apparel",
+      "length_options": [
+        "regular",
+        "tall"
+      ],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 10,
+      "return_risk_tier": "low",
+      "return_risk_drivers": []
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": true,
+      "bopis_candidate": true,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "low",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.8,
+      "review_count": 355,
+      "recommend_pct": 96,
+      "quality_flag": "strong"
+    },
+    "governance": {
+      "verified_claims": [
+        "UA Storm technology",
+        "4-way stretch",
+        "water-resistant",
+        "anti-odor",
+        "fluorine-free water repellent treatment",
+        "90% Polyester / 10% Elastane"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 90,
+      "data_quality_issues": [
+        "Inseam only in customer Q&A, not in specs",
+        "Sale tag without a sale price",
+        "Fabric 90/10 on UA page vs 87/13 on a third-party retailer listing (syndication drift)"
+      ],
+      "human_review_status": "approved"
+    },
+    "seo": {
+      "seo_title": "UA Unstoppable Men's Joggers | Water-Resistant 4-Way Stretch",
+      "meta_description": "Men's UA Unstoppable joggers with UA Storm water-resistant finish, 4-way stretch woven fabric and a tapered leg, built for training in cool, wet weather.",
+      "faq": [
+        {
+          "q": "Are the Unstoppable joggers waterproof?",
+          "a": "They use UA Storm technology with a fluorine-free water repellent, so they are water-resistant.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "What is the inseam?",
+          "a": "29.5 inches in Regular and 31.5 inches in Tall.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "What is the fit?",
+          "a": "Classic fit through the body with a tapered leg.",
+          "source_field": "fit_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Unstoppable Men's Joggers",
+        "sku": "1388823",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/pants_and_leggings/mens_ua_unstoppable_joggers/1388823.html",
+        "material": "90% Polyester / 10% Elastane",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "male"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "regular"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "wet_cool"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "water_resistant"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "training"
+          }
+        ],
+        "color": [
+          "Black",
+          "Castlerock / Black",
+          "Desert Taupe / Black",
+          "City Khaki / Black",
+          "Midnight Navy / Black",
+          "Purple Echo / Black",
+          "Blue Fog / Black",
+          "Boundless Blue / Black"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 100.0,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.8,
+          "reviewCount": 355
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1384001",
+    "style_id": "1384001",
+    "source_url": "https://www.underarmour.com/en-us/p/pants_and_leggings/womens_heatgear_leggings/1384001.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "HeatGear Women's Leggings",
+      "gender": "women",
+      "department": "apparel",
+      "category": "bottoms",
+      "subcategory": "leggings"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 50.0,
+      "current_price_usd": 45.97,
+      "markdown_pct": 8.1,
+      "price_status": "verified_markdown"
+    },
+    "margin": {
+      "margin_tier": "B_watch",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 40.7,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 87.0,
+          "part": "main"
+        },
+        {
+          "fiber": "elastane",
+          "pct": 13.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "87% Polyester / 13% Elastane",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "HeatGear"
+      ],
+      "climate": "hot",
+      "water_protection": "not_stated",
+      "activities": [
+        "training"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [],
+      "color_count_rendered": 0,
+      "color_list_complete": null
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "compression",
+      "fit_conflict": false,
+      "size_system": "alpha_apparel",
+      "length_options": [],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 40,
+      "return_risk_tier": "medium",
+      "return_risk_drivers": [
+        "compression fit (tight sizing tolerance)"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": true,
+      "bopis_candidate": false,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "low",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.9,
+      "review_count": 34,
+      "recommend_pct": null,
+      "quality_flag": "ok"
+    },
+    "governance": {
+      "verified_claims": [
+        "odor control",
+        "wicking",
+        "quick drying",
+        "4-way stretch",
+        "flatlock seams",
+        "UA No-Slip Waistband",
+        "Q&A: no built-in UPF protection",
+        "87% Polyester / 13% Elastane"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 74,
+      "data_quality_issues": [
+        "Near-duplicate of style 1383559 (same name, different style id; 1383559 renders no price)",
+        "No colours, breadcrumb or activity rendered",
+        "Negative attribute (no UPF) only in Q&A"
+      ],
+      "human_review_status": "approved"
+    },
+    "seo": {
+      "seo_title": "HeatGear Women's Leggings | Compression Fit, Sweat-Wicking",
+      "meta_description": "Women's HeatGear leggings: ultra-tight second-skin compression fit, 4-way stretch, quick-dry wicking fabric and a no-slip waistband.",
+      "faq": [
+        {
+          "q": "How tight are HeatGear leggings?",
+          "a": "They are compression fit: ultra-tight, second-skin.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "What is the inseam?",
+          "a": "29 inches.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "Does the waistband slip?",
+          "a": "They have a UA No-Slip Waistband.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "Do they protect from the sun?",
+          "a": "No. UA states these leggings have no built-in UPF sun protection.",
+          "source_field": "tech_claims_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "HeatGear Women's Leggings",
+        "sku": "1384001",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/pants_and_leggings/womens_heatgear_leggings/1384001.html",
+        "material": "87% Polyester / 13% Elastane",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "female"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "compression"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "hot"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "training"
+          }
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 45.97,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.9,
+          "reviewCount": 34
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-6003983",
+    "style_id": "6003983",
+    "source_url": "https://www.underarmour.com/en-us/p/pants_and_leggings/heatgear_rib_womens_leggings/6003983.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "HeatGear Rib Women's Leggings",
+      "gender": "women",
+      "department": "apparel",
+      "category": "bottoms",
+      "subcategory": "leggings"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 60.0,
+      "current_price_usd": 60.0,
+      "markdown_pct": 0.0,
+      "price_status": "verified_full_price"
+    },
+    "margin": {
+      "margin_tier": "A_protect",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 45.5,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 87.0,
+          "part": "body"
+        },
+        {
+          "fiber": "elastane",
+          "pct": 13.0,
+          "part": "body"
+        },
+        {
+          "fiber": "polyester",
+          "pct": 94.0,
+          "part": "rib panels"
+        },
+        {
+          "fiber": "elastane",
+          "pct": 6.0,
+          "part": "rib panels"
+        }
+      ],
+      "composition_text": "Body 87% Polyester / 13% Elastane",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "HeatGear"
+      ],
+      "climate": "hot",
+      "water_protection": "not_stated",
+      "activities": [
+        "hiit",
+        "training"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "403",
+          "name": "Washed Navy / Blue Atlantis"
+        }
+      ],
+      "color_count_rendered": 1,
+      "color_list_complete": true
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "compression",
+      "fit_conflict": true,
+      "size_system": "alpha_apparel",
+      "length_options": [],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 65,
+      "return_risk_tier": "high",
+      "return_risk_drivers": [
+        "compression fit (tight sizing tolerance)",
+        "conflicting fit descriptions on page",
+        "below-average rating"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": false,
+      "bopis_candidate": false,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "low",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 3.8,
+      "review_count": 8,
+      "recommend_pct": 67,
+      "quality_flag": "insufficient_evidence"
+    },
+    "governance": {
+      "verified_claims": [
+        "fast-drying",
+        "4-way stretch",
+        "moisture wicking",
+        "odor control",
+        "Body 87% Polyester / 13% Elastane; rib panels 94% Polyester / 6% Elastane"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question",
+        "size question with confidence < 0.8: hand off to fit specialist"
+      ],
+      "data_quality_score": 80,
+      "data_quality_issues": [
+        "Sports-bra 'support level' taxonomy applied to a legging's fit field",
+        "Care not rendered",
+        "Low rating (3.8, 67% recommend) not surfaced as a quality flag"
+      ],
+      "human_review_status": "approved_with_flags"
+    },
+    "seo": {
+      "seo_title": "HeatGear Rib Women's Leggings | Fast-Drying, 4-Way Stretch",
+      "meta_description": "Women's HeatGear Rib leggings with stretchy ribbed panels, 4-way stretch and fast-drying, sweat-wicking fabric for HIIT, lifting and warm-weather training.",
+      "faq": [
+        {
+          "q": "What workouts are they for?",
+          "a": "Warm-weather activities, in-gym lifting, HIIT workouts and training.",
+          "source_field": "activity_raw"
+        },
+        {
+          "q": "What are they made of?",
+          "a": "Body 87% polyester / 13% elastane; rib panels 94% polyester / 6% elastane.",
+          "source_field": "fabric_raw"
+        },
+        {
+          "q": "What is the inseam?",
+          "a": "29 inches.",
+          "source_field": "size_guidance_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "HeatGear Rib Women's Leggings",
+        "sku": "6003983",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/pants_and_leggings/heatgear_rib_womens_leggings/6003983.html",
+        "material": "Body 87% Polyester / 13% Elastane",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "female"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "compression"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "hot"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "hiit, training"
+          }
+        ],
+        "color": [
+          "Washed Navy / Blue Atlantis"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 60.0,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 3.8,
+          "reviewCount": 8
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1386424",
+    "style_id": "1386424",
+    "source_url": "https://www.underarmour.com/en-us/p/sports_bras/ua_crossback_low/1386424.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Crossback Low Women's Sports Bra",
+      "gender": "women",
+      "department": "apparel",
+      "category": "sports_bras",
+      "subcategory": "sports_bra"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 38.0,
+      "current_price_usd": 38.0,
+      "markdown_pct": 0.0,
+      "price_status": "verified_full_price"
+    },
+    "margin": {
+      "margin_tier": "B_watch",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 45.5,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": true
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 87.0,
+          "part": "main"
+        },
+        {
+          "fiber": "elastane",
+          "pct": 13.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "87% Polyester / 13% Elastane",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "HeatGear"
+      ],
+      "climate": "hot",
+      "water_protection": "not_stated",
+      "activities": [
+        "low_impact"
+      ],
+      "support_level": "low"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "008",
+          "name": "Ultimate Black / White"
+        },
+        {
+          "code": "102",
+          "name": "White / Halo Gray"
+        },
+        {
+          "code": "200",
+          "name": "Peppercorn / Kona Brown"
+        },
+        {
+          "code": "637",
+          "name": "Pink Frenzy / Prime Pink"
+        },
+        {
+          "code": "698",
+          "name": "Mauve Pink / Purple Echo"
+        },
+        {
+          "code": "430",
+          "name": "Aegean Blue / Blackout Navy"
+        },
+        {
+          "code": "622",
+          "name": "Claret / Ox Blood"
+        },
+        {
+          "code": "600",
+          "name": "Bittersweet Pink / Posh Pink"
+        }
+      ],
+      "color_count_rendered": 8,
+      "color_list_complete": false
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "compression",
+      "fit_conflict": false,
+      "size_system": "alpha_bra",
+      "length_options": [],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 55,
+      "return_risk_tier": "high",
+      "return_risk_drivers": [
+        "compression fit (tight sizing tolerance)",
+        "recent size-chart change"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": false,
+      "bopis_candidate": false,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "low",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.8,
+      "review_count": 113,
+      "recommend_pct": 96,
+      "quality_flag": "ok"
+    },
+    "governance": {
+      "verified_claims": [
+        "HeatGear fabric",
+        "Keeps You Cool",
+        "fast-drying",
+        "ventilated",
+        "sweat-wicking",
+        "odor control",
+        "mesh panels",
+        "removable cups",
+        "87% Polyester / 13% Elastane"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection",
+        "suitable for running or high-impact sport"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question",
+        "size question with confidence < 0.8: hand off to fit specialist"
+      ],
+      "data_quality_score": 90,
+      "data_quality_issues": [
+        "Customer review calls it 'high support' for running while the product is Low Support (claim conflict a chatbot could repeat)",
+        "Recent size-chart change = elevated size/return risk",
+        "5 of 13 colours hidden"
+      ],
+      "human_review_status": "approved"
+    },
+    "seo": {
+      "seo_title": "UA Crossback Low Women's Sports Bra | Light Support",
+      "meta_description": "Women's UA Crossback Low sports bra for yoga, Pilates and walking: light support, HeatGear sweat-wicking fabric, mesh panels and removable cups.",
+      "faq": [
+        {
+          "q": "Can I run in the Crossback Low?",
+          "a": "UA designs it for low-impact activity such as yoga, Pilates and walking, and for all-day wear.",
+          "source_field": "activity_raw"
+        },
+        {
+          "q": "Are the cups removable?",
+          "a": "Yes, the cups are removable. Remove pads before washing.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "Has the sizing changed?",
+          "a": "Yes, UA updated its bra sizing. Check the size chart before ordering.",
+          "source_field": "fit_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Crossback Low Women's Sports Bra",
+        "sku": "1386424",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/sports_bras/ua_crossback_low/1386424.html",
+        "material": "87% Polyester / 13% Elastane",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "female"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "compression"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "hot"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "low_impact"
+          }
+        ],
+        "color": [
+          "Ultimate Black / White",
+          "White / Halo Gray",
+          "Peppercorn / Kona Brown",
+          "Pink Frenzy / Prime Pink",
+          "Mauve Pink / Purple Echo",
+          "Aegean Blue / Blackout Navy",
+          "Claret / Ox Blood",
+          "Bittersweet Pink / Posh Pink"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 38.0,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.8,
+          "reviewCount": 113
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1375127",
+    "style_id": "1375127",
+    "source_url": "https://www.underarmour.com/en-us/p/jackets_and_vests/womens_ua_storm_swacket/1375127.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Storm Women's Swacket",
+      "gender": "women",
+      "department": "apparel",
+      "category": "outerwear",
+      "subcategory": "jacket"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 120.0,
+      "current_price_usd": 89.97,
+      "markdown_pct": 25.0,
+      "price_status": "verified_markdown"
+    },
+    "margin": {
+      "margin_tier": "C_erosion",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 27.3,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 100.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "100% Polyester",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "UA Storm"
+      ],
+      "climate": "wet_cool",
+      "water_protection": "water_resistant",
+      "activities": [
+        "lifestyle"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [],
+      "color_count_rendered": 0,
+      "color_list_complete": null
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "loose",
+      "fit_conflict": false,
+      "size_system": "alpha_apparel",
+      "length_options": [],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 10,
+      "return_risk_tier": "low",
+      "return_risk_drivers": []
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": true,
+      "bopis_candidate": false,
+      "ship_from_store_candidate": false,
+      "split_shipment_risk": "medium",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 0.0,
+      "review_count": 0,
+      "recommend_pct": null,
+      "quality_flag": "insufficient_evidence"
+    },
+    "governance": {
+      "verified_claims": [
+        "UA Storm technology repels water without sacrificing breathability",
+        "wind-resistant bonded construction",
+        "100% Polyester"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 66,
+      "data_quality_issues": [
+        "Water-RESISTANT only; page makes no waterproof claim (hallucination trap for chatbots)",
+        "Zero reviews: no social proof",
+        "No breadcrumb, colours or activity"
+      ],
+      "human_review_status": "approved_with_flags"
+    },
+    "seo": {
+      "seo_title": "UA Storm Women's Swacket | Water-Resistant Sweatshirt Jacket",
+      "meta_description": "Women's UA Storm Swacket: feels like a sweatshirt, works like a jacket. Water-resistant UA Storm finish, wind-resistant bonded build, loose fit.",
+      "faq": [
+        {
+          "q": "Is the Swacket waterproof?",
+          "a": "No. It is water-resistant: UA Storm technology repels water without sacrificing breathability.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "How does it fit?",
+          "a": "Loose: a fuller cut for complete comfort.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "How do I wash it?",
+          "a": "Zip it closed, machine wash cold with like colors and tumble dry low. No softener, iron or dry cleaning.",
+          "source_field": "care_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Storm Women's Swacket",
+        "sku": "1375127",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/jackets_and_vests/womens_ua_storm_swacket/1375127.html",
+        "material": "100% Polyester",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "female"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "loose"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "wet_cool"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "water_resistant"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "lifestyle"
+          }
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 89.97,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1377043",
+    "style_id": "1377043",
+    "source_url": "https://www.underarmour.com/en-us/p/jackets_and_vests/womens_ua_outrun_the_storm_jacket/1377043.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA OutRun The Storm Women's Jacket",
+      "gender": "women",
+      "department": "apparel",
+      "category": "outerwear",
+      "subcategory": "jacket"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": null,
+      "current_price_usd": null,
+      "markdown_pct": null,
+      "price_status": "missing_escalate"
+    },
+    "margin": {
+      "margin_tier": "UNVERIFIED",
+      "tier_rule": "No price rendered: SKU blocked from storefront and AI agent until price is confirmed.",
+      "modeled_gm_at_current_price_pct": null,
+      "modeling_assumption": "n/a",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 87.0,
+          "part": "main"
+        },
+        {
+          "fiber": "elastane",
+          "pct": 13.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "87% Polyester / 13% Elastane",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "UA Storm"
+      ],
+      "climate": "wet_cool",
+      "water_protection": "water_resistant",
+      "activities": [
+        "lifestyle",
+        "running"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [],
+      "color_count_rendered": 0,
+      "color_list_complete": null
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "fitted",
+      "fit_conflict": false,
+      "size_system": "alpha_apparel",
+      "length_options": [],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 10,
+      "return_risk_tier": "low",
+      "return_risk_drivers": []
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": false,
+      "bopis_candidate": false,
+      "ship_from_store_candidate": false,
+      "split_shipment_risk": "medium",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": null,
+      "review_count": null,
+      "recommend_pct": null,
+      "quality_flag": "insufficient_evidence"
+    },
+    "governance": {
+      "verified_claims": [
+        "UA Storm technology repels water without sacrificing breathability",
+        "fluorine-free water repellent treatment",
+        "wind-resistant construction",
+        "reflective details for low-light runs",
+        "87% Polyester / 13% Elastane"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "price missing: block purchase, route to merchandising",
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 58,
+      "data_quality_issues": [
+        "NO PRICE rendered on a live product page",
+        "No colours, sizes, rating, breadcrumb",
+        "Water-resistant only (not waterproof)"
+      ],
+      "human_review_status": "blocked_pending_data"
+    },
+    "seo": {
+      "seo_title": "UA OutRun The Storm Women's Running Jacket | Water-Resistant",
+      "meta_description": "Women's UA OutRun The Storm running jacket with UA Storm water repellency, fluorine-free treatment, wind-resistant build and reflective details.",
+      "faq": [
+        {
+          "q": "Is it good for night runs?",
+          "a": "It has reflective details for low-light runs.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "Is it waterproof?",
+          "a": "No. It is water-resistant: UA Storm technology repels water and the treatment is fluorine-free.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "How does it fit?",
+          "a": "Fitted: streamlined, not too tight or too loose.",
+          "source_field": "fit_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA OutRun The Storm Women's Jacket",
+        "sku": "1377043",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/jackets_and_vests/womens_ua_outrun_the_storm_jacket/1377043.html",
+        "material": "87% Polyester / 13% Elastane",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "female"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "fitted"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "wet_cool"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "water_resistant"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "lifestyle, running"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "sku_id": "UA-3026175",
+    "style_id": "3026175",
+    "source_url": "https://www.underarmour.com/en-us/p/running/mens_ua_charged_assert_10_running_shoes/3026175.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Charged Assert 10 Men's Running Shoes",
+      "gender": "men",
+      "department": "footwear",
+      "category": "footwear",
+      "subcategory": "running_shoes"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 75.0,
+      "current_price_usd": 58.97,
+      "markdown_pct": 21.4,
+      "price_status": "verified_markdown"
+    },
+    "margin": {
+      "margin_tier": "C_erosion",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 30.7,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": true
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "mesh",
+          "pct": null,
+          "part": "upper"
+        },
+        {
+          "fiber": "leather",
+          "pct": null,
+          "part": "upper"
+        }
+      ],
+      "composition_text": "Mesh upper with leather overlays, at least 20% recycled content",
+      "recycled_claim_status": "consistent"
+    },
+    "performance": {
+      "technologies": [
+        "Charged Cushioning"
+      ],
+      "climate": "all_season",
+      "water_protection": "not_stated",
+      "activities": [
+        "running"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / White"
+        },
+        {
+          "code": "004",
+          "name": "Black"
+        },
+        {
+          "code": "104",
+          "name": "White / Black"
+        },
+        {
+          "code": "400",
+          "name": "Academy / White"
+        },
+        {
+          "code": "600",
+          "name": "Red / Black"
+        },
+        {
+          "code": "203",
+          "name": "Timberwolf Taupe / Khaki Base / Taupe Dusk"
+        }
+      ],
+      "color_count_rendered": 6,
+      "color_list_complete": false
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "regular",
+      "fit_conflict": false,
+      "size_system": "us_shoe",
+      "length_options": [],
+      "width_options": [
+        "regular",
+        "wide_2E",
+        "wide_4E"
+      ],
+      "size_advice": "consider_half_size_up",
+      "size_risk_score": 45,
+      "return_risk_tier": "medium",
+      "return_risk_drivers": [
+        "customers report running small",
+        "half-size and width variance"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": true,
+      "bopis_candidate": true,
+      "ship_from_store_candidate": false,
+      "split_shipment_risk": "medium",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.7,
+      "review_count": 2809,
+      "recommend_pct": 94,
+      "quality_flag": "strong"
+    },
+    "governance": {
+      "verified_claims": [
+        "Charged Cushioning",
+        "Deluxe Comfort System sockliner",
+        "offset 10mm",
+        "weight 9.5 oz",
+        "Neutral",
+        "Mesh upper with leather overlays, at least 20% recycled content; Charged Cushioning midsole; solid rubber outsole"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 82,
+      "data_quality_issues": [
+        "Width variants are separate style ids (3026176 etc.) instead of a size attribute",
+        "Not water-resistant or slip-resistant per Q&A only",
+        "Stacked discount (sale + code) = margin leak"
+      ],
+      "human_review_status": "approved"
+    },
+    "seo": {
+      "seo_title": "UA Charged Assert 10 Men's Running Shoes | Neutral",
+      "meta_description": "Men's UA Charged Assert 10 neutral running shoes: breathable mesh with leather overlays, Charged Cushioning midsole, 10mm offset, 9.5 oz. Wide widths too.",
+      "faq": [
+        {
+          "q": "Do they run small?",
+          "a": "Some reviewers find them slightly small and order a half size up.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Are they available in wide?",
+          "a": "Yes, separate Wide (2E) and Wide (4E) versions exist.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Are they waterproof or slip-resistant?",
+          "a": "No, they are not designed to be water-resistant or slip-resistant.",
+          "source_field": "observed_issues"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Charged Assert 10 Men's Running Shoes",
+        "sku": "3026175",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/running/mens_ua_charged_assert_10_running_shoes/3026175.html",
+        "material": "Mesh upper with leather overlays, at least 20% recycled content",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "male"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "regular"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "all_season"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "running"
+          }
+        ],
+        "color": [
+          "Black / White",
+          "Black",
+          "White / Black",
+          "Academy / White",
+          "Red / Black",
+          "Timberwolf Taupe / Khaki Base / Taupe Dusk"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 58.97,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.7,
+          "reviewCount": 2809
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-3026179",
+    "style_id": "3026179",
+    "source_url": "https://www.underarmour.com/en-us/p/running/womens_ua_charged_assert_10_running_shoes/3026179.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Charged Assert 10 Women's Running Shoes",
+      "gender": "women",
+      "department": "footwear",
+      "category": "footwear",
+      "subcategory": "running_shoes"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 75.0,
+      "current_price_usd": 69.97,
+      "markdown_pct": 6.7,
+      "price_status": "verified_markdown"
+    },
+    "margin": {
+      "margin_tier": "B_watch",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 41.6,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "mesh",
+          "pct": null,
+          "part": "upper"
+        },
+        {
+          "fiber": "leather",
+          "pct": null,
+          "part": "upper"
+        }
+      ],
+      "composition_text": "Mesh upper with leather overlays, at least 15% recycled content",
+      "recycled_claim_status": "consistent"
+    },
+    "performance": {
+      "technologies": [
+        "Charged Cushioning"
+      ],
+      "climate": "all_season",
+      "water_protection": "not_stated",
+      "activities": [
+        "running"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / White"
+        }
+      ],
+      "color_count_rendered": 1,
+      "color_list_complete": true
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "regular",
+      "fit_conflict": false,
+      "size_system": "us_shoe",
+      "length_options": [],
+      "width_options": [
+        "regular",
+        "wide_D"
+      ],
+      "size_advice": "consider_half_size_up",
+      "size_risk_score": 55,
+      "return_risk_tier": "high",
+      "return_risk_drivers": [
+        "customers report running small",
+        "half-size and width variance",
+        "below-average rating"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": true,
+      "bopis_candidate": true,
+      "ship_from_store_candidate": false,
+      "split_shipment_risk": "medium",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.3,
+      "review_count": 958,
+      "recommend_pct": 85,
+      "quality_flag": "watch_low_rating"
+    },
+    "governance": {
+      "verified_claims": [
+        "Charged Cushioning",
+        "Deluxe Comfort System sockliner",
+        "offset 10mm",
+        "weight 8.9 oz",
+        "Neutral",
+        "Mesh upper with leather overlays, at least 15% recycled content; Charged Cushioning midsole; solid rubber outsole"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question",
+        "size question with confidence < 0.8: hand off to fit specialist"
+      ],
+      "data_quality_score": 88,
+      "data_quality_issues": [
+        "Only one colourway vs six for the men's version",
+        "Women's version rated lower (4.3 / 85%) than men's (4.7 / 94%), a fit/return signal",
+        "Q&A: not slip-resistant"
+      ],
+      "human_review_status": "approved"
+    },
+    "seo": {
+      "seo_title": "UA Charged Assert 10 Women's Running Shoes | Neutral",
+      "meta_description": "Women's UA Charged Assert 10 neutral running shoes with mesh upper, leather overlays, Charged Cushioning, 10mm offset and 8.9 oz weight. Wide available.",
+      "faq": [
+        {
+          "q": "Should I size up?",
+          "a": "Reviewers often find them snug. Consider a half size up, or a half to whole size up with orthotics.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Is there a wide version?",
+          "a": "Yes, a Wide version is available as style 3026180.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Are they slip-resistant?",
+          "a": "No, they are not designed to be slip-resistant.",
+          "source_field": "observed_issues"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Charged Assert 10 Women's Running Shoes",
+        "sku": "3026179",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/running/womens_ua_charged_assert_10_running_shoes/3026179.html",
+        "material": "Mesh upper with leather overlays, at least 15% recycled content",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "female"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "regular"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "all_season"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "running"
+          }
+        ],
+        "color": [
+          "Black / White"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 69.97,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.3,
+          "reviewCount": 958
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-3027523",
+    "style_id": "3027523",
+    "source_url": "https://www.underarmour.com/en-us/p/running/ua_infinite_mens_running_shoes/3027523.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Infinite Men's Running Shoes",
+      "gender": "men",
+      "department": "footwear",
+      "category": "footwear",
+      "subcategory": "running_shoes"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 110.0,
+      "current_price_usd": 98.97,
+      "markdown_pct": 10.0,
+      "price_status": "verified_markdown"
+    },
+    "margin": {
+      "margin_tier": "C_erosion",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 39.4,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": true
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "knit",
+          "pct": null,
+          "part": "upper"
+        }
+      ],
+      "composition_text": "Knit upper (fibre composition not shown)",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "UA HOVR"
+      ],
+      "climate": "all_season",
+      "water_protection": "not_stated",
+      "activities": [
+        "running"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "713",
+          "name": "Racer Red / Castlerock / White"
+        },
+        {
+          "code": "107",
+          "name": "Halo Gray / Steel"
+        }
+      ],
+      "color_count_rendered": 2,
+      "color_list_complete": false
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "regular",
+      "fit_conflict": false,
+      "size_system": "us_shoe",
+      "length_options": [],
+      "width_options": [
+        "regular"
+      ],
+      "size_advice": "true_to_size",
+      "size_risk_score": 20,
+      "return_risk_tier": "low",
+      "return_risk_drivers": [
+        "half-size and width variance"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": true,
+      "bopis_candidate": true,
+      "ship_from_store_candidate": false,
+      "split_shipment_risk": "medium",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.8,
+      "review_count": 353,
+      "recommend_pct": 97,
+      "quality_flag": "strong"
+    },
+    "governance": {
+      "verified_claims": [
+        "UA HOVR",
+        "offset 8mm",
+        "weight 9.8 oz",
+        "Neutral",
+        "Knit upper (fibre composition not shown); UA HOVR cushioning; durable rubber outsole"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 86,
+      "data_quality_issues": [
+        "Upper fibre composition missing",
+        "A third-party retailer lists the same style as 'Waterproof, Water Resistant' while UA states nothing (syndication error a chatbot could repeat)"
+      ],
+      "human_review_status": "approved"
+    },
+    "seo": {
+      "seo_title": "UA Infinite Men's Running Shoes | UA HOVR Cushioning",
+      "meta_description": "Men's UA Infinite neutral running shoes with a knit upper, responsive UA HOVR cushioning, durable rubber outsole, 8mm offset and 9.8 oz weight.",
+      "faq": [
+        {
+          "q": "Do they fit true to size?",
+          "a": "Reviewers commonly describe them as true to size.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "Is there a wide width?",
+          "a": "No, the UA Infinite is not offered in wide widths.",
+          "source_field": "fit_raw"
+        },
+        {
+          "q": "What is the drop?",
+          "a": "The heel-to-toe offset is 8mm.",
+          "source_field": "tech_claims_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Infinite Men's Running Shoes",
+        "sku": "3027523",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/running/ua_infinite_mens_running_shoes/3027523.html",
+        "material": "Knit upper (fibre composition not shown)",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "male"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "regular"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "all_season"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "running"
+          }
+        ],
+        "color": [
+          "Racer Red / Castlerock / White",
+          "Halo Gray / Steel"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 98.97,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.8,
+          "reviewCount": 353
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1384672",
+    "style_id": "1384672",
+    "source_url": "https://www.underarmour.com/en-us/p/backpacks_and_bags/ua_hustle_6.0_backpack/1384672.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Hustle 6.0 Backpack",
+      "gender": "unisex",
+      "department": "accessories",
+      "category": "bags",
+      "subcategory": "backpack"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 60.0,
+      "current_price_usd": 60.0,
+      "markdown_pct": 0.0,
+      "price_status": "verified_full_price"
+    },
+    "margin": {
+      "margin_tier": "B_watch",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 45.5,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": true
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 100.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "100% Polyester",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "UA Storm"
+      ],
+      "climate": "all_season",
+      "water_protection": "water_resistant",
+      "activities": [
+        "school_commute"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / Metallic Gold"
+        },
+        {
+          "code": "002",
+          "name": "Black / White"
+        },
+        {
+          "code": "006",
+          "name": "Black Full Heather / Black / Metallic Silver"
+        },
+        {
+          "code": "007",
+          "name": "Black / Metallic Silver"
+        },
+        {
+          "code": "069",
+          "name": "Titanium / Clay Green"
+        },
+        {
+          "code": "100",
+          "name": "White / Black"
+        },
+        {
+          "code": "289",
+          "name": "Khaki Base / Taupe Dusk"
+        },
+        {
+          "code": "312",
+          "name": "Campus Ivy / Black"
+        },
+        {
+          "code": "389",
+          "name": "Hyper Green / Black / Arden Green"
+        },
+        {
+          "code": "526",
+          "name": "Purple Echo / Prime Pink"
+        },
+        {
+          "code": "602",
+          "name": "Bashful Pink / Apex Pink"
+        },
+        {
+          "code": "622",
+          "name": "Claret"
+        },
+        {
+          "code": "034",
+          "name": "Blue Fog / White"
+        }
+      ],
+      "color_count_rendered": 13,
+      "color_list_complete": false
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "one_size",
+      "fit_conflict": false,
+      "size_system": "one_size",
+      "length_options": [],
+      "width_options": [],
+      "size_advice": "not_applicable",
+      "size_risk_score": 5,
+      "return_risk_tier": "low",
+      "return_risk_drivers": [
+        "one size"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": true,
+      "factory_house": true,
+      "bopis_candidate": true,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "medium",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.8,
+      "review_count": 396,
+      "recommend_pct": 97,
+      "quality_flag": "strong"
+    },
+    "governance": {
+      "verified_claims": [
+        "Water-resistant UA Storm technology keeps your essentials dry",
+        "29 L",
+        "6.6\"W x 20.1\"H x 12.6\"L when full",
+        "laptop sleeve up to 16\" MacBook Pro",
+        "weight 19.4 oz (Q&A only)",
+        "100% Polyester"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 78,
+      "data_quality_issues": [
+        "Weight only in customer Q&A",
+        "'Keeps your essentials dry' is a strong claim for a water-resistant (not waterproof) bag"
+      ],
+      "human_review_status": "approved"
+    },
+    "seo": {
+      "seo_title": "UA Hustle 6.0 Backpack 29L | Water-Resistant",
+      "meta_description": "UA Hustle 6.0 29-litre backpack with water-resistant UA Storm finish, padded sleeve for laptops up to 16 inches, and a side pocket for a 32 oz bottle.",
+      "faq": [
+        {
+          "q": "What size laptop fits?",
+          "a": "The padded sleeve holds up to a 16-inch MacBook Pro or similar.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "How big is it?",
+          "a": "29 litres; 6.6 x 20.1 x 12.6 inches when full.",
+          "source_field": "tech_claims_raw"
+        },
+        {
+          "q": "Is it waterproof?",
+          "a": "It is water-resistant (UA Storm technology), not waterproof.",
+          "source_field": "tech_claims_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Hustle 6.0 Backpack",
+        "sku": "1384672",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/backpacks_and_bags/ua_hustle_6.0_backpack/1384672.html",
+        "material": "100% Polyester",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "unisex"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "one_size"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "all_season"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "water_resistant"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "school_commute"
+          }
+        ],
+        "color": [
+          "Black / Metallic Gold",
+          "Black / White",
+          "Black Full Heather / Black / Metallic Silver",
+          "Black / Metallic Silver",
+          "Titanium / Clay Green",
+          "White / Black",
+          "Khaki Base / Taupe Dusk",
+          "Campus Ivy / Black",
+          "Hyper Green / Black / Arden Green",
+          "Purple Echo / Prime Pink",
+          "Bashful Pink / Apex Pink",
+          "Claret",
+          "Blue Fog / White"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 60.0,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.8,
+          "reviewCount": 396
+        }
+      }
+    }
+  },
+  {
+    "sku_id": "UA-1376700",
+    "style_id": "1376700",
+    "source_url": "https://www.underarmour.com/en-us/p/hats_and_visors/ua_blitzing_mens_cap/1376700.html",
+    "extracted_on": "2026-11-16",
+    "identity": {
+      "brand": "Under Armour",
+      "product_name_clean": "UA Blitzing Low Men's Stretch Fit Cap",
+      "gender": "men",
+      "department": "accessories",
+      "category": "headwear",
+      "subcategory": "stretch_fit_cap"
+    },
+    "pricing": {
+      "currency": "USD",
+      "list_price_usd": 28.0,
+      "current_price_usd": 21.0,
+      "markdown_pct": 25.0,
+      "price_status": "verified_markdown"
+    },
+    "margin": {
+      "margin_tier": "C_erosion",
+      "tier_rule": "A: full price, no promo signal; B: markdown <=20% with no stacked code, or Sale tag on some colours without a rendered price; C: markdown >20% or a stacked promo code.",
+      "modeled_gm_at_current_price_pct": 27.3,
+      "modeling_assumption": "Unit cost not public. Assumes list price earns UA FY26 consolidated gross margin (45.5%); modeled GM = 1 - (1-0.455) x list/current. Directional only.",
+      "promo_stack_risk": false
+    },
+    "materials": {
+      "composition": [
+        {
+          "fiber": "polyester",
+          "pct": 100.0,
+          "part": "main"
+        }
+      ],
+      "composition_text": "100% Polyester, breathable textured knit",
+      "recycled_claim_status": "none_stated"
+    },
+    "performance": {
+      "technologies": [
+        "HeatGear"
+      ],
+      "climate": "all_season",
+      "water_protection": "not_stated",
+      "activities": [
+        "golf_baseball_casual"
+      ],
+      "support_level": "not_applicable"
+    },
+    "variants": {
+      "colors": [
+        {
+          "code": "001",
+          "name": "Black / White"
+        },
+        {
+          "code": "002",
+          "name": "Black"
+        },
+        {
+          "code": "003",
+          "name": "Black"
+        },
+        {
+          "code": "035",
+          "name": "Steel / White"
+        },
+        {
+          "code": "044",
+          "name": "Downpour Gray / Harbor Blue"
+        },
+        {
+          "code": "100",
+          "name": "White / Black"
+        },
+        {
+          "code": "299",
+          "name": "City Khaki / White Quartz"
+        },
+        {
+          "code": "390",
+          "name": "Marine OD Green / Black"
+        },
+        {
+          "code": "410",
+          "name": "Midnight Navy / White"
+        },
+        {
+          "code": "600",
+          "name": "Red / White"
+        },
+        {
+          "code": "007",
+          "name": "Black / Blue Haze"
+        },
+        {
+          "code": "069",
+          "name": "Titanium / Clay Green"
+        },
+        {
+          "code": "499",
+          "name": "Wham Blue / White"
+        }
+      ],
+      "color_count_rendered": 13,
+      "color_list_complete": false
+    },
+    "availability": {
+      "stock_signal": "not_machine_readable",
+      "agent_rule": "Never state that an item, colour or size is in or out of stock from catalog data. Query the live inventory API at answer time; if unavailable, say so and offer notify-me or a human."
+    },
+    "fit_sizing": {
+      "fit_class": "regular",
+      "fit_conflict": true,
+      "size_system": "stretch_cap",
+      "length_options": [],
+      "width_options": [],
+      "size_advice": "use_size_chart",
+      "size_risk_score": 25,
+      "return_risk_tier": "medium",
+      "return_risk_drivers": [
+        "conflicting fit descriptions on page"
+      ]
+    },
+    "omnichannel": {
+      "ecom": true,
+      "brand_house": false,
+      "factory_house": true,
+      "bopis_candidate": true,
+      "ship_from_store_candidate": true,
+      "split_shipment_risk": "low",
+      "rule_basis": "Proposed routing rules (no live store inventory available): Factory House if marked down or high-volume core (>=300 reviews); Brand House if full price or premium technical; BOPIS for high-volume core; ship-from-store for soft goods that pack flat; boxed footwear/outerwear/bags carry medium split-shipment risk."
+    },
+    "social_proof": {
+      "rating": 4.8,
+      "review_count": 832,
+      "recommend_pct": 98,
+      "quality_flag": "strong"
+    },
+    "governance": {
+      "verified_claims": [
+        "HeatGear sweatband",
+        "moisture wicking",
+        "odor control",
+        "100% Polyester, breathable textured knit"
+      ],
+      "prohibited_claims": [
+        "any price or discount in free text",
+        "in-stock or delivery-date promises",
+        "medical, recovery or circulation benefits",
+        "brand comparisons and superlatives",
+        "waterproof",
+        "UPF / sun or UV protection"
+      ],
+      "escalation_triggers": [
+        "customer asks for stock, delivery date or store availability",
+        "customer asks for a price-match or a code not in the promo table",
+        "medical, injury or allergy question"
+      ],
+      "data_quality_score": 66,
+      "data_quality_issues": [
+        "Two colourways both named 'Black' (002 and 003): duplicate colour names",
+        "Stretch-fit cap sizes (S/M, M/L, L/XL) not rendered",
+        "Care not rendered"
+      ],
+      "human_review_status": "approved_with_flags"
+    },
+    "seo": {
+      "seo_title": "UA Blitzing Low Men's Stretch Fit Cap | HeatGear Sweatband",
+      "meta_description": "Men's UA Blitzing Low stretch fit cap: low-profile classic fit, structured front, breathable textured knit and a HeatGear sweatband that wicks sweat.",
+      "faq": [
+        {
+          "q": "How should it fit?",
+          "a": "It sits low, with the sides just above the ears.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "What sizes are there?",
+          "a": "Check the Size & Fit Guide for stretch-fit sizes.",
+          "source_field": "size_guidance_raw"
+        },
+        {
+          "q": "Is it waterproof?",
+          "a": "No. It is made of breathable polyester knit with a sweat-wicking band.",
+          "source_field": "fabric_raw"
+        }
+      ],
+      "schema_org": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "UA Blitzing Low Men's Stretch Fit Cap",
+        "sku": "1376700",
+        "brand": {
+          "@type": "Brand",
+          "name": "Under Armour"
+        },
+        "url": "https://www.underarmour.com/en-us/p/hats_and_visors/ua_blitzing_mens_cap/1376700.html",
+        "material": "100% Polyester, breathable textured knit",
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": "male"
+        },
+        "additionalProperty": [
+          {
+            "@type": "PropertyValue",
+            "name": "fit",
+            "value": "regular"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "climate",
+            "value": "all_season"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "waterProtection",
+            "value": "not_stated"
+          },
+          {
+            "@type": "PropertyValue",
+            "name": "activity",
+            "value": "golf_baseball_casual"
+          }
+        ],
+        "color": [
+          "Black / White",
+          "Black",
+          "Black",
+          "Steel / White",
+          "Downpour Gray / Harbor Blue",
+          "White / Black",
+          "City Khaki / White Quartz",
+          "Marine OD Green / Black",
+          "Midnight Navy / White",
+          "Red / White",
+          "Black / Blue Haze",
+          "Titanium / Clay Green",
+          "Wham Blue / White"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USD",
+          "price": 21.0,
+          "availability": "https://schema.org/LimitedAvailability",
+          "_note": "availability must be overwritten at render time from the live inventory API"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.8,
+          "reviewCount": 832
+        }
+      }
+    }
+  }
+]
