@@ -1,0 +1,29 @@
+# Secrets — the OpenAI key lives only in backend/.env (CLAUDE.md §1)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Runtime data
+backend/audit.db
+*.sqlite
+*.db
+
+# Node / frontend
+node_modules/
+dist/
+frontend/dist/
+*.log
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
