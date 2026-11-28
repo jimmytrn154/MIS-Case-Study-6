@@ -1,16 +1,17 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Chip, Loading, Price, Reviews } from "../../components/Bits";
 import { ProductImage } from "../../components/ProductImage";
 import { humanize } from "../../lib/format";
 import { useCatalog } from "../../lib/hooks";
+import { useStore } from "../../store/useStore";
 
 const FILTERS = ["gender", "category", "activity", "climate", "fit_class", "water_protection"] as const;
 
 export function TurnaroundCatalog() {
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const filters = useStore((s) => s.catalogFilters);
+  const setFilters = useStore((s) => s.setCatalogFilters);
   const { data, error, loading } = useCatalog(filters);
-  const set = (k: string, v: string) => setFilters((f) => ({ ...f, [k]: v }));
+  const set = (k: string, v: string) => setFilters({ ...filters, [k]: v });
 
   return (
     <div className="grid gap-6 md:grid-cols-[220px_1fr]">

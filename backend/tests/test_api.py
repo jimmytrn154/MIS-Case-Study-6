@@ -160,3 +160,57 @@ def test_quote_accepts_per_line_fulfilment(client):
                                              "lines": [{"sku_id": "UA-1388823", "fulfilment": "bopis"},
                                                        {"sku_id": "UA-1326413", "fulfilment": "dc_ship"}]}).json()
     assert r["valid"] and r["points"] == 100
+
+
+# --- M3 routes ----------------------------------------------------------------
+from backend import app as app_module  # noqa: E402
+from backend.llm import FakeLLM  # noqa: E402
+
+
+@pytest.fixture
+def fake_llm():
+    fake = FakeLLM([
+        {"tool_calls": [("get_product", {"sku_id": "UA-1375127"})]},
+        {"output": {"answer": "The Swacket is water-resistant, not waterproof.", "skus": ["UA-1375127"],
+                    "confidence": 0.9, "escalate": None,
+                    "cited_fields": [{"sku_id": "UA-1375127", "field": "performance.water_protection"}]}},
+    ])
+    app_module.set_llm(fake)
+    yield fake
+    app_module.set_llm(None)
+
+
+def test_chat_turn_and_audit_timeline(client, fake_llm):
+    r = client.post("/api/chat", json={"session_id": "sess-api-0001", "message": "Is the Swacket waterproof?",
+                                       "context_sku": "UA-1375127"}).json()
+    assert r["output"]["answer"].endswith("not waterproof.") and r["cost_usd"] > 0
+    tl = client.get(f"/api/audit?turn_id={r['turn_id']}").json()["events"]
+    assert [e["kind"] for e in tl][0] == "user_msg" and tl[-1]["kind"] == "final"
+    summary = client.get("/api/audit").json()
+    assert summary["turns"][0]["turn_id"] == r["turn_id"] and summary["cost"]["turns"] == 1
+
+
+def test_chat_refused_in_failing_mode(client, fake_llm):
+    r = client.post("/api/chat", json={"session_id": "sess-api-0001", "message": "hi", "mode": "failing"})
+    assert r.status_code == 409 and fake_llm.calls == []
+
+
+def test_killswitch_endpoint_and_status(client, fake_llm):
+    assert client.post("/api/admin/killswitch", json={"on": True}).json() == {"killswitch": True}
+    st = client.get("/api/admin/status?session_id=sess-api-0001").json()
+    assert st["killswitch"] is True and st["caps"]["session_cap_usd"] == 0.5 and st["caps"]["daily_cap_usd"] == 5.0
+    r = client.post("/api/chat", json={"session_id": "sess-api-0001", "message": "hi"}).json()
+    assert r["output"]["answer"].startswith("AI assistant paused") and fake_llm.calls == []
+    client.post("/api/admin/killswitch", json={"on": False})
+
+
+def test_escalate_endpoint_for_buttons(client):
+    r = client.post("/api/escalate", json={"queue": "fit_specialist", "reason": "Shopper asked for a fit specialist",
+                                           "sku_id": "UA-1366072", "session_id": "sess-api-0001"}).json()
+    assert r["queue"] == "fit_specialist" and r["ticket_id"].startswith("T-")
+    assert client.post("/api/escalate", json={"queue": "sales", "reason": "x"}).status_code == 422
+    assert client.post("/api/escalate", json={"queue": "merchandising", "reason": "x", "sku_id": "UA-0"}).status_code == 404
+
+
+def test_admin_reload(client):
+    assert "prompts/agent_prompt.md" in client.post("/api/admin/reload").json()["reloaded"]

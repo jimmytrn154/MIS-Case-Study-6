@@ -10,8 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import adapter, config, legacy, rules
+from backend import adapter, agent, audit, config, gateway, legacy, rules
 from backend import constants as C
+from backend.llm import LLMClient, OpenAIClient
 
 IMAGES_DIR = config.DATA_DIR / "images"
 MANIFEST_PATH = config.DATA_DIR / "images_manifest.json"
@@ -24,6 +25,8 @@ Mode = Literal["failing", "turnaround"]
 async def lifespan(_app: FastAPI):
     adapter.get_catalog()   # fails fast if a §3.3 invariant is broken
     legacy.observed_failures()
+    audit.ensure_configured()
+    agent.load_prompt(force=True)
     yield
 
 
@@ -193,3 +196,89 @@ def images_manifest() -> dict:
     data = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     images = data if isinstance(data, list) else data.get("images", [])
     return {"images": images, "present": True}
+
+
+# ---------------------------------------------------------------------------
+# M3: assistant, escalation, audit, admin
+# ---------------------------------------------------------------------------
+_LLM: Optional[LLMClient] = None
+
+
+def get_llm() -> LLMClient:
+    """Live OpenAI client, created on first use. Tests replace it with set_llm(FakeLLM(...))."""
+    global _LLM
+    if _LLM is None:
+        if not config.openai_key_present():
+            raise HTTPException(503, "assistant unavailable: no OpenAI key configured")
+        _LLM = OpenAIClient()
+    return _LLM
+
+
+def set_llm(client: Optional[LLMClient]) -> None:
+    global _LLM
+    _LLM = client
+
+
+class ChatRequest(BaseModel):
+    session_id: str = Field(min_length=8, max_length=64)
+    message: str = Field(min_length=1, max_length=2000)
+    context_sku: Optional[str] = None
+    mode: Mode = "turnaround"
+
+
+class EscalateRequest(BaseModel):
+    queue: Literal["fit_specialist", "merchandising", "customer_service"]
+    reason: str = Field(min_length=1, max_length=300)
+    sku_id: Optional[str] = None
+    session_id: Optional[str] = None
+
+
+class KillSwitchRequest(BaseModel):
+    on: bool
+
+
+@app.post("/api/chat")
+def chat(req: ChatRequest) -> dict:
+    if req.mode == "failing":
+        # Failing mode has no guarded assistant (§11.2.9); the legacy chatbot replay arrives with M4.
+        raise HTTPException(409, "assistant not available in Failing mode")
+    return agent.run_turn(get_llm(), session_id=req.session_id, message=req.message,
+                          context_sku=req.context_sku, mode=req.mode)
+
+
+@app.post("/api/escalate")
+def escalate(req: EscalateRequest) -> dict:
+    """Deterministic handoff used by UI buttons (fit specialist, notify-me). Same queues as the escalate tool."""
+    if req.sku_id is not None:
+        _known(req.sku_id, adapter.get_catalog())
+    return audit.create_ticket(req.queue, req.reason, source="ui", sku_id=req.sku_id, session_id=req.session_id)
+
+
+@app.get("/api/audit")
+def audit_turn(turn_id: Optional[str] = None, limit: int = Query(30, ge=1, le=200)) -> dict:
+    if turn_id:
+        return {"turn_id": turn_id, "events": audit.turn_events(turn_id)}
+    return {"turns": audit.list_turns(limit), "cost": audit.cost_summary(), "tickets": audit.list_tickets(20)}
+
+
+@app.get("/api/admin/status")
+def admin_status(session_id: Optional[str] = None) -> dict:
+    caps = gateway.cost_cap_status(session_id or "-")
+    return {"killswitch": audit.killswitch_on(), "caps": caps, "chat_model": config.OPENAI_CHAT_MODEL,
+            "moderation_model": config.OPENAI_MODERATION_MODEL, "pricing_source": C.PRICING_SOURCE,
+            "assistant_available": config.openai_key_present()}
+
+
+@app.post("/api/admin/killswitch")
+def killswitch(req: KillSwitchRequest) -> dict:
+    audit.set_killswitch(req.on)
+    return {"killswitch": audit.killswitch_on()}
+
+
+@app.post("/api/admin/reload")
+def reload_config() -> dict:
+    """Reload prompts (and the catalog cache). Constants changes still need a server restart."""
+    agent.load_prompt(force=True)
+    adapter.reload()
+    adapter.get_catalog()
+    return {"reloaded": ["prompts/agent_prompt.md", "catalog"]}

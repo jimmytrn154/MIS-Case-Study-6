@@ -182,3 +182,35 @@ LEGACY_WARMUP_CODE = "WARMUP"
 LEGACY_WARMUP_PCT = 0.40   # "extra 40% off with code WARMUP" (Section 1.2), stacked on sale prices
 # Section 1.3: "Sale price plus extra-40% code on 2 footwear styles". Only these get WARMUP in Failing mode.
 LEGACY_WARMUP_OBSERVED_SKUS = STACKED_CODE_SKUS
+
+
+# ---------------------------------------------------------------------------
+# M3: models, prices, cost caps, agent loop (CLAUDE.md §5-§6)
+# Model IDs are read from env (config.py); these are the confirmed defaults used when env is unset.
+# Source: developers.openai.com/api/docs/models (+ per-model pages, changelog), retrieved 2026-11-29.
+# ---------------------------------------------------------------------------
+DEFAULT_CHAT_MODEL = "gpt-6.2-sol"              # guarded assistant (repo owner decision 2026-11-29)
+DEFAULT_NL_SEARCH_MODEL = "gpt-6-luna"          # M6 NL search ONLY; never the guarded assistant
+DEFAULT_MODERATION_MODEL = "omni-moderation-latest"
+
+PRICING_SOURCE = "developers.openai.com/api/docs/models, retrieved 2026-11-29"
+# USD per 1M tokens. Reasoning tokens are billed as output tokens.
+MODEL_PRICES_USD_PER_1M = {
+    "gpt-6.2-sol": {"input": 2.00, "cached_input": 0.10, "cache_write": 2.50, "output": 10.00},
+    "gpt-6-luna": {"input": 0.10, "cached_input": 0.01, "cache_write": 0.125, "output": 0.50},
+    "omni-moderation-latest": {"input": 0.0, "cached_input": 0.0, "cache_write": 0.0, "output": 0.0},  # free
+}
+
+# Cost caps (DRAFT, TODO(member3): final values for the P&L). The admin override is an env flag
+# (CHAT_COST_CAP_OVERRIDE=1), off by default, for development days only.
+CHAT_COST_CAP_SESSION_USD = 0.50
+CHAT_COST_CAP_DAILY_USD = 5.00
+COST_CAP_STATUS = "draft"
+
+MAX_TOOL_ROUNDS = 4                 # §5.6
+GATEWAY_MAX_RETRIES = 1             # §6.2: one retry with the failure reasons appended
+AGENT_REASONING_EFFORT = "low"
+AGENT_MAX_OUTPUT_TOKENS = 2000
+CHAT_HISTORY_TURNS = 3              # prior turns of this session sent as context
+
+ESCALATION_QUEUES = ["fit_specialist", "merchandising", "customer_service"]   # §5.4 (contract)

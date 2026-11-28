@@ -13,10 +13,21 @@ DOCS_DIR = REPO_ROOT / "docs"
 
 load_dotenv(BACKEND_DIR / ".env")
 
-# Model IDs come only from env (CLAUDE.md §1). TODO(confirm): set real IDs in M3.
-OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "")
-OPENAI_IMAGE_MODEL = os.getenv("OPENAI_IMAGE_MODEL", "")
-OPENAI_MODERATION_MODEL = os.getenv("OPENAI_MODERATION_MODEL", "")
+from backend import constants as _C  # noqa: E402
+
+# Model IDs come from env (CLAUDE.md §1); the confirmed defaults live in constants.py.
+OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL") or _C.DEFAULT_CHAT_MODEL
+OPENAI_NL_SEARCH_MODEL = os.getenv("OPENAI_NL_SEARCH_MODEL") or _C.DEFAULT_NL_SEARCH_MODEL
+OPENAI_MODERATION_MODEL = os.getenv("OPENAI_MODERATION_MODEL") or _C.DEFAULT_MODERATION_MODEL
+OPENAI_IMAGE_MODEL = os.getenv("OPENAI_IMAGE_MODEL", "")   # TODO(confirm) in M5
+
+AUDIT_DB_PATH = Path(os.getenv("AUDIT_DB_PATH") or (BACKEND_DIR / "audit.db"))
+PROMPTS_DIR = BACKEND_DIR / "prompts"
+
+
+def cost_cap_override() -> bool:
+    """Admin override for development days: CHAT_COST_CAP_OVERRIDE=1. Off by default."""
+    return os.getenv("CHAT_COST_CAP_OVERRIDE", "0").strip().lower() in ("1", "true", "yes", "on")
 
 MAX_TRYON_PER_SESSION = int(os.getenv("MAX_TRYON_PER_SESSION", "3"))
 DAILY_BUDGET_USD = float(os.getenv("DAILY_BUDGET_USD", "10"))

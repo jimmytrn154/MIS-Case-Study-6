@@ -59,6 +59,9 @@ export function Header() {
           >
             Inspector {inspector ? "on" : "off"}
           </button>
+          <Link to="/audit" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-800">
+            Audit
+          </Link>
           <Link to="/cart" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-800">
             Cart ({count})
           </Link>
@@ -69,7 +72,7 @@ export function Header() {
 }
 
 export function ScenarioBar() {
-  const { mode, scenarioId, setScenario, loadCart } = useStore();
+  const { mode, scenarioId, setScenario, loadCart, setCatalogFilters, openAssistant, closeAssistant } = useStore();
   const navigate = useNavigate();
   return (
     <nav aria-label="Demo scenarios" className="border-b border-slate-200 bg-slate-50">
@@ -84,6 +87,8 @@ export function ScenarioBar() {
               const r = resolveScenario(s, mode);
               setScenario(s.id);
               if (r.cart) loadCart(r.cart.lines, r.cart.code, r.cart.preferred);
+              setCatalogFilters(s.filters ?? {});
+              if (s.assistantDraft && mode === "turnaround") openAssistant(s.assistantDraft); else closeAssistant();
               navigate(r.path);
             }}
             className={`rounded-full border px-2.5 py-1 font-medium ${

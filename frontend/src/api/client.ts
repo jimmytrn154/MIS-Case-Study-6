@@ -1,6 +1,7 @@
 // Real API client. A mock client with the same interface serves recorded fixtures in M7 (replay mode).
 import type {
-  CatalogResponse, FitAdvice, ImageEntry, Mode, ObservedFailures, Product, Quote, RouteResponse,
+  AdminStatus, AuditEvent, AuditSummary, CatalogResponse, ChatResponse, FitAdvice, ImageEntry, Mode,
+  ObservedFailures, Product, Queue, Quote, RouteResponse,
 } from "./types";
 
 export interface CartLine { sku_id: string; qty: number; fulfilment?: string }
@@ -35,5 +36,27 @@ export const api = {
   },
   observedFailures() {
     return http<ObservedFailures>("/api/observed-failures");
+  },
+  chat(session_id: string, message: string, context_sku: string | null) {
+    return http<ChatResponse>("/api/chat", {
+      method: "POST", body: JSON.stringify({ session_id, message, context_sku, mode: "turnaround" }),
+    });
+  },
+  escalate(queue: Queue, reason: string, sku_id: string | null, session_id: string) {
+    return http<{ ticket_id: string; queue: Queue }>("/api/escalate", {
+      method: "POST", body: JSON.stringify({ queue, reason, sku_id, session_id }),
+    });
+  },
+  status(session_id: string) {
+    return http<AdminStatus>(`/api/admin/status?session_id=${encodeURIComponent(session_id)}`);
+  },
+  setKillswitch(on: boolean) {
+    return http<{ killswitch: boolean }>("/api/admin/killswitch", { method: "POST", body: JSON.stringify({ on }) });
+  },
+  auditSummary() {
+    return http<AuditSummary>("/api/audit?limit=50");
+  },
+  auditTurn(turn_id: string) {
+    return http<{ turn_id: string; events: AuditEvent[] }>(`/api/audit?turn_id=${encodeURIComponent(turn_id)}`);
   },
 };

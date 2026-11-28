@@ -126,3 +126,36 @@ export interface ImageEntry { sku: string; color_code: string; file: string; sou
 export interface ObservedFailures {
   frictions: (Omit<Friction, "render" | "pending_confirmation"> & { skus: { sku_id: string; sources: Source[] }[] })[];
 }
+
+// --- M3: assistant, audit, admin ---------------------------------------------
+export type Queue = "fit_specialist" | "merchandising" | "customer_service";
+export interface AgentOutput {
+  answer: string; cited_fields: { sku_id: string; field: string }[]; skus: string[]; confidence: number;
+  escalate: { queue: Queue; reason: string } | null;
+}
+export interface GuardVerdict { check: string; verdict: "pass" | "block" | "fix"; detail: string; stage?: string; attempt?: number }
+export interface Caps {
+  session_spend_usd: number; session_cap_usd: number; daily_spend_usd: number; daily_cap_usd: number;
+  override: boolean; status: string; session_hit: boolean; daily_hit: boolean;
+}
+export interface ChatResponse {
+  turn_id: string; output: AgentOutput; guards: GuardVerdict[]; any_block: boolean; retried: boolean;
+  ticket: { ticket_id: string; queue: Queue } | null; cost_usd: number; caps: Caps; killswitch: boolean;
+}
+export interface AdminStatus {
+  killswitch: boolean; caps: Caps; chat_model: string; moderation_model: string; pricing_source: string;
+  assistant_available: boolean;
+}
+export interface AuditEvent {
+  id: number; ts: string; turn_id: string; session_id: string; mode: string; kind: string;
+  payload: Record<string, unknown>; cost_usd: number; latency_ms: number;
+}
+export interface TurnSummary {
+  turn_id: string; ts: string; session_id: string; cost_usd: number; model_calls: number; tool_calls: number;
+  model_latency_ms: number; user_msg: string | null; final: { output: AgentOutput; original_text: string | null } | null;
+}
+export interface AuditSummary {
+  turns: TurnSummary[];
+  cost: { turns: number; mean_usd: number | null; median_usd: number | null; min_usd: number | null; max_usd: number | null; total_usd: number };
+  tickets: { ticket_id: string; ts: string; queue: Queue; reason: string; sku_id: string | null; source: string }[];
+}

@@ -1,7 +1,17 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartLine } from "../api/client";
-import type { ImageEntry, Mode, ObservedFailures, Product, Quote, RouteResponse } from "../api/types";
+import type { AdminStatus, ChatResponse, ImageEntry, Mode, ObservedFailures, Product, Quote, RouteResponse } from "../api/types";
+
+/** One id per browser tab (sessionStorage), used for chat cost caps and audit grouping. */
+function tabSessionId(): string {
+  const key = "ua-session-id";
+  let id = sessionStorage.getItem(key);
+  if (!id) { id = crypto.randomUUID(); sessionStorage.setItem(key, id); }
+  return id;
+}
+
+export type ChatMessage = { role: "user"; text: string } | { role: "assistant"; res: ChatResponse };
 
 export interface Order { mode: Mode; lines: CartLine[]; quote: Quote; route: RouteResponse | null; reminder: string | null }
 
@@ -17,6 +27,12 @@ interface State {
   products: Record<string, Product>;
   manifest: ImageEntry[];
   observed: ObservedFailures | null;
+  sessionId: string;
+  catalogFilters: Record<string, string>;
+  assistantOpen: boolean;
+  assistantDraft: string;
+  chat: ChatMessage[];
+  status: AdminStatus | null;
 
   setMode: (m: Mode) => void;
   toggleInspector: () => void;
@@ -32,6 +48,12 @@ interface State {
   cacheProducts: (ps: Product[]) => void;
   setManifest: (m: ImageEntry[]) => void;
   setObserved: (o: ObservedFailures) => void;
+  setCatalogFilters: (f: Record<string, string>) => void;
+  openAssistant: (draft?: string) => void;
+  closeAssistant: () => void;
+  setDraft: (d: string) => void;
+  pushChat: (m: ChatMessage) => void;
+  setStatus: (s: AdminStatus) => void;
 }
 
 export const useStore = create<State>()(
@@ -47,6 +69,12 @@ export const useStore = create<State>()(
       products: {},
       manifest: [],
       observed: null,
+      sessionId: tabSessionId(),
+      catalogFilters: {},
+      assistantOpen: false,
+      assistantDraft: "",
+      chat: [],
+      status: null,
 
       setMode: (mode) => set({ mode }),
       toggleInspector: () => set((s) => ({ inspector: !s.inspector })),
@@ -75,6 +103,12 @@ export const useStore = create<State>()(
       cacheProducts: (ps) => set((s) => ({ products: { ...s.products, ...Object.fromEntries(ps.map((p) => [p.sku_id, p])) } })),
       setManifest: (manifest) => set({ manifest }),
       setObserved: (observed) => set({ observed }),
+      setCatalogFilters: (catalogFilters) => set({ catalogFilters }),
+      openAssistant: (draft) => set((s) => ({ assistantOpen: true, assistantDraft: draft ?? s.assistantDraft })),
+      closeAssistant: () => set({ assistantOpen: false }),
+      setDraft: (assistantDraft) => set({ assistantDraft }),
+      pushChat: (m) => set((s) => ({ chat: [...s.chat, m] })),
+      setStatus: (status) => set({ status }),
     }),
     {
       name: "ua-turnaround",

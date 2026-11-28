@@ -13,6 +13,8 @@ export interface Scenario {
   cart?: CartSetup;
   overrides?: Partial<Record<Mode, { path?: string; cart?: CartSetup }>>;
   disabled?: string;
+  filters?: Record<string, string>;      // Turnaround catalog filters to apply
+  assistantDraft?: string;               // question prefilled in the assistant (shopper presses Send)
 }
 
 const line = (sku_id: string): CartLine => ({ sku_id, qty: 1 });
@@ -39,7 +41,10 @@ export const SCENARIOS: Scenario[] = [
       },
     },
   },
-  { id: 7, title: "Claim guard", summary: "Needs the assistant", path: "/", disabled: "Assistant not available yet" },
+  {
+    id: 7, title: "Claim guard", summary: "Running filter excludes the Crossback; ask whether the Swacket is waterproof",
+    path: "/", filters: { activity: "running" }, assistantDraft: "Is the Swacket waterproof?",
+  },
   { id: 8, title: "Blocked product", summary: "OutRun: price missing", path: "/product/UA-1377043" },
 ];
 

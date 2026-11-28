@@ -53,6 +53,8 @@ backend/.venv/bin/python -m backend.gen_docs     # writes docs/business_rules.md
 
 `docs/business_rules.md` is generated, so don't edit it by hand. A test fails if it drifts from `constants.py`.
 
+Live tests call the real OpenAI API and are excluded by default. Run them with `backend/.venv/bin/python -m pytest -m live` (this needs `OPENAI_API_KEY` in `backend/.env`).
+
 Known warning: the FastAPI test client prints a `StarletteDeprecationWarning` asking for `httpx2`. TODO: switch to `httpx2` later; it is left as-is for now by the repo owner's decision.
 
 ## Data
@@ -79,11 +81,25 @@ Start both servers and open `http://localhost:5173`. Use the **Failing ⇄ Turna
 | 4 | Ship-from-store: Hustle 6.0 | Bag with standard shipping only | Ship-from-store at Factory House B (shopper's choice) |
 | 5 | No stock anywhere: UA Tech 2.0 | Every colour "(Out of Stock)"; fit described two ways | DC ship; "No store has stock (simulated)" |
 | 6 | Margin gate | WARMUP stacks an extra 40% on the 2 observed footwear styles; Inspector shows the modeled-GM leak | BUNDLE10: HeatGear 8%, Crossback 10%, Rival 0%; per-line GM check in the Inspector |
-| 7 | Claim guard | — | Needs the assistant (M3) |
+| 7 | Claim guard | — | The running filter excludes the Crossback; the assistant answers "Is the Swacket waterproof?" with "water-resistant, not waterproof" and a citation |
 | 8 | Blocked product: OutRun | Blank price, but Add to Bag works | "Price being verified — notify me"; no Add-to-cart |
 
 Failing mode renders only frictions listed in `backend/data/observed_failures.json`. Each entry cites Member 1, *Under Armour Turnaround – Sections 1 & 3* (draft, 16 Nov 2026), Section 1.3, or the PIM's `data_quality_issues`.
 
 ## Cost of running
 
-TODO(M3): add the measured API cost per chat turn and per try-on, taken from the audit log.
+These figures come from the audit log (`GET /api/audit`, "Measured cost per chat turn" on the Audit page). They are from the M3 run on 29 Nov 2026 with `gpt-6.2-sol` at $2 / $10 per 1M input / output tokens; moderation is free.
+
+| Measure | Value |
+|---|---|
+| Chat turns measured | 10 |
+| Mean cost per turn | **$0.0133** |
+| Median | $0.0134 |
+| Range | $0.0103 – $0.0165 |
+| Turns without a gateway retry (n=7) | $0.0127 mean |
+| Turns with one retry (n=3) | $0.0145 mean |
+| Model calls per turn | usually 3 (tool round + answer); 2–4 seen |
+
+The draft caps in `constants.py` are $0.50 per session (about 37 turns at the mean) and $5.00 per day (about 375 turns). Set `CHAT_COST_CAP_OVERRIDE=1` in `backend/.env` to lift them on development days.
+
+Try-on cost: TODO(M5).

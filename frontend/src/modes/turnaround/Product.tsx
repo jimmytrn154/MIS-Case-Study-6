@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { FitAdvice, Product } from "../../api/types";
 import { Chip, Loading, Price, Reviews, RouteChoices, StoreStatus } from "../../components/Bits";
 import { SimulatedTag } from "../../components/Chrome";
+import { EscalateButton } from "../../components/Assistant";
 import { ProductImage } from "../../components/ProductImage";
 import { displayClaim, humanize } from "../../lib/format";
 import { useFit, useRoute } from "../../lib/hooks";
@@ -41,7 +42,7 @@ export function TurnaroundProduct({ p }: { p: Product }) {
 
         <Claims p={p} />
 
-        {fit.data ? <FitCard f={fit.data} /> : <Loading error={fit.error} />}
+        {fit.data ? <FitCard f={fit.data} sku={p.sku_id} /> : <Loading error={fit.error} />}
 
         {p.purchasable ? (
           <button
@@ -54,7 +55,11 @@ export function TurnaroundProduct({ p }: { p: Product }) {
           <div data-rule="adapter.purchasable" data-pim-field="governance.human_review_status"
                className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
             <strong>Price being verified — notify me.</strong> This product can't be bought until its price is confirmed.
-            <button className="ml-2 rounded border border-amber-400 bg-white px-2 py-0.5 text-xs font-semibold">Notify me</button>
+            <span className="ml-2">
+              <EscalateButton queue="merchandising" skuId={p.sku_id} label="Notify me"
+                              reason="Notify-me request: shopper wants to know when the price is verified"
+                              className="rounded border border-amber-400 bg-white px-2 py-0.5 text-xs font-semibold" />
+            </span>
           </div>
         )}
 
@@ -133,7 +138,7 @@ function Claims({ p }: { p: Product }) {
 // Tone follows the backend's return_risk_tier; no thresholds live in the frontend.
 const RISK_TONE: Record<string, string> = { high: "red", medium: "amber", low: "green" };
 
-function FitCard({ f }: { f: FitAdvice }) {
+function FitCard({ f, sku }: { f: FitAdvice; sku: string }) {
   return (
     <section aria-labelledby="fit" data-rule="rules.fit_advice" data-inspect={JSON.stringify(f)}
              className={`rounded-xl border p-4 ${f.handoff ? "border-rose-300 bg-rose-50" : "border-slate-200 bg-white"}`}>
@@ -160,9 +165,9 @@ function FitCard({ f }: { f: FitAdvice }) {
       <p className="mt-1 text-xs italic text-slate-500">{f.size_list_note}</p>
       {f.handoff && (
         <div className="mt-3">
-          <button className="rounded-lg bg-rose-700 px-3 py-1.5 text-sm font-semibold text-white" data-inspect={JSON.stringify({ queue: f.handoff_queue })}>
-            Ask a fit specialist
-          </button>
+          <EscalateButton queue="fit_specialist" skuId={sku} label="Ask a fit specialist"
+                          reason="Fit handoff requested from the fit card (high return risk)"
+                          className="rounded-lg bg-rose-700 px-3 py-1.5 text-sm font-semibold text-white" />
         </div>
       )}
     </section>

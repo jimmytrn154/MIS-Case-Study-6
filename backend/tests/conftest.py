@@ -5,6 +5,15 @@ import pytest
 from backend import adapter
 
 
+@pytest.fixture(autouse=True)
+def isolated_audit_db(tmp_path, monkeypatch):
+    """Every test gets its own audit database; the cost-cap override is off unless a test turns it on."""
+    from backend import audit
+    monkeypatch.delenv("CHAT_COST_CAP_OVERRIDE", raising=False)
+    audit.configure(tmp_path / "audit.db")
+    yield
+
+
 @pytest.fixture(scope="session")
 def catalog():
     return adapter.get_catalog()

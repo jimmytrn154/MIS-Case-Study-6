@@ -103,3 +103,43 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
   - Charged Assert M: `governance.data_quality_issues[1]`, Member 1's audit note quoting the live Q&A
   - Charged Assert W: `governance.data_quality_issues[2]`, the same kind of audit note
   - Unstoppable inseam: the value exists only in `seo.faq[1]`, so it is no longer shown. `TODO(member1)`: the verbatim live Q&A text (raw `size_guidance_raw`).
+
+## E-12 · 2026-11-29 · app AI (gpt-6.2-sol assistant): named a specific size
+- **What the AI produced:** "Since you usually wear a medium, I'd consider going up to a large." This came from a live turn on the ColdGear Mock (UA-1366072), which passed every gateway check.
+- **Why it was wrong:** `fit_advice` only says "consider one size up", and no size list is published (§4.5: "Size list not published on the product page"). Naming "a large" is an invented size, the same failure class as the invented size grid in §17. The traceability check passed because the citation `tool:fit_advice` existed; this is the documented limitation that the check confirms citations exist, not that the meaning matches.
+- **How it was caught:** the coding agent reviewed the answers from the M3 live measurement run.
+- **Correction:**
+  - a new gateway rule, `claim:specific_size`, blocks "go up to a large", "order an XL" and "a 10.5", while still allowing the answer to repeat the shopper's own size
+  - the prompt now says never to name a specific size to buy
+  - 6 unit tests
+  - a live replay of the question answered "Consider going one size up from your usual medium … a fit specialist", which passed
+
+## E-13 · 2026-11-29 · gateway.py: typographic apostrophes defeated the negation check (false blocks)
+- **What the AI produced:** a negation regex that matched only the straight apostrophe ("can't"). The model writes the typographic one ("can’t"), so "I can’t guarantee pickup timing" was blocked as a guarantee. A correct answer was rejected and an unnecessary retry was paid for. The Nike price-match turn ("can’t price-match") was very likely blocked the same way.
+- **Why it was wrong:** a guardrail that blocks correct, negated statements adds cost (+$0.002–0.005 per retried turn) and pushes the model towards vaguer answers. Over-blocking is a governance failure too.
+- **How it was caught:** the coding agent reviewed the Audit page timeline. The "Blocked original" text showed a correct "can’t guarantee".
+- **Correction:** answers are normalised (’ ‘ ʼ “ ” to ASCII) before every check. There are tests for "can’t guarantee", "can’t price-match" and "isn’t waterproof".
+
+## E-14 · 2026-11-29 · gateway.py: availability phrasing gap
+- **What the AI produced:** a stock-term regex that missed "You can pick it up at the Brand House", "available at Factory House B" and "only 2 units left". The model could have claimed store availability without calling `check_stock`.
+- **Why it was wrong:** §6.2.3 says any availability statement requires a `check_stock` call in the same turn.
+- **How it was caught:** the unit test `test_stock_must_say_simulated` failed on its first run.
+- **Correction:**
+  - the patterns are wider (pick … up, collect, store names, "units left", "sold out")
+  - parametrised tests now cover these phrasings
+  - a test checks that "offered in Regular and Tall" is not treated as stock talk
+
+## E-15 · 2026-11-29 · frontend AssistantPanel: crash after the first answer
+- **What the AI produced:** `useEffect(() => endRef.current?.scrollIntoView(...))`. In current Chromium `scrollIntoView` returns a Promise, so the effect returned a Promise. React treated it as a cleanup function, and the assistant panel crashed and disappeared after every answer.
+- **Why it was wrong:** an effect must return either nothing or a cleanup function. The demo's main AI surface was unusable.
+- **How it was caught:** the Playwright walkthrough of scenario 7. The panel vanished, and the console showed "useEffect must not return anything besides a function".
+- **Correction:** the effect now has a block body. All other effects were checked for expression bodies; the remaining two return `undefined` from a state setter, so they are safe.
+
+## E-16 · 2026-11-29 · process: commit made with a failing test
+- **What the AI produced:** the commit for the Failing-mode seo fix ran as `pytest … | tail -1 && git commit`. The `&&` tested the exit code of `tail`, not of `pytest`, so the commit went in with 1 failing test (a comment-matching false positive in the new guard test).
+- **Why it was wrong:** §18.8 says to run tests before calling a milestone done, and commits should be green.
+- **How it was caught:** the coding agent read the `1 failed` line in the output immediately after the commit.
+- **Correction:**
+  - the guard test now ignores comments
+  - the local, unpushed commit was amended only after `pytest`'s own exit status was 0
+  - all later commits check `pytest`'s exit code directly

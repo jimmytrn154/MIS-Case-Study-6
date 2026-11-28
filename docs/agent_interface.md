@@ -2,10 +2,10 @@
 
 This document is for Member 3, who owns the agent system prompt and the red-team audit. It lists everything the shopping assistant can call or must produce. Tool names, signatures, output fields and queue names are a **stable contract** (CLAUDE.md §18.7). Changing any of them needs the repo owner's approval.
 
-Status, as of M1 (29 Nov 2026):
-- The deterministic functions behind `validate_code`, `fit_advice` and `check_stock` exist in `backend/rules.py` and are tested.
-- The tool wrappers (`backend/tools.py`), the agent loop and the gateway arrive in **M3**.
-- Field lists below reflect the current code. If M3 changes anything, it will be flagged.
+Status, as of M3 (29 Nov 2026):
+- The 6 tools are implemented in `backend/tools.py`, the agent loop in `backend/agent.py` and the gateway in `backend/gateway.py`.
+- The chat model is `gpt-6.2-sol` (Responses API, strict Structured Outputs, verified by a live test). Moderation uses `omni-moderation-latest`.
+- The prompt is the placeholder at `backend/prompts/agent_prompt.md` until Member 3 delivers the final one.
 
 ---
 
@@ -180,3 +180,32 @@ Every assistant answer is validated with Pydantic in the gateway:
   - the escalation queues
   - the JSON output contract
   - the refusal style
+
+---
+
+## 7. Citations and gateway checks (M3)
+
+**Citation format.** Each `cited_fields[].field` is one of:
+- a PIM path the agent may see, such as `performance.water_protection`, `seo.faq[0]`, `governance.verified_claims[2]` or `materials.composition_text`
+- a `fit_sizing.*` path, only when `fit_advice` was called in the same turn
+- `tool:<tool_name>` for a tool result from the same turn, such as `tool:check_stock` or `tool:get_product` for prices
+
+Citing `margin.*`, `governance.data_quality_issues`, `stock` or `derived` is blocked.
+
+**Post-checks** run on every answer before the shopper sees it:
+1. The answer must match the schema.
+2. Every `$` amount and percentage must appear in a tool result from that turn.
+3. Availability talk requires a `check_stock` call in the same turn and must say the stock is "simulated". The answer may contain no dates, days or times, and no un-negated "guarantee".
+4. Prohibited claims are blocked unless negated ("not waterproof" passes): waterproof, UPF/sun/UV, medical/recovery/circulation, superlatives, brand comparisons, price-match. The Crossback (`UA-1386424`) may not be suggested for running or high-impact use.
+5. Claim traceability (see the limitation below).
+6. No purchase encouragement for OutRun (`UA-1377043`).
+
+If any check fails, the agent gets one retry with the failure reasons. If the retry also fails, the shopper sees a safe template and a ticket is opened in the right queue. The original text is kept in the audit log.
+
+**Limitation of claim traceability (for Section 5).** The traceability check is deterministic. It checks that:
+- every product the answer mentions (by SKU or a distinctive name) has at least one citation
+- each citation exists in the PIM and is a field the agent is allowed to see
+
+**It checks that citations exist and are allowed, not that the meaning matches.** An answer that cites `performance.water_protection` but misstates what it says would pass this check. Misstatements in the categories above are caught by the explicit claim scans in check 4; other paraphrase errors are not. A model-based claim judge could be added later, if Member 3 wants one.
+
+**Cost caps.** The drafts are $0.50 per session and $5.00 per day (`constants.py`). When either cap is reached, the turn stops before the next model call with a handoff message. An env flag, `CHAT_COST_CAP_OVERRIDE=1`, lifts the caps on development days; it is off by default.
