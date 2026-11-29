@@ -187,10 +187,16 @@ export interface TryOnConfig {
 export interface TryOnEligibility {
   sku_id: string; color_code: string | null; eligible: boolean; reason: string | null; message: string | null;
   detail: string; colours_available: (string | null)[]; caption: string; caps: TryOnCaps;
+  region?: TryOnRegion | null;
 }
+export interface TryOnRegion { kind: string | null; description?: string | null; locator?: string | null;
+  edit_area_pct?: number; mask_hint?: boolean; people?: number }
+export interface TryOnAttempt { attempt: number; drift: number; alignment: number; region_changed: number;
+  alignment_ok: boolean; region_changed_ok: boolean; outside_identical: boolean; cost_usd: number }
 export interface TryOnResult {
   turn_id?: string; ok: boolean; refused: { reason: string; message: string; check: string } | null;
   image: string | null; caption: string; watermarked?: boolean; fit_advice?: FitAdvice | null;
   product?: { sku_id: string; name: string | null; color_code: string | null }; cost_usd?: number;
   quality?: string; caps?: TryOnCaps; guards?: GuardVerdict[];
+  region?: TryOnRegion | null; checks?: { attempts: number; per_attempt: TryOnAttempt[]; mask_hint: boolean };
 }

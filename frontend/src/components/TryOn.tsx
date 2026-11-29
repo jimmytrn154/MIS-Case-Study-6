@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { Product, TryOnConfig, TryOnEligibility, TryOnResult } from "../api/types";
 import { useAsync, useFit } from "../lib/hooks";
 import { FitCard } from "../modes/turnaround/Product";
 import { useStore } from "../store/useStore";
 import { Loading } from "./Bits";
+import { CompareSlider, Lightbox, ZoomImage } from "./ImageViewer";
+import type { ViewerImage } from "./ImageViewer";
 
 // AI styling preview (CLAUDE.md §7). Appearance, not fit: the caption, consent texts, limits and caps all come from
-// the backend (/api/tryon/config); the fit card is always shown next to the preview. The photo is sent once to the
-// backend, which keeps it in memory only; the browser drops its reference after the request.
+// the backend (/api/tryon/config); the fit card is always shown next to the preview. The photo is sent to the backend,
+// which keeps it in memory only. In the browser it is shown only through an object URL (never localStorage, never a
+// server copy), which is revoked when the photo is replaced or the window closes (bug P2).
 
 function colourName(p: Product | undefined, code: string | null) {
   if (code === null) return "No colour list published";
@@ -46,32 +49,64 @@ export function TryOnModal() {
                       sessionId={sessionId} onClose={() => { closeTryon(); api.status(sessionId).then(setStatus).catch(() => undefined); }} />;
 }
 
+function useObjectUrl(file: File | null): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) { setUrl(null); return; }
+    const u = URL.createObjectURL(file);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);              // revoked on a new photo, on removal and when the window closes
+  }, [file]);
+  return url;
+}
+
 function TryOnDialog({ sku, initialColour, product, sessionId, onClose }: {
   sku: string; initialColour: string | null; product: Product | undefined; sessionId: string; onClose: () => void;
 }) {
   const cfg = useAsync<TryOnConfig>(() => api.tryonConfig(sessionId), [sessionId]);
   const elig = useAsync<TryOnEligibility>(() => api.tryonEligibility(sku, null, sessionId), [sku, sessionId]);
   const fit = useFit(sku);
+  const manifest = useStore((s) => s.manifest);
   const [colour, setColour] = useState<string | null>(initialColour);
   const [consents, setConsents] = useState<Record<string, boolean>>({});
   const [file, setFile] = useState<File | null>(null);
+  const photoUrl = useObjectUrl(file);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TryOnResult | null>(null);
   const [clientError, setClientError] = useState<string | null>(null);
+  const [view, setView] = useState<"preview" | "compare">("preview");
+  const [lightbox, setLightbox] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && lightbox === null) onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, lightbox]);
 
   const c = cfg.data;
   const colours = elig.data?.colours_available ?? [];
   const needsColour = colours.length > 0 && colours[0] !== null;
   const allTicked = !!c && Object.keys(c.consents).every((k) => consents[k]);
   const ready = allTicked && !!file && (!needsColour || colour !== null) && !busy;
+  const name = product?.identity.product_name_clean ?? sku;
+  const caption = result?.caption ?? elig.data?.caption ?? c?.caption ?? null;
+  const region = result?.region?.description ? result.region : elig.data?.region;
+
+  const style = sku.replace(/^UA-/, "");
+  const productEntry = manifest.filter((m) => [m.sku_id, m.sku].some((k) => k === sku || k === style))
+    .find((m) => (needsColour ? m.color_code === colour : true));
+
+  // images for the lightbox: preview (with caption) · your photo · product photo
+  const images = useMemo(() => {
+    const list: ViewerImage[] = [];
+    if (result?.image) list.push({ src: result.image, alt: `AI styling preview of ${name}`, caption: result.caption, label: "AI styling preview" });
+    if (photoUrl) list.push({ src: photoUrl, alt: "Your photo (only on this device)", label: "Your photo · shown only on this device" });
+    if (productEntry) list.push({ src: `/images/${productEntry.file}`, alt: `${name} product photo`, label: `${name} · product photo` });
+    return list;
+  }, [result, photoUrl, productEntry, name]);
+  const indexOf = (label: string) => images.findIndex((i) => i.label?.startsWith(label));
 
   function pick(f: File | null) {
     setClientError(null);
@@ -87,6 +122,7 @@ function TryOnDialog({ sku, initialColour, product, sessionId, onClose }: {
     if (!file || !c) return;
     setBusy(true);
     setResult(null);
+    setView("preview");
     try {
       const r = await api.tryon({ photo: file, sku_id: sku, color_code: needsColour ? colour : null, consents,
                                   session_id: sessionId, note });
@@ -96,31 +132,52 @@ function TryOnDialog({ sku, initialColour, product, sessionId, onClose }: {
         message: "The preview couldn't be created just now. Nothing was saved; please try again." } });
     } finally {
       setBusy(false);
-      setFile(null);                                   // drop the browser's reference to the photo
-      if (fileInput.current) fileInput.current.value = "";
     }
   }
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="tryon-title"
          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4">
-      <div className="mt-6 w-full max-w-4xl rounded-2xl bg-white p-5 shadow-xl">
+      <div className="mt-6 w-full max-w-5xl rounded-2xl bg-white p-5 shadow-xl">
         <header className="flex items-start justify-between gap-4">
           <div>
             <h2 id="tryon-title" className="text-lg font-bold text-slate-900">AI styling preview</h2>
-            <p className="text-sm text-slate-600">{product?.identity.product_name_clean ?? sku} · shows how it looks, not how it fits.</p>
+            <p className="text-sm text-slate-600">{name} · shows how it looks, not how it fits.</p>
           </div>
           <button onClick={onClose} className="rounded-lg border border-slate-300 px-3 py-1 text-sm">Close</button>
         </header>
         {!c || !elig.data ? <Loading error={cfg.error ?? elig.error} /> : (
           <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div className="space-y-4">
+              {region?.description && (
+                <p data-rule="tryon.region" className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                  <span className="font-semibold">Only this part of your photo can change:</span> {region.description}.
+                  {" "}Everything else is kept exactly as in your photo.
+                </p>
+              )}
               {result?.image ? (
-                <figure data-rule="tryon.watermark" data-inspect={JSON.stringify({ turn_id: result.turn_id, cost_usd: result.cost_usd, quality: result.quality, watermarked: result.watermarked })}>
-                  <img src={result.image} alt={`AI styling preview of ${product?.identity.product_name_clean ?? sku}`}
-                       className="w-full rounded-lg border border-slate-200" />
-                  <figcaption className="mt-1 text-xs font-semibold text-slate-700">{result.caption}</figcaption>
-                  <p className="text-[11px] text-slate-500">Your photo was not stored. Previews left this session: {result.caps?.previews_left}.</p>
+                <figure data-rule="tryon.watermark" data-inspect={JSON.stringify({ turn_id: result.turn_id, cost_usd: result.cost_usd, quality: result.quality, watermarked: result.watermarked, region: result.region, checks: result.checks })}>
+                  <div role="tablist" aria-label="Preview view" className="mb-2 flex gap-1 text-xs">
+                    {(["preview", "compare"] as const).map((v) => (
+                      <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} disabled={v === "compare" && !photoUrl}
+                              className={`rounded-full border px-3 py-1 ${view === v ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white"} disabled:opacity-40`}>
+                        {v === "preview" ? "Preview" : "Compare with your photo"}
+                      </button>
+                    ))}
+                  </div>
+                  {view === "compare" && photoUrl ? (
+                    <CompareSlider before={{ src: photoUrl, alt: "Your photo", label: "Your photo" }}
+                                   after={{ src: result.image, alt: `AI styling preview of ${name}`, label: "Preview" }}
+                                   caption={result.caption} />
+                  ) : (
+                    <>
+                      <ZoomImage image={images[0]} onOpen={() => setLightbox(0)} panel="inside"
+                                 imgClassName="rounded-lg border border-slate-200" />
+                      <figcaption className="mt-1 text-xs font-semibold text-slate-700">{result.caption}</figcaption>
+                      <p className="text-[11px] text-slate-500">Hover to zoom · click for full size</p>
+                    </>
+                  )}
+                  <p className="mt-1 text-[11px] text-slate-500">Your photo was not stored. Previews left this session: {result.caps?.previews_left}.</p>
                 </figure>
               ) : (
                 <>
@@ -184,18 +241,46 @@ function TryOnDialog({ sku, initialColour, product, sessionId, onClose }: {
                 </p>
               )}
               {result && (
-                <button onClick={() => { setResult(null); setClientError(null); }} className="text-xs text-sky-700 underline">
-                  {result.image ? "Make another preview" : "Try again"}
-                </button>
+                <div className="flex flex-wrap gap-3 text-xs">
+                  <button onClick={() => { setResult(null); setClientError(null); }} className="text-sky-700 underline">
+                    {result.image ? "Make another preview" : "Try again"}
+                  </button>
+                  {file && (
+                    <button onClick={() => { pick(null); if (fileInput.current) fileInput.current.value = ""; }}
+                            className="text-sky-700 underline">Remove my photo</button>
+                  )}
+                </div>
+              )}
+              {(photoUrl || productEntry) && (
+                <div className="grid grid-cols-2 gap-3">
+                  {photoUrl && (
+                    <div>
+                      <p className="mb-1 text-[11px] font-semibold text-slate-600">Your photo · only on this device</p>
+                      <ZoomImage image={images[indexOf("Your photo")]} onOpen={() => setLightbox(indexOf("Your photo"))}
+                                 panel="inside" imgClassName="max-h-56 rounded-lg border border-slate-200 object-contain" />
+                    </div>
+                  )}
+                  {productEntry && (
+                    <div>
+                      <p className="mb-1 text-[11px] font-semibold text-slate-600">Product photo</p>
+                      <ZoomImage image={images[indexOf(name)]} onOpen={() => setLightbox(indexOf(name))}
+                                 panel="inside" imgClassName="max-h-56 rounded-lg border border-slate-200 bg-slate-50 object-contain" />
+                    </div>
+                  )}
+                </div>
               )}
             </div>
             <aside aria-label="Fit advice" className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">For fit and size, use this, not the preview</p>
               {result?.fit_advice ? <FitCard f={result.fit_advice} sku={sku} /> : fit.data ? <FitCard f={fit.data} sku={sku} /> : <Loading error={fit.error} />}
+              {caption && !result?.image && <p className="text-[11px] text-slate-500">Every preview carries: “{caption}”.</p>}
             </aside>
           </div>
         )}
       </div>
+      {lightbox !== null && images[lightbox] && (
+        <Lightbox images={images} index={lightbox} onClose={() => setLightbox(null)} />
+      )}
     </div>
   );
 }

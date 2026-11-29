@@ -269,7 +269,7 @@ IMAGE_MODEL_PRICES_USD_PER_1M = {
     "gpt-image-2.5-flare": {"text_input": 5.00, "image_input": 8.00, "image_output": 30.00},
     "gpt-image-2.6-flare": {"text_input": 5.00, "image_input": 8.00, "image_output": 30.00},
 }
-TRYON_SIZE = "1024x1536"                 # portrait output
+# Output size follows the photo: 1024x1536 portrait, 1536x1024 landscape, 1024x1024 square (tryon_regions.output_size_for)
 TRYON_QUALITY_DEV = "low"                # development and live demo (repo owner decision 2026-11-29)
 TRYON_QUALITY_RECORDING = "medium"       # replay recordings
 TRYON_QUALITIES = ("low", "medium")
@@ -301,5 +301,64 @@ TRYON_PROMPT = (
     "pose and framing. Do not slim, enlarge, reshape or retouch the body or face. Do not replace image 1 with a "
     "different or more realistic person, and do not add a face, hair or features that are not in image 1. Image 2 is "
     "the product: put only this product on the person, keeping its own logos, colours and details. Do not add any "
-    "other clothing, shoes or accessories, and do not add text. Plain neutral light-grey background."
+    "other clothing, shoes or accessories, and do not add text. Keep the background, lighting and camera framing of "
+    "image 1 unchanged."
 )
+# (v3, 2026-11-29: the background line changed from "plain neutral light-grey background" to "keep the background",
+#  because the composite now restores everything outside the product's region from the original photo.)
+
+# ---------------------------------------------------------------------------
+# Try-on region control (bug P1, repo owner decisions 2026-11-29; error log E-30). The model regenerates the whole
+# image, so code, not the prompt, keeps everything outside the product's region: tryon_regions.py composites the
+# generated pixels inside the region only and copies the original back everywhere else.
+# ---------------------------------------------------------------------------
+# PIM identity.category -> edit region
+TRYON_REGION_BY_CATEGORY = {"footwear": "footwear", "bottoms": "bottoms", "tops": "tops", "outerwear": "tops",
+                            "headwear": "headwear", "bags": "bags"}
+TRYON_REGION_DESCRIPTION = {
+    "footwear": "feet and ankles only",
+    "bottoms": "waist to ankles, not the feet",
+    "tops": "torso and arms (the face is never in the region)",
+    "headwear": "top of the head and hair only (the face below the eyebrows is never in the region)",
+    "bags": ("shoulder-strap bands plus a zone beside the body; the only category in which clothing can change, "
+             "and only under the straps"),
+}
+TRYON_REGION_REASON = {"footwear": "region_feet", "bottoms": "region_legs", "tops": "region_torso",
+                       "headwear": "region_head", "bags": "region_torso"}
+# Category prompts: added to TRYON_PROMPT (on top of it, not instead of it).
+TRYON_CATEGORY_PROMPTS = {
+    "footwear": "Change only the feet: put the shoes from image 2 on both feet. Leave the trousers, socks above the "
+                "ankle and everything else exactly as in image 1.",
+    "bottoms": "Change only the lower-body garment from the waist to the ankles: replace it with the product from "
+               "image 2. Keep the shoes, the top and everything else exactly as in image 1. If the product is "
+               "shorter than the current garment, show the person's own legs in a natural way.",
+    "tops": "Change only the upper-body garment on the torso and arms: replace it with the product from image 2. "
+            "Keep the face, hair, trousers, shoes and everything else exactly as in image 1.",
+    "headwear": "Change only the top of the head: put the cap from image 2 on the head. Keep the face, eyes, "
+                "eyebrows, clothing and everything else exactly as in image 1.",
+    "bags": "Add the backpack from image 2 worn on both shoulders: show its shoulder straps over the clothing and "
+            "the bag visible beside the body. Do not change any clothing except where a strap covers it.",
+}
+TRYON_CAPTION_BAG_NOTE = "Clothing under the straps is AI-drawn"   # added to the caption for bags only
+
+# Pose model (MediaPipe Pose Landmarker "heavy", float16, version 1; Apache-2.0). Downloaded once by
+# `python -m backend.fetch_models` into backend/models/ (git-ignored) and checked against this SHA-256.
+TRYON_POSE_MODEL = {
+    "file": "pose_landmarker_heavy.task",
+    "url": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/"
+           "pose_landmarker_heavy.task",
+    "sha256": "64437af838a65d18e5ba7a0d39b465540069bc8aae8308de3e318aad31fcbc7b",
+    "licence": "Apache-2.0 (MediaPipe models)",
+}
+TRYON_PAD_RGB = (236, 236, 232)        # canvas padding (outside the photo; always restored, then cropped away)
+TRYON_FEATHER_FRAC = 0.02              # soft edge width, as a share of the canvas height
+TRYON_SEND_MASK_HINT = True            # also send the region to the image API as a mask (guidance only)
+TRYON_MAX_ATTEMPTS = 2                 # first try + one retry when a blocking check fails; then "Preview unavailable"
+# Checks (tryon_regions.measure). Thresholds set on synthetic tests, then checked by the live evaluation.
+TRYON_CHECK_MAX_EDGE = 768             # checks run on a downscaled grey copy
+TRYON_RING_FRAC = 0.03                 # alignment ring width just outside the region (share of height)
+TRYON_TEXTURE_MIN_STD = 6.0            # ring pixels need local texture to say anything about alignment
+TRYON_RING_MIN_PIXELS = 200
+TRYON_ALIGNMENT_MIN = 0.55             # mean local structure correlation in the ring (1 = perfectly aligned)
+TRYON_CHANGE_PIXEL_DELTA = 24          # a pixel "changed" when a channel moved by more than this (0-255)
+TRYON_REGION_CHANGED_MIN = 0.15        # share of the region's core that must change (product actually applied)

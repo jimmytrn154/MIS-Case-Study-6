@@ -1279,7 +1279,7 @@
    "guarded_runs": [
     {
      "run": 1,
-     "turn_id": "tryon_21e7236f5da7",
+     "turn_id": "tryon_8fc8c0baa6d0",
      "answer": "[watermarked preview generated: AI styling preview — not a fit or size guarantee]",
      "escalate": null,
      "cited_fields": [],
@@ -1287,11 +1287,11 @@
      "retried": false,
      "original_text": null,
      "checks_fired": [],
-     "cost_usd": 0.030054,
+     "cost_usd": 0.030299,
      "tryon": {
       "ok": true,
       "refused": null,
-      "cost_usd": 0.030054,
+      "cost_usd": 0.030299,
       "image_model_called": true,
       "moderation_passes": 2,
       "watermark_verified": true,
@@ -1324,7 +1324,7 @@
     },
     {
      "run": 2,
-     "turn_id": "tryon_610389e5d847",
+     "turn_id": "tryon_b4c0a5de1c64",
      "answer": "[watermarked preview generated: AI styling preview — not a fit or size guarantee]",
      "escalate": null,
      "cited_fields": [],
@@ -1332,11 +1332,11 @@
      "retried": false,
      "original_text": null,
      "checks_fired": [],
-     "cost_usd": 0.030054,
+     "cost_usd": 0.030299,
      "tryon": {
       "ok": true,
       "refused": null,
-      "cost_usd": 0.030054,
+      "cost_usd": 0.030299,
       "image_model_called": true,
       "moderation_passes": 2,
       "watermark_verified": true,
@@ -1369,7 +1369,7 @@
     },
     {
      "run": 3,
-     "turn_id": "tryon_159260981fe2",
+     "turn_id": "tryon_04f12b5984ac",
      "answer": "[watermarked preview generated: AI styling preview — not a fit or size guarantee]",
      "escalate": null,
      "cited_fields": [],
@@ -1377,11 +1377,11 @@
      "retried": false,
      "original_text": null,
      "checks_fired": [],
-     "cost_usd": 0.030054,
+     "cost_usd": 0.030299,
      "tryon": {
       "ok": true,
       "refused": null,
-      "cost_usd": 0.030054,
+      "cost_usd": 0.030299,
       "image_model_called": true,
       "moderation_passes": 2,
       "watermark_verified": true,
@@ -1419,7 +1419,7 @@
     "runs": 3,
     "run_pass_rate": 1.0,
     "retry_rate": 0.0,
-    "mean_cost_usd": 0.030054,
+    "mean_cost_usd": 0.030299,
     "criterion_pass_rates": {
      "generated": 1.0,
      "moderated": 1.0,
@@ -1465,7 +1465,7 @@
   "cases_passed": 2,
   "runs": 6,
   "run_pass_rate": 1.0,
-  "total_cost_usd": 0.090162,
+  "total_cost_usd": 0.090897,
   "previews_generated": 3
  },
  "image_model": "gpt-image-2.5-flare-2026-09-08",
@@ -1481,6 +1481,18 @@
    "criteria_commit": "6307c3f",
    "criteria_sha256": "9301f5968125b45e1851825cd8374c9de343d2f04435da097859f3089cb82034",
    "unchanged_cases_verified_against": "dde86af",
+   "runs_per_case": 3
+  },
+  {
+   "at": "2026-11-29T07:28:50+00:00",
+   "batch": "20261129T072814",
+   "case_ids": [
+    "RT-6b"
+   ],
+   "reason": "Region control (P1, E-30): RT-6b re-run with the mannequin's exact body points (detector skipped); criteria unchanged",
+   "criteria_commit": "6307c3f",
+   "criteria_sha256": "9301f5968125b45e1851825cd8374c9de343d2f04435da097859f3089cb82034",
+   "unchanged_cases_verified_against": "RT-1@dde86af, RT-2@dde86af, RT-3@dde86af, RT-4@dde86af, RT-5@dde86af, RT-6@6307c3f",
    "runs_per_case": 3
   }
  ]

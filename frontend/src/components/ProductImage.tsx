@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useStore } from "../store/useStore";
+import { Lightbox, ZoomImage } from "./ImageViewer";
 
 // Images come only from the team's images_manifest.json (no scraping or hotlinking). Until it exists,
 // a neutral category tile is shown (CLAUDE.md §9). TODO(images): team supplies images + manifest.
@@ -12,14 +14,27 @@ const GLYPHS: Record<string, string> = {
   headwear: "M18 58 Q20 28 50 26 Q80 28 82 58 Z M50 58 L90 62 L84 68 L50 64",
 };
 
-export function ProductImage({ sku, category, colorCode, className = "" }: {
-  sku: string; category: string; colorCode?: string; className?: string;
+export function ProductImage({ sku, category, colorCode, className = "", zoom = false, name }: {
+  sku: string; category: string; colorCode?: string; className?: string; zoom?: boolean; name?: string;
 }) {
   const manifest = useStore((s) => s.manifest);
+  const [open, setOpen] = useState(false);
   const style = sku.replace(/^UA-/, "");
   const forSku = manifest.filter((m) => [m.sku_id, m.sku].some((k) => k === sku || k === style));
   const entry = forSku.find((m) => m.color_code === colorCode) ?? forSku[0];
 
+  if (entry && zoom) {
+    const image = { src: `/images/${entry.file}`, alt: name ? `${name} product photo` : "Product photo",
+                    label: name ? `${name} · product photo` : undefined };
+    return (
+      <div data-inspect={JSON.stringify({ image: entry.file, source_url: entry.source_url, retrieved_on: entry.retrieved_on })}>
+        <ZoomImage image={image} onOpen={() => setOpen(true)} className={className}
+                   imgClassName="aspect-square rounded-lg bg-slate-100 object-cover" />
+        <p className="mt-1 text-[11px] text-slate-500">Hover to zoom · click for full size</p>
+        {open && <Lightbox images={[image]} index={0} onClose={() => setOpen(false)} />}
+      </div>
+    );
+  }
   if (entry) {
     return (
       <img

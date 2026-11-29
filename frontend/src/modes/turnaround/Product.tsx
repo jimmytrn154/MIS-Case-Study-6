@@ -22,7 +22,8 @@ export function TurnaroundProduct({ p }: { p: Product }) {
   return (
     <article data-sku={p.sku_id} className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="space-y-4">
-        <ProductImage sku={p.sku_id} category={p.identity.category} colorCode={p.variants.colors[0]?.code} />
+        <ProductImage sku={p.sku_id} category={p.identity.category} colorCode={p.variants.colors[0]?.code}
+                      zoom name={p.identity.product_name_clean} />
         <Colours p={p} />
         <TryOnButton p={p} />
       </div>

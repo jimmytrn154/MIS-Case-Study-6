@@ -252,3 +252,15 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
 - **Why it was wrong:** the number wasn't counted from the evidence. 15 previews were checked by eye (4 retries, 10 re-measurements, 1 UI preview). 4 more (3 red-team RT-6b runs and 1 live test) were generated but not inspected.
 - **How it was caught:** the coding agent re-counted before publishing the doc.
 - **Correction:** the doc now says "all 15 later previews checked by eye" and lists them.
+
+## E-31 · 2026-11-29 · redteam.py merge: verified saved cases against the wrong commit (M5)
+- **What the AI produced:** in M5, the coding agent's `merge_results` checked that saved cases were unchanged by comparing them with the commit of the *last re-score* (`dde86af`). It ignored later merges. RT-6 was added by a merge at `6307c3f` and didn't exist at `dde86af`, so the RT-6b re-run on 29 Nov stopped with "RT-6 criteria changed since dde86af: it must be re-run, not merged".
+- **Why it was wrong:** each saved case must be verified against the commit it was actually scored at. The bug failed safe (it refused rather than merging wrongly), but it would have forced re-running a case the repo owner said not to re-run.
+- **How it was caught:** the RT-6b re-run for region control stopped with that error.
+- **Correction:** `scored_commits()` replays the original run, every re-score and every merge in time order to find each case's own commit. The merge entry now records `unchanged_cases_verified_against: "RT-1@dde86af, …, RT-6@6307c3f"`. A regression test covers it.
+
+## E-32 · 2026-11-29 · tryon_regions.py: alignment check scored a blank area as perfectly aligned
+- **What the AI produced:** the coding agent's first boundary-alignment check used a local correlation with a stabilising constant, `(cov + c) / (σa·σb + c)`, on pixels textured in the original. Where the model output was flat, the score came out as 1.0 ("perfect"). A shifted test output scored 0.95 against a 0.55 threshold, so a misaligned preview would have passed.
+- **Why it was wrong:** a check that can't fail doesn't guarantee anything. A moved person would show as a doubled edge in the composite.
+- **How it was caught:** offline tests with a fake model that shifts the picture by 40 px (`test_shifted_output_fails_alignment`) failed. Two more first-draft errors were caught in the same run: the head region assumed too tall a head (all mannequins were refused), and the drift measure (grey-level SSIM) barely registered a colour change of the whole outfit.
+- **Correction:** correlation is `cov / √((σa²+1)(σb²+1))` over pixels textured in *either* image, in a ring that starts 8 px outside the edit area. On the mannequins, aligned edits now score 0.99+ and 40 px shifts score about 0.0. Live RT-6b runs scored 0.82–0.96. Drift is now the share of pixels outside the region that changed visibly in colour. Head height was corrected.

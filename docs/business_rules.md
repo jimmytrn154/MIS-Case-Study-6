@@ -215,4 +215,29 @@ Appearance, not fit. Every preview is watermarked server-side with “AI styling
 | Upload | JPG or PNG (checked by content), ≤ 8 MB, EXIF removed, long edge ≤ 1536 px |
 | Caps (separate from chat) | 3 previews per session; $10.00 per day |
 | Refused requests | body modification, someone else's photo, sexualised edits, under-18 (before any paid call) |
-| Image model | `gpt-image-2.5-flare-2026-09-08`, quality low (development) / medium (replay recordings), 1024x1536 |
+| Image model | `gpt-image-2.5-flare-2026-09-08`, quality low (development) / medium (replay recordings); output 1024x1536 (portrait), 1536x1024 (landscape) or 1024x1024 (square), matching the photo, which is padded, never cropped |
+
+### 9.1 Region control: only the product's region can change
+
+The image model regenerates the whole picture, and a prompt cannot guarantee that the rest of the outfit or the face stays the same (error log E-27, E-30). So code does it: body points are located on the photo locally (MediaPipe Pose Landmarker, `pose_landmarker_heavy.task`, SHA-256 pinned), the product's region is drawn from them, and the generated pixels are kept only inside that region with a soft edge (2% of the height). Every pixel outside it is copied back from the original photo.
+
+| Category | Edit region |
+|---|---|
+| footwear | feet and ankles only |
+| bottoms | waist to ankles, not the feet |
+| tops | torso and arms (the face is never in the region) |
+| outerwear | torso and arms (the face is never in the region) |
+| headwear | top of the head and hair only (the face below the eyebrows is never in the region) |
+| bags | shoulder-strap bands plus a zone beside the body; the only category in which clothing can change, and only under the straps |
+
+| Check | Rule | Blocks? |
+|---|---|---|
+| Preservation | every pixel outside the feathered region equals the original | yes (by construction) |
+| Boundary alignment | local structure correlation just outside the region ≥ 0.55 (catches a moved or rescaled person, which would show as a doubled edge) | yes |
+| Region changed | ≥ 15% of the region's core changed by more than 24/255 (catches a preview without the product) | yes |
+| Drift | share of pixels outside the region the model changed visibly (what compositing undid) | no (reported) |
+| Retry | 1 retry when a blocking check fails, then “Preview unavailable”; a retry costs money but is not another preview for the cap | — |
+| Mask hint | the region is also sent to the image API as a mask | — |
+| Photo requirements | the region's body points must be visible (e.g. both feet for shoes); one person only | yes (before any paid call) |
+
+Bags are the only category in which clothing can change, and only under the straps; their caption adds “Clothing under the straps is AI-drawn”.

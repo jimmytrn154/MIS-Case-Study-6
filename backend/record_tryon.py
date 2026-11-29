@@ -27,6 +27,7 @@ from pathlib import Path
 from backend import audit, config, tryon
 from backend import constants as C
 from backend import synthetic_images as S
+from backend.tryon_regions import SyntheticLocator
 
 FIXTURES = config.REPO_ROOT / "frontend" / "replay" / "fixtures" / "tryon"
 ALL_CONSENTS = {k: True for k in C.TRYON_CONSENTS}
@@ -81,7 +82,8 @@ def measure(client, quality: str, n: int, save_dir: Path | None) -> dict:
     for i in range(n):
         sku, colour = skus[i % len(skus)]
         res = tryon.run(client, photo=S.silhouette(i), sku_id=sku, color_code=colour, consents=ALL_CONSENTS,
-                        session_id=f"measure-{quality}-{datetime.now(timezone.utc):%H%M%S}-{i}", quality=quality)
+                        session_id=f"measure-{quality}-{datetime.now(timezone.utc):%H%M%S}-{i}", quality=quality,
+                        locator=SyntheticLocator(i))           # mannequins: exact body points, detector skipped
         status = "ok" if res["ok"] else f"refused {res['refused']['reason']}"
         print(f"  {i + 1}/{n} {sku} {colour} silhouette#{i}: {status} ${res['cost_usd']:.4f} {res['latency_ms']} ms "
               f"usage={res['usage']}")

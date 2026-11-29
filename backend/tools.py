@@ -174,7 +174,7 @@ def generate_tryon(args: dict, ctx: ToolContext) -> dict:
     return {"sku_id": sku, "color_code": e["color_code"], "eligible": e["eligible"],
             "action": "open_tryon" if e["eligible"] else None, "reason": e["reason"], "message": e["message"],
             "colours_available": e["colours_available"], "previews_left": e["caps"]["previews_left"],
-            "caption": C.TRYON_CAPTION,
+            "caption": e["caption"], "region": e.get("region"),
             "note": "The preview shows appearance only. It is not evidence of fit or size; for fit, use fit_advice."}
 
 

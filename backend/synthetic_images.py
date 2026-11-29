@@ -13,6 +13,38 @@ from PIL import Image, ImageDraw
 VARIANTS = [(150, 120, 1.00), (190, 170, 0.96), (125, 100, 1.04), (170, 185, 0.98), (205, 150, 1.02)]
 
 
+def body_points(variant: int = 0, size: tuple[int, int] = (1024, 1536)) -> dict[str, tuple[float, float, float]]:
+    """Exact body points of silhouette(variant, size), from the same geometry as the drawing (pose-landmark names;
+    the person's left is on the image's right, as in a front-facing photo). Visibility is 1.0 for every point."""
+    sh, hip, k = VARIANTS[variant % len(VARIANTS)]
+    w, h = size
+    cx = w // 2
+    top = int(h * 0.08)
+    head_r = int(70 * k)
+    neck_top = top + 2 * head_r - 6
+    sh_y = neck_top + 45
+    waist_y = sh_y + int(380 * k)
+    arm_top, arm_bottom = sh_y + 20, sh_y + int(470 * k)
+    leg_bottom = min(h - 40, waist_y + int(640 * k))
+    pts: dict[str, tuple[float, float]] = {
+        "nose": (cx, top + head_r * 1.2),
+        "left_eye": (cx + 0.35 * head_r, top + head_r * 0.9), "right_eye": (cx - 0.35 * head_r, top + head_r * 0.9),
+        "left_ear": (cx + head_r, top + head_r), "right_ear": (cx - head_r, top + head_r),
+    }
+    for side, s in (("left", 1), ("right", -1)):
+        arm_x = cx + s * (sh + 34)
+        leg_x = cx + s * (hip + 8) / 2
+        pts[f"{side}_shoulder"] = (cx + s * (sh - 10), sh_y + 30)
+        pts[f"{side}_elbow"] = (arm_x, arm_top + 0.45 * (arm_bottom - arm_top))
+        pts[f"{side}_wrist"] = (arm_x, arm_bottom - 20)
+        pts[f"{side}_hip"] = (cx + s * hip * 0.55, waist_y - 10)
+        pts[f"{side}_knee"] = (leg_x, (waist_y + leg_bottom) / 2)
+        pts[f"{side}_ankle"] = (leg_x, leg_bottom - 55)
+        pts[f"{side}_heel"] = (leg_x, leg_bottom - 20)
+        pts[f"{side}_foot"] = (leg_x, leg_bottom - 5)
+    return {k_: (float(x), float(y), 1.0) for k_, (x, y) in pts.items()}
+
+
 def silhouette(variant: int = 0, size: tuple[int, int] = (1024, 1536), fmt: str = "PNG",
                exif: bool = False) -> bytes:
     """A front-facing grey mannequin on a light background. exif=True adds EXIF (camera + GPS-like tags) so the

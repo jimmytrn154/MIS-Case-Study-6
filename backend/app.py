@@ -26,7 +26,9 @@ async def lifespan(_app: FastAPI):
     legacy.observed_failures()
     audit.ensure_configured()
     agent.load_prompt(force=True)
+    tryon.get_locator()     # load the local pose model once (never inside a request); missing model = try-on off
     yield
+    tryon.close_locator()
 
 
 app = FastAPI(title="UA Turnaround Storefront Prototype (academic)", version="0.2.0", lifespan=lifespan)
@@ -414,7 +416,8 @@ def tryon_config(session_id: Optional[str] = None) -> dict:
             "excluded": C.TRYON_EXCLUDED_SKUS, "max_upload_mb": C.TRYON_MAX_UPLOAD_BYTES // (1024 * 1024),
             "formats": ["jpg", "png"], "max_long_edge_px": C.TRYON_MAX_LONG_EDGE_PX, "model": config.OPENAI_IMAGE_MODEL,
             "quality": C.TRYON_QUALITY_DEV, "caps": tryon.caps_status(session_id or "-"),
-            "pricing_source": C.IMAGE_PRICING_SOURCE}
+            "pricing_source": C.IMAGE_PRICING_SOURCE, "detector": tryon.locator_status(),
+            "regions": C.TRYON_REGION_DESCRIPTION}
 
 
 @app.get("/api/tryon/eligibility")

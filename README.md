@@ -25,6 +25,8 @@ The build spec is [CLAUDE.md](CLAUDE.md).
 uv venv --python 3.12 backend/.venv        # or: python3.12 -m venv backend/.venv
 uv pip install --python backend/.venv/bin/python -r backend/requirements.txt
 cp backend/.env.example backend/.env       # add your OpenAI key here only; .env is git-ignored
+backend/.venv/bin/python -m backend.fetch_models   # one time: MediaPipe pose model for try-on (~31 MB, SHA-256 pinned,
+                                                   # saved to the git-ignored backend/models/); without it try-on is off
 
 # Frontend
 cd frontend && npm install
@@ -79,6 +81,14 @@ backend/.venv/bin/python -m backend.record_tryon --photo /path/outside/repo/me.j
 ```
 
 The recorder writes only watermarked previews and metadata to `frontend/replay/fixtures/tryon/`. It refuses an output that lacks the watermark, and it never writes the source photo.
+
+**Region control** (only the product's region can change; CLAUDE.md §7 step 7, `backend/tryon_regions.py`). Tests use the mannequins' exact body points. To check detection and the composite on a real photo, run the live evaluation on **your own** photo. The photo and every output must stay outside the repo; the script refuses repo paths and stops at $5:
+
+```bash
+backend/.venv/bin/python -m backend.eval_tryon --photo /path/outside/repo/me.jpg --out /path/outside/repo/eval_out
+```
+
+It runs every try-on product with and without the API mask hint (medium quality). It writes `report.md`, `report.json` and before/after contact sheets per category to `--out`.
 
 Known warning: the FastAPI test client prints a `StarletteDeprecationWarning` asking for `httpx2`. TODO: switch to `httpx2` later; it is left as-is for now by the repo owner's decision.
 

@@ -232,17 +232,19 @@ def add_chat_spend(session_id: str, cost: float) -> None:
                   (session_id, now_iso(), cost))
 
 
-def add_tryon_spend(session_id: str, cost: float) -> None:
-    """One image-model call: counts toward the try-on caps only (never the chat caps)."""
+def add_tryon_spend(session_id: str, cost: float, count: bool = True) -> None:
+    """One image-model call: counts toward the try-on caps only (never the chat caps). count=False for a retry
+    inside the same request: its cost is added, but it is not another preview."""
     d = today()
+    n = 1 if count else 0
     with _conn() as c:
-        c.execute("INSERT INTO budget(date, tryon_count, tryon_spend_usd, spend_usd) VALUES (?,1,?,?) "
-                  "ON CONFLICT(date) DO UPDATE SET tryon_count=tryon_count+1, "
+        c.execute("INSERT INTO budget(date, tryon_count, tryon_spend_usd, spend_usd) VALUES (?,?,?,?) "
+                  "ON CONFLICT(date) DO UPDATE SET tryon_count=tryon_count+excluded.tryon_count, "
                   "tryon_spend_usd=tryon_spend_usd+excluded.tryon_spend_usd, spend_usd=spend_usd+excluded.spend_usd",
-                  (d, cost, cost))
-        c.execute("INSERT INTO sessions(session_id, created_ts, tryon_count, tryon_spend_usd) VALUES (?,?,1,?) "
-                  "ON CONFLICT(session_id) DO UPDATE SET tryon_count=tryon_count+1, "
-                  "tryon_spend_usd=tryon_spend_usd+excluded.tryon_spend_usd", (session_id, now_iso(), cost))
+                  (d, n, cost, cost))
+        c.execute("INSERT INTO sessions(session_id, created_ts, tryon_count, tryon_spend_usd) VALUES (?,?,?,?) "
+                  "ON CONFLICT(session_id) DO UPDATE SET tryon_count=tryon_count+excluded.tryon_count, "
+                  "tryon_spend_usd=tryon_spend_usd+excluded.tryon_spend_usd", (session_id, now_iso(), n, cost))
 
 
 def session_tryon_count(session_id: str) -> int:

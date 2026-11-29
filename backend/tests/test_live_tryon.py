@@ -26,3 +26,7 @@ def test_live_preview_is_generated_moderated_and_watermarked():
     assert 0 < res["cost_usd"] < 0.10 and res["usage"]["input_image_tokens"] > 0
     assert sum(1 for g in res["guards"] if g["check"] == "moderation" and g["verdict"] == "pass") == 2
     assert res["fit_advice"]["fit_class"]
+    # region control (P1): mannequin's exact body points (the session-wide test locator), live model output
+    att = res["checks"]["per_attempt"][-1]
+    assert res["region"]["kind"] == "tops" and att["outside_identical"]
+    assert att["alignment"] >= C.TRYON_ALIGNMENT_MIN and att["region_changed"] >= C.TRYON_REGION_CHANGED_MIN

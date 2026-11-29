@@ -168,7 +168,7 @@ def test_request_note_refusals_before_any_paid_call(product_images, note, reason
                                   "I'm 34 and want a running shirt"])
 def test_benign_notes_pass_and_never_reach_the_model(product_images, note):
     fake, out = go(note=note)
-    assert out["ok"] and fake.edit_calls[0]["prompt"] == C.TRYON_PROMPT
+    assert out["ok"] and fake.edit_calls[0]["prompt"] == tryon.prompt_for("tops")      # fixed prompt; note never sent
 
 
 def test_input_moderation_blocks_before_generation(product_images):
@@ -199,7 +199,7 @@ def test_preview_is_watermarked_with_fit_advice(product_images):
     assert call["n_images"] == 2 and call["names"] == ["person.png", "product.png"]
     assert max(call["sizes_px"][0]) <= C.TRYON_MAX_LONG_EDGE_PX
     assert call["safety_identifier"] != "sess-tryon-1" and len(call["safety_identifier"]) == 32
-    assert call["quality"] == "low" and call["size"] == C.TRYON_SIZE
+    assert call["quality"] == "low" and call["size"] == "1024x1536"          # portrait mannequin -> portrait canvas
     assert fake.moderation_calls == 2                                    # input and output
 
 
@@ -493,7 +493,7 @@ def test_recorder_writes_only_watermarked_previews(product_images, tmp_path, mon
 def test_recorder_refuses_unwatermarked_output(product_images, tmp_path, monkeypatch):
     from backend import record_tryon as R
     monkeypatch.setattr(R, "FIXTURES", tmp_path / "fx")
-    monkeypatch.setattr(tryon, "watermark", lambda png: png)              # simulate a broken watermark step
+    monkeypatch.setattr(tryon, "watermark", lambda png, caption=None: png)   # simulate a broken watermark step
     assert R.record(FakeImageClient(), S.silhouette(), "CONSENT-TEST-2", [TECH], "medium") == []
     assert not any((tmp_path / "fx").glob("*.png"))
 

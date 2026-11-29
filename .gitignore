@@ -46,3 +46,6 @@ frontend/replay/fixtures/tryon/*.heic
 frontend/replay/fixtures/tryon/*.webp
 **/tryon_source*
 **/consent_form*
+
+# Local try-on model (MediaPipe pose), downloaded by `python -m backend.fetch_models`; checksum pinned in constants.py
+backend/models/

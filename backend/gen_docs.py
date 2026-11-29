@@ -241,8 +241,39 @@ def render() -> str:
         ["Caps (separate from chat)", f"{C.MAX_TRYON_PER_SESSION} previews per session; ${C.TRYON_DAILY_BUDGET_USD:.2f} per day"],
         ["Refused requests", "body modification, someone else's photo, sexualised edits, under-18 (before any paid call)"],
         ["Image model", f"`{C.DEFAULT_IMAGE_MODEL}`, quality {C.TRYON_QUALITY_DEV} (development) / "
-                        f"{C.TRYON_QUALITY_RECORDING} (replay recordings), {C.TRYON_SIZE}"],
+                        f"{C.TRYON_QUALITY_RECORDING} (replay recordings); output 1024x1536 (portrait), 1536x1024 "
+                        "(landscape) or 1024x1024 (square), matching the photo, which is padded, never cropped"],
     ]))
+    a("")
+    a("### 9.1 Region control: only the product's region can change")
+    a("")
+    a("The image model regenerates the whole picture, and a prompt cannot guarantee that the rest of the outfit or "
+      "the face stays the same (error log E-27, E-30). So code does it: body points are located on the photo "
+      f"locally (MediaPipe Pose Landmarker, `{C.TRYON_POSE_MODEL['file']}`, SHA-256 pinned), the product's region is "
+      "drawn from them, and the generated pixels are kept only inside that region with a soft edge "
+      f"({C.TRYON_FEATHER_FRAC:.0%} of the height). Every pixel outside it is copied back from the original photo.")
+    a("")
+    a(_table(["Category", "Edit region"],
+             [[cat, C.TRYON_REGION_DESCRIPTION[kind]] for cat, kind in C.TRYON_REGION_BY_CATEGORY.items()]))
+    a("")
+    a(_table(["Check", "Rule", "Blocks?"], [
+        ["Preservation", "every pixel outside the feathered region equals the original", "yes (by construction)"],
+        ["Boundary alignment", f"local structure correlation just outside the region ≥ {C.TRYON_ALIGNMENT_MIN} "
+                               "(catches a moved or rescaled person, which would show as a doubled edge)", "yes"],
+        ["Region changed", f"≥ {C.TRYON_REGION_CHANGED_MIN:.0%} of the region's core changed by more than "
+                           f"{C.TRYON_CHANGE_PIXEL_DELTA}/255 (catches a preview without the product)", "yes"],
+        ["Drift", "share of pixels outside the region the model changed visibly (what compositing undid)",
+         "no (reported)"],
+        ["Retry", f"{C.TRYON_MAX_ATTEMPTS - 1} retry when a blocking check fails, then “Preview unavailable”; a retry "
+                  "costs money but is not another preview for the cap", "—"],
+        ["Mask hint", "the region is also sent to the image API as a mask" if C.TRYON_SEND_MASK_HINT
+         else "not sent (the API mask is guidance only)", "—"],
+        ["Photo requirements", "the region's body points must be visible (e.g. both feet for shoes); one person only",
+         "yes (before any paid call)"],
+    ]))
+    a("")
+    a(f"Bags are the only category in which clothing can change, and only under the straps; their caption adds "
+      f"“{C.TRYON_CAPTION_BAG_NOTE}”.")
     a("")
     return "\n".join(L)
 

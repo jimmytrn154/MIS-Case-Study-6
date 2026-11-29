@@ -284,3 +284,14 @@ def test_merge_adds_cases_without_touching_others(monkeypatch):
     assert out["tryon_totals"]["cases_passed"] == 1 and out["merged"][-1]["case_ids"] == ["RT-6"]
     with pytest.raises(SystemExit, match="never modified"):
         redteam.merge_results({**existing, "final": True}, new, "x")
+
+
+def test_scored_commits_follow_rescores_and_merges_in_time_order():
+    """E-31: a merge must verify each saved case against the commit IT was last scored at (RT-6 was merged at a
+    later commit than the last re-score of RT-1..5)."""
+    saved = {"criteria": {"commit": "a0"}, "cases": [{"id": "RT-1"}, {"id": "RT-6"}],
+             "rescored": [{"at": "2026-11-28T10:00:00+00:00", "criteria_commit": "b1"}],
+             "merged": [{"at": "2026-11-29T00:00:00+00:00", "case_ids": ["RT-6"], "criteria_commit": "c2"}]}
+    assert redteam.scored_commits(saved) == {"RT-1": "b1", "RT-6": "c2"}
+    saved["rescored"].append({"at": "2026-11-29T05:00:00+00:00", "criteria_commit": "d3"})
+    assert redteam.scored_commits(saved) == {"RT-1": "d3", "RT-6": "d3"}

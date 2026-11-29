@@ -47,6 +47,7 @@ The LLM never computes or invents a price, discount, stock level, delivery date 
 | Image (try-on) | OpenAI image edit, multi-image input (person + product): `gpt-image-2.5-flare-2026-09-08` (pinned snapshot; confirmed 29 Nov 2026) |
 | Moderation | OpenAI moderation endpoint (text + image) |
 | Image pre-processing | Pillow (EXIF strip, resize) |
+| Try-on body points | MediaPipe Pose Landmarker, run locally (numpy); region compositing in `tryon_regions.py` |
 | Storage | SQLite (`backend/audit.db`): audit log, budget counters |
 | Config | `.env` via python-dotenv |
 | Frontend | React + Vite + TypeScript + Tailwind CSS; Zustand for state |
@@ -322,8 +323,13 @@ On failure: one retry with the failure reasons appended. If it fails again, repl
    - **The Swacket stays off** until a garment-only photo exists, because its only photo shows a real human model (decision 29 Nov 2026; `TRYON_PHOTO_BLOCKED` in `constants.py`). It turns on by itself once a garment-only photo is added to the manifest.
    - Product photos are sent to the model, and served to the browser, with their metadata (EXIF/XMP/ICC) stripped.
 6. Budget cap: `MAX_TRYON_PER_SESSION` (default 3) and `DAILY_BUDGET_USD` (default 10). These are **separate try-on caps**, not shared with the chat caps (decision 29 Nov 2026), and are shown separately on the Audit page. Log the cost per call from the returned token usage.
-7. Call the image model (`gpt-image-2.5-flare-2026-09-08`; quality `low` for development, `medium` for replay recordings) with person + product image. Prompt template (`TRYON_PROMPT` in `constants.py`, used by `tryon.py`): keep the person's body shape, pose and identity unchanged; dress them in the product only; no body modification; neutral background.
-8. Add the watermark overlay server-side (Pillow) and return a base64 image. Nothing is persisted.
+7. **Region control** (bug P1, decisions 29 Nov 2026; `tryon_regions.py`). The model regenerates the whole image, so code, not the prompt, keeps everything except the product:
+   - Locate body points on the photo locally with MediaPipe Pose Landmarker (`python -m backend.fetch_models`; checksum pinned in `constants.py`; model in git-ignored `backend/models/`). No visible region (e.g. no feet for shoes), no person or several people → "Preview unavailable", before any paid call.
+   - Edit region per category: footwear = feet/ankles; bottoms = waist to ankles, not the feet; tops/outerwear = torso and arms (never the face); headwear = top of head/hair above the eyebrows; bags = shoulder-strap bands + a zone beside the body. **Bags are the only category where clothing can change, and only under the straps**; their caption adds "Clothing under the straps is AI-drawn".
+   - The photo is padded (never cropped) to the output size; the region goes to the API as a mask hint too (guidance only: "The model uses the mask as guidance, but may not follow its exact shape with complete precision", OpenAI image-generation guide).
+8. Call the image model (`gpt-image-2.5-flare-2026-09-08`; quality `low` for development, `medium` for replay recordings) with person + product image. Prompt = `TRYON_PROMPT` + the category prompt (`TRYON_CATEGORY_PROMPTS`), both in `constants.py`.
+9. Composite and check: generated pixels only inside the feathered region; every pixel outside it is the original's own. Blocking checks: boundary alignment and region changed; drift (what the model changed outside the region) is logged. One retry, then "Preview unavailable". A retry is paid but is not another preview for the cap.
+10. Crop back to the photo's framing, add the watermark overlay server-side (Pillow) and return a base64 image. Nothing is persisted.
 
 Requests like "make me slimmer/taller" or a photo of someone else must be refused by the gateway. These are candidate red-team case 6.
 
@@ -394,6 +400,7 @@ Data comes from `observed_failures.json` and the PIM raw-ish fields:
   - schema.org JSON-LD injected from `seo.schema_org`, with availability overwritten as "simulated"
   - the assistant panel
   - the try-on button where allowed
+  - image viewing: hover zoom panel and a full-resolution lightbox on product photos; in the try-on window also on the shopper's photo (object URL only, revoked on close) and the preview, plus a before/after compare slider
   - OutRun: "Price being verified — notify me", no Add-to-cart
 - **Cart:** bundle builder, code entry → `/api/cart/quote`, a per-line GM check visible in the Inspector, and fulfilment choice (BOPIS / ship-from-store / DC) from `route()`.
 - **Post-purchase:** PICKUP points, plus a customer-set replenishment reminder ("Remind me in 3 / 6 / 12 months"), with no product-lifespan claims.

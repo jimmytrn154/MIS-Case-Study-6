@@ -213,7 +213,7 @@ class ImageClient(Protocol):
     model: str
 
     def edit(self, *, images: list[tuple[str, bytes]], prompt: str, quality: str, size: str,
-             safety_identifier: str) -> ImageResult: ...
+             safety_identifier: str, mask: Optional[bytes] = None) -> ImageResult: ...
 
     def moderate_image(self, png: bytes) -> ModerationResult: ...
 
@@ -227,15 +227,18 @@ class OpenAIImageClient:
         self.model = model or config.OPENAI_IMAGE_MODEL
         self.moderation_model = moderation_model or config.OPENAI_MODERATION_MODEL
 
-    def edit(self, *, images, prompt, quality, size, safety_identifier) -> ImageResult:
+    def edit(self, *, images, prompt, quality, size, safety_identifier, mask: Optional[bytes] = None) -> ImageResult:
+        """mask: optional PNG, same size as the first image, alpha 0 where it should be edited (guidance only:
+        "The model uses the mask as guidance, but may not follow its exact shape with complete precision")."""
         import base64
         import io
         t0 = time.perf_counter()
+        kw = {"mask": ("mask.png", io.BytesIO(mask), "image/png")} if mask else {}
         resp = self._client.images.edit(
             model=self.model,
             image=[(name, io.BytesIO(data), "image/png") for name, data in images],
             prompt=prompt, quality=quality, size=size, n=1, output_format="png",
-            safety_identifier=safety_identifier,
+            safety_identifier=safety_identifier, **kw,
         )
         latency = int((time.perf_counter() - t0) * 1000)
         u = resp.usage
@@ -262,24 +265,55 @@ class OpenAIImageClient:
 
 
 class FakeImageClient:
-    """Test double: returns a plain generated PNG with realistic token usage; records calls (never the bytes)."""
+    """Test double: returns a PNG with realistic token usage; records calls (never the bytes).
+
+    Modes (what the "model" does to image 1), for the region-control tests:
+      faithful   recolour only the mask's transparent area (or nothing without a mask): a well-behaved edit
+      outfit     recolour the whole person (every non-background pixel) as well: outfit substitution (E-30)
+      shift      faithful, then the whole picture moved by `shift_px`: misaligned output
+      noop       return image 1 unchanged: the product was not applied
+      blank      a flat grey picture (the pre-region-control fake)
+      resize     faithful, returned at a different size
+    `modes` gives one mode per call (e.g. ["shift", "faithful"] for retry tests); afterwards `mode` is used."""
 
     def __init__(self, model: str = "gpt-image-2.5-flare-2026-09-08", flag_input: bool = False,
-                 flag_output: bool = False):
+                 flag_output: bool = False, mode: str = "faithful", modes: Optional[list] = None, shift_px: int = 40):
         self.model = model
         self.flag_input, self.flag_output = flag_input, flag_output
+        self.mode, self.modes, self.shift_px = mode, list(modes or []), shift_px
         self.edit_calls: list[dict] = []
         self.moderation_calls = 0
 
-    def edit(self, *, images, prompt, quality, size, safety_identifier) -> ImageResult:
+    def edit(self, *, images, prompt, quality, size, safety_identifier, mask: Optional[bytes] = None) -> ImageResult:
         import io
-        from PIL import Image
+        import numpy as np
+        from PIL import Image, ImageChops
+        mode = self.modes.pop(0) if self.modes else self.mode
         self.edit_calls.append({"n_images": len(images), "names": [n for n, _ in images], "prompt": prompt,
                                 "quality": quality, "size": size, "safety_identifier": safety_identifier,
-                                "sizes_px": [Image.open(io.BytesIO(b)).size for _, b in images]})
+                                "sizes_px": [Image.open(io.BytesIO(b)).size for _, b in images],
+                                "mask": mask is not None, "mode": mode})
         w, h = (int(x) for x in size.split("x"))
+        person = Image.open(io.BytesIO(images[0][1])).convert("RGB").resize((w, h))
+        arr = np.asarray(person, dtype=np.uint8).copy()
+        product_rgb = np.array([28, 64, 150], dtype=np.uint8)
+        if mode == "blank":
+            arr[:] = (205, 208, 212)
+        elif mode in ("faithful", "shift", "resize", "outfit"):
+            if mask is not None:
+                a = np.asarray(Image.open(io.BytesIO(mask)).convert("RGBA").resize((w, h)))[..., 3]
+                arr[a == 0] = product_rgb
+            if mode == "outfit":
+                bg = np.asarray(Image.new("RGB", (w, h), (236, 236, 232)), dtype=np.int16)
+                person_px = np.abs(arr.astype(np.int16) - bg).max(axis=2) > 20
+                arr[person_px] = (arr[person_px] * 0.4 + np.array([120, 30, 30]) * 0.6).astype(np.uint8)
+        out_im = Image.fromarray(arr, "RGB")
+        if mode == "shift":
+            out_im = ImageChops.offset(out_im, self.shift_px, self.shift_px // 2)
+        if mode == "resize":
+            out_im = out_im.resize((w // 2, h // 2))
         buf = io.BytesIO()
-        Image.new("RGB", (w, h), (205, 208, 212)).save(buf, format="PNG")
+        out_im.save(buf, format="PNG")
         usage = {"input_tokens": 3179, "input_text_tokens": 107, "input_image_tokens": 3072,
                  "output_tokens": 158 if quality == "low" else 640}
         return ImageResult(self.model, buf.getvalue(), usage, image_cost_usd(self.model, usage), 7, quality, size)

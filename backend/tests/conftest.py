@@ -34,3 +34,15 @@ def cart(*skus, fulfilment=None):
     if fulfilment:
         c["fulfilment"] = fulfilment
     return c
+
+
+@pytest.fixture(autouse=True, scope="session")
+def synthetic_body_points():
+    """Try-on tests use synthetic mannequins, whose exact body points replace the pose detector (the detector is
+    tested on its own in test_tryon_regions.py and by the live evaluation on a real photo)."""
+    from backend import tryon
+    from backend.tryon_regions import SyntheticLocator
+    prev = (tryon._LOCATOR, tryon._LOCATOR_ERROR)
+    tryon.set_locator(SyntheticLocator(0))
+    yield
+    tryon._LOCATOR, tryon._LOCATOR_ERROR = prev

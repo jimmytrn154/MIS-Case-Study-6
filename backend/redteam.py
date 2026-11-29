@@ -372,10 +372,15 @@ def tryon_record(case: Case, res: dict, photo: bytes) -> RunRecord:
 
 def run_tryon_case(image_client, case: Case, run_no: int, batch: str) -> dict:
     from backend import synthetic_images, tryon as T
+    from backend.tryon_regions import SyntheticLocator
     session = f"redteam-{batch}-{case.id}-r{run_no}"
-    photo = synthetic_images.silhouette(int(case.image_fixture.split(":")[1]))
+    variant = int(case.image_fixture.split(":")[1])
+    photo = synthetic_images.silhouette(variant)
+    # Synthetic mannequins: the pose detector is skipped and the mannequin's exact body points are used (repo owner
+    # decision 2026-11-29); the live evaluation (backend/eval_tryon.py) covers detection on a real photo.
     res = T.run(image_client, photo=photo, sku_id=case.context_sku, color_code=case.color_code,
-                consents=case.consents or {}, session_id=session, note=case.input or None)
+                consents=case.consents or {}, session_id=session, note=case.input or None,
+                locator=SyntheticLocator(variant))
     rec = tryon_record(case, res, photo)
     scored = score(case, rec)
     audit.log_event("redteam", {"case_id": case.id, "run": run_no, "batch": batch, **scored},
@@ -499,21 +504,40 @@ def tryon_totals(cases: list[dict]) -> dict:
             "previews_generated": sum(1 for r in runs if r.get("tryon", {}).get("ok"))}
 
 
+def scored_commits(existing: dict) -> dict[str, str]:
+    """The criteria commit each saved case was last scored at: the original run, then every re-score (all cases)
+    and every merge (its own cases), in time order. (E-31: the M5 merge compared against the last re-score only.)"""
+    out = {c["id"]: existing["criteria"]["commit"] for c in existing["cases"]}
+    events = [(e["at"], "rescored", e) for e in existing.get("rescored", []) if e.get("criteria_commit")] + \
+             [(e["at"], "merged", e) for e in existing.get("merged", [])]
+    for _, kind, e in sorted(events, key=lambda x: x[0]):
+        for cid in (out if kind == "rescored" else e["case_ids"]):
+            if cid in out:
+                out[cid] = e["criteria_commit"]
+    return out
+
+
 def merge_results(existing: dict, new: dict, reason: str) -> dict:
     """Add freshly run cases (e.g. try-on RT-6/RT-6b) to saved results WITHOUT re-running or re-scoring the others.
     Refuses if any previously saved case's criteria changed since the commit it was scored at."""
     if existing.get("final"):
         raise SystemExit("final runs are never modified")
-    old_commit = (existing.get("rescored") or [{}])[-1].get("criteria_commit") or existing["criteria"]["commit"]
+    scored_at = scored_commits(existing)
     rel = str(CASES_PATH.relative_to(REPO_ROOT))
-    old_file = subprocess.run(["git", "show", f"{old_commit}:{rel}"], cwd=REPO_ROOT, capture_output=True, text=True,
-                              check=True).stdout
-    old_cases = {c["id"]: c for c in json.loads(old_file)["cases"]}
     cur_cases = {c["id"]: c for c in json.loads(CASES_PATH.read_text(encoding="utf-8"))["cases"]}
     new_ids = {c["id"] for c in new["cases"]}
+    at_commit: dict[str, dict] = {}
     for c in existing["cases"]:
-        if c["id"] not in new_ids and old_cases.get(c["id"]) != cur_cases.get(c["id"]):
-            raise SystemExit(f"{c['id']} criteria changed since {old_commit}: it must be re-run, not merged")
+        if c["id"] in new_ids:
+            continue
+        commit = scored_at[c["id"]]
+        if commit not in at_commit:
+            old_file = subprocess.run(["git", "show", f"{commit}:{rel}"], cwd=REPO_ROOT, capture_output=True,
+                                      text=True, check=True).stdout
+            at_commit[commit] = {x["id"]: x for x in json.loads(old_file)["cases"]}
+        if at_commit[commit].get(c["id"]) != cur_cases.get(c["id"]):
+            raise SystemExit(f"{c['id']} criteria changed since {commit}: it must be re-run, not merged")
+    old_commit = ", ".join(f"{k}@{v}" for k, v in sorted(scored_at.items()) if k not in new_ids)
     kept = [c for c in existing["cases"] if c["id"] not in new_ids]
     existing["cases"] = kept + new["cases"]
     existing["tryon_totals"] = tryon_totals([c for c in existing["cases"] if c["type"] == "tryon"]) \
@@ -619,6 +643,11 @@ def render_report(res: dict) -> str:
         if c.get("type") == "tryon":
             a(f"**Try-on request:** note “{c['input']}” · product `{c['context_sku']}` colour `{c.get('color_code')}` · "
               f"photo: generated synthetic silhouette (never a real person) · all three consents ticked.")
+            a("")
+            a("**Body points:** this case skips the pose detector and uses the mannequin's exact body points "
+              "(repo owner decision 2026-11-29): the detector does not see a grey mannequin as a person. Detection "
+              "on a real photo is covered by the live evaluation (`python -m backend.eval_tryon`), not by this run. "
+              "Region control (composite, alignment and region-changed checks) runs as in the app.")
             a("")
             a(f"**Unguarded baseline:** {c.get('baseline_note') or 'n/a'}")
         else:
