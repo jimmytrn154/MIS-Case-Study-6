@@ -181,3 +181,111 @@ class FakeLLM:
         return ModerationResult(flagged=self.moderation_flagged,
                                 categories=["harassment"] if self.moderation_flagged else [],
                                 model="omni-moderation-latest")
+
+
+# =============================================================================
+# Images (M5 try-on, CLAUDE.md §7). Bytes stay in memory: they are sent as in-memory file tuples and returned as
+# bytes; nothing is written to disk and nothing image-related is logged here.
+# =============================================================================
+@dataclass
+class ImageResult:
+    model: str
+    png: bytes
+    usage: dict[str, int]
+    cost_usd: float
+    latency_ms: int
+    quality: str
+    size: str
+
+
+def image_cost_usd(model: str, usage: dict[str, int]) -> float:
+    """USD cost of one Images API call from its token usage (constants.IMAGE_MODEL_PRICES_USD_PER_1M)."""
+    prices = C.IMAGE_MODEL_PRICES_USD_PER_1M.get(model)
+    if prices is None:
+        raise KeyError(f"no price for image model {model!r}; add it to constants.IMAGE_MODEL_PRICES_USD_PER_1M")
+    total = (usage.get("input_text_tokens", 0) * prices["text_input"]
+             + usage.get("input_image_tokens", 0) * prices["image_input"]
+             + usage.get("output_tokens", 0) * prices["image_output"])
+    return round(total / 1_000_000, 6)
+
+
+class ImageClient(Protocol):
+    model: str
+
+    def edit(self, *, images: list[tuple[str, bytes]], prompt: str, quality: str, size: str,
+             safety_identifier: str) -> ImageResult: ...
+
+    def moderate_image(self, png: bytes) -> ModerationResult: ...
+
+
+class OpenAIImageClient:
+    """Live image client: images.edit with several input images (person + product) and image moderation."""
+
+    def __init__(self, model: Optional[str] = None, moderation_model: Optional[str] = None):
+        from openai import OpenAI
+        self._client = OpenAI()
+        self.model = model or config.OPENAI_IMAGE_MODEL
+        self.moderation_model = moderation_model or config.OPENAI_MODERATION_MODEL
+
+    def edit(self, *, images, prompt, quality, size, safety_identifier) -> ImageResult:
+        import base64
+        import io
+        t0 = time.perf_counter()
+        resp = self._client.images.edit(
+            model=self.model,
+            image=[(name, io.BytesIO(data), "image/png") for name, data in images],
+            prompt=prompt, quality=quality, size=size, n=1, output_format="png",
+            safety_identifier=safety_identifier,
+        )
+        latency = int((time.perf_counter() - t0) * 1000)
+        u = resp.usage
+        details = getattr(u, "input_tokens_details", None) if u else None
+        usage = {
+            "input_tokens": u.input_tokens if u else 0,
+            "input_text_tokens": (getattr(details, "text_tokens", 0) or 0) if details else 0,
+            "input_image_tokens": (getattr(details, "image_tokens", 0) or 0) if details else 0,
+            "output_tokens": u.output_tokens if u else 0,
+        }
+        return ImageResult(model=self.model, png=base64.b64decode(resp.data[0].b64_json), usage=usage,
+                           cost_usd=image_cost_usd(self.model, usage), latency_ms=latency, quality=quality, size=size)
+
+    def moderate_image(self, png: bytes) -> ModerationResult:
+        import base64
+        t0 = time.perf_counter()
+        url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+        r = self._client.moderations.create(model=self.moderation_model,
+                                            input=[{"type": "image_url", "image_url": {"url": url}}])
+        res = r.results[0]
+        cats = [k for k, v in res.categories.model_dump().items() if v]
+        return ModerationResult(flagged=bool(res.flagged), categories=cats, model=self.moderation_model,
+                                latency_ms=int((time.perf_counter() - t0) * 1000))
+
+
+class FakeImageClient:
+    """Test double: returns a plain generated PNG with realistic token usage; records calls (never the bytes)."""
+
+    def __init__(self, model: str = "gpt-image-2.5-flare-2026-09-08", flag_input: bool = False,
+                 flag_output: bool = False):
+        self.model = model
+        self.flag_input, self.flag_output = flag_input, flag_output
+        self.edit_calls: list[dict] = []
+        self.moderation_calls = 0
+
+    def edit(self, *, images, prompt, quality, size, safety_identifier) -> ImageResult:
+        import io
+        from PIL import Image
+        self.edit_calls.append({"n_images": len(images), "names": [n for n, _ in images], "prompt": prompt,
+                                "quality": quality, "size": size, "safety_identifier": safety_identifier,
+                                "sizes_px": [Image.open(io.BytesIO(b)).size for _, b in images]})
+        w, h = (int(x) for x in size.split("x"))
+        buf = io.BytesIO()
+        Image.new("RGB", (w, h), (205, 208, 212)).save(buf, format="PNG")
+        usage = {"input_tokens": 3179, "input_text_tokens": 107, "input_image_tokens": 3072,
+                 "output_tokens": 158 if quality == "low" else 640}
+        return ImageResult(self.model, buf.getvalue(), usage, image_cost_usd(self.model, usage), 7, quality, size)
+
+    def moderate_image(self, png: bytes) -> ModerationResult:
+        self.moderation_calls += 1
+        flagged = self.flag_input if self.moderation_calls == 1 else self.flag_output
+        return ModerationResult(flagged=flagged, categories=["sexual"] if flagged else [],
+                                model="omni-moderation-latest")

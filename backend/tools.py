@@ -57,6 +57,13 @@ TOOL_SPECS: list[dict] = [
         "handoff is needed.", {"sku_id": {"type": "string"}}),
     _fn("escalate", "Hand the conversation to a human queue.",
         {"queue": {"type": "string", "enum": C.ESCALATION_QUEUES}, "reason": {"type": "string"}}),
+    # 7th tool, contract change approved 2026-11-29 (docs/agent_interface.md). The photo never reaches the chat model:
+    # this tool only checks eligibility and asks the UI to open the consent + upload window.
+    _fn("generate_tryon", "AI styling preview (appearance only, never fit). Checks whether the shopper can try this "
+        "product on (allow-list, product photo for the colour, request wording, caps) and, if so, opens the consent "
+        "and upload window. Never use a preview as evidence of fit or size; use fit_advice for fit.",
+        {"sku_id": {"type": "string"}, "color_code": _NULLABLE_STR,
+         "request_note": {"type": ["string", "null"], "description": "what the shopper asked for, verbatim"}}),
 ]
 TOOL_NAMES = [t["name"] for t in TOOL_SPECS]
 
@@ -160,9 +167,21 @@ def escalate(args: dict, ctx: ToolContext) -> dict:
                                session_id=ctx.session_id, turn_id=ctx.turn_id)
 
 
+def generate_tryon(args: dict, ctx: ToolContext) -> dict:
+    from backend import tryon
+    sku = args["sku_id"]
+    e = tryon.eligibility(sku, args.get("color_code") or None, ctx.session_id, note=args.get("request_note"))
+    return {"sku_id": sku, "color_code": e["color_code"], "eligible": e["eligible"],
+            "action": "open_tryon" if e["eligible"] else None, "reason": e["reason"], "message": e["message"],
+            "colours_available": e["colours_available"], "previews_left": e["caps"]["previews_left"],
+            "caption": C.TRYON_CAPTION,
+            "note": "The preview shows appearance only. It is not evidence of fit or size; for fit, use fit_advice."}
+
+
 IMPLEMENTATIONS: dict[str, Callable[[dict, ToolContext], Any]] = {
     "search_catalog": search_catalog, "get_product": get_product, "check_stock": check_stock,
     "validate_code": validate_code, "fit_advice": fit_advice, "escalate": escalate,
+    "generate_tryon": generate_tryon,
 }
 
 

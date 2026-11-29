@@ -24,7 +24,9 @@ def _walk_keys(o):
 
 
 def test_tool_names_are_the_contract():
-    assert tools.TOOL_NAMES == ["search_catalog", "get_product", "check_stock", "validate_code", "fit_advice", "escalate"]
+    # generate_tryon: 7th tool, contract change approved 2026-11-29 (docs/agent_interface.md)
+    assert tools.TOOL_NAMES == ["search_catalog", "get_product", "check_stock", "validate_code", "fit_advice", "escalate",
+                                "generate_tryon"]
     for t in tools.TOOL_SPECS:
         assert t["strict"] is True and t["parameters"]["additionalProperties"] is False
         assert set(t["parameters"]["required"]) == set(t["parameters"]["properties"])   # strict mode

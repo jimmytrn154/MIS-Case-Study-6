@@ -5,17 +5,16 @@ import json
 from contextlib import asynccontextmanager
 from typing import Literal, Optional, Union
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import adapter, agent, audit, config, gateway, legacy, rules
+from backend import adapter, agent, audit, config, gateway, legacy, rules, tryon, validate_images
 from backend import constants as C
-from backend.llm import LLMClient, OpenAIClient
+from backend.llm import ImageClient, LLMClient, OpenAIClient, OpenAIImageClient
 
-IMAGES_DIR = config.DATA_DIR / "images"
-MANIFEST_PATH = config.DATA_DIR / "images_manifest.json"
 DISCLAIMER = "Academic prototype — not affiliated with Under Armour. Store stock is simulated."
 
 Mode = Literal["failing", "turnaround"]
@@ -39,9 +38,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Product images are added by the team later (TODO(images)); the folder may not exist yet.
-if IMAGES_DIR.is_dir():
-    app.mount("/images", StaticFiles(directory=IMAGES_DIR), name="images")
+# Product images (team-supplied, git-ignored) are served through a route, not a static mount, so EXIF/XMP/ICC
+# metadata is stripped and only files listed in a valid manifest entry are reachable (decision 2026-11-29).
 
 
 # ---------------------------------------------------------------------------
@@ -196,13 +194,22 @@ def observed_failures() -> dict:
 @app.get("/api/images/manifest")
 def images_manifest() -> dict:
     """The team's manifest if present; otherwise empty (the UI falls back to category tiles)."""
-    if not MANIFEST_PATH.exists():
+    if not validate_images.MANIFEST_PATH.exists():
         return {"images": [], "present": False}
-    data = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    images = data if isinstance(data, list) else data.get("images", [])
-    # Serve only entries whose file exists, so the UI never references a missing image (falls back to the tile).
-    usable = [e for e in images if e.get("file") and (IMAGES_DIR / e["file"]).is_file()]
-    return {"images": usable, "present": True, "skipped_missing_files": len(images) - len(usable)}
+    # Serve only valid entries (SKU + colour in the PIM, file present, no duplicates), so the UI never references a
+    # missing image (it falls back to the tile). The manifest file itself is never changed by code.
+    usable, skipped = tryon.usable_manifest()
+    return {"images": usable, "present": True, "skipped": skipped,
+            "skipped_missing_files": sum(1 for x in skipped if x["why"] == "file missing")}
+
+
+@app.get("/images/{name}")
+def product_image(name: str) -> Response:
+    files = {e["file"] for e in tryon.usable_manifest()[0]}
+    if name not in files:
+        raise HTTPException(404, "image not in the manifest")
+    return Response(tryon.clean_product_png(name), media_type="image/png",
+                    headers={"Cache-Control": "private, max-age=3600"})
 
 
 # ---------------------------------------------------------------------------
@@ -265,7 +272,7 @@ def escalate(req: EscalateRequest) -> dict:
 def audit_turn(turn_id: Optional[str] = None, limit: int = Query(30, ge=1, le=200)) -> dict:
     if turn_id:
         return {"turn_id": turn_id, "events": audit.turn_events(turn_id)}
-    return {"turns": audit.list_turns(limit), "cost": audit.cost_summary(), "nl_cost": audit.nl_cost_summary(),
+    return {"turns": audit.list_turns(limit), "cost": audit.cost_summary(), "nl_cost": audit.nl_cost_summary(), "tryon_cost": {**audit.tryon_cost_summary(tryon.prompt_version()), "prompt_version": tryon.prompt_version()},
             "spend_split": audit.spend_split(), "tickets": audit.list_tickets(20)}
 
 
@@ -275,6 +282,7 @@ def admin_status(session_id: Optional[str] = None) -> dict:
     return {"killswitch": audit.killswitch_on(), "caps": caps, "spend_split": audit.spend_split(session_id),
             "nl_search_model": config.OPENAI_NL_SEARCH_MODEL, "chat_model": config.OPENAI_CHAT_MODEL,
             "moderation_model": config.OPENAI_MODERATION_MODEL, "pricing_source": C.PRICING_SOURCE,
+            "image_model": config.OPENAI_IMAGE_MODEL, "tryon_caps": tryon.caps_status(session_id or "-"),
             "assistant_available": config.openai_key_present()}
 
 
@@ -331,7 +339,9 @@ def redteam_run(req: RedTeamRequest) -> dict:
     known = {c.id for c in redteam.load_cases()}
     if req.case_ids and not set(req.case_ids) <= known:
         raise HTTPException(404, f"unknown case ids {sorted(set(req.case_ids) - known)}")
-    return redteam.run_all(get_llm(), runs=req.runs, case_ids=req.case_ids)
+    wanted = [c for c in redteam.load_cases() if not req.case_ids or c.id in req.case_ids]
+    image_client = get_image_client() if any(c.type == "tryon" for c in wanted) else None
+    return redteam.run_all(get_llm(), runs=req.runs, case_ids=req.case_ids, image_client=image_client)
 
 
 # ---------------------------------------------------------------------------
@@ -375,3 +385,78 @@ def product_jsonld(sku_id: str, mode: Mode = "turnaround") -> dict:
     if ld is None:
         raise HTTPException(404, "no JSON-LD in Failing mode")
     return ld
+
+
+# ---------------------------------------------------------------------------
+# M5: virtual try-on, "AI styling preview" (§7)
+# ---------------------------------------------------------------------------
+_IMAGE: Optional[ImageClient] = None
+_TRYON_MAX_BODY = C.TRYON_MAX_UPLOAD_BYTES + 64 * 1024        # photo limit + room for the form fields
+
+
+def get_image_client() -> ImageClient:
+    global _IMAGE
+    if _IMAGE is None:
+        if not config.openai_key_present():
+            raise HTTPException(503, "try-on unavailable: no OpenAI key configured")
+        _IMAGE = OpenAIImageClient()
+    return _IMAGE
+
+
+def set_image_client(client: Optional[ImageClient]) -> None:
+    global _IMAGE
+    _IMAGE = client
+
+
+@app.get("/api/tryon/config")
+def tryon_config(session_id: Optional[str] = None) -> dict:
+    return {"caption": C.TRYON_CAPTION, "consents": C.TRYON_CONSENTS, "allowed_skus": C.TRYON_ALLOWED_SKUS,
+            "excluded": C.TRYON_EXCLUDED_SKUS, "max_upload_mb": C.TRYON_MAX_UPLOAD_BYTES // (1024 * 1024),
+            "formats": ["jpg", "png"], "max_long_edge_px": C.TRYON_MAX_LONG_EDGE_PX, "model": config.OPENAI_IMAGE_MODEL,
+            "quality": C.TRYON_QUALITY_DEV, "caps": tryon.caps_status(session_id or "-"),
+            "pricing_source": C.IMAGE_PRICING_SOURCE}
+
+
+@app.get("/api/tryon/eligibility")
+def tryon_eligibility(sku_id: str, session_id: str, color_code: Optional[str] = None) -> dict:
+    return tryon.eligibility(sku_id, color_code or None, session_id)
+
+
+def _refused(reason: str, status: int = 400) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"ok": False, "image": None, "caption": C.TRYON_CAPTION,
+                        "refused": {"reason": reason, "message": tryon.MESSAGES.get(reason, reason), "check": "tryon:upload"}})
+
+
+@app.post("/api/tryon")
+async def tryon_route(request: Request):
+    """multipart: photo, sku_id, color_code, consents (JSON {adult, own_photo, processing}), session_id, note.
+    The body is read into memory with a hard size limit and parsed in memory: nothing touches the disk."""
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > _TRYON_MAX_BODY:
+        return _refused("too_large", 413)
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf += chunk
+        if len(buf) > _TRYON_MAX_BODY:
+            return _refused("too_large", 413)
+    try:
+        parts = tryon.parse_multipart(bytes(buf), request.headers.get("content-type", ""))
+    except tryon.MultipartError:
+        return _refused("bad_format", 400)
+    finally:
+        buf.clear()
+    text = lambda k: parts[k]["data"].decode("utf-8", "replace").strip() if k in parts else ""
+    sku_id, session_id = text("sku_id"), text("session_id")
+    if not sku_id or not (8 <= len(session_id) <= 64) or "photo" not in parts:
+        return _refused("bad_format", 400)
+    try:
+        consents = json.loads(text("consents") or "{}")
+        consents = {k: consents.get(k) is True for k in C.TRYON_CONSENTS}
+    except ValueError:
+        consents = {}
+    photo = parts.pop("photo")["data"]
+    result = await run_in_threadpool(tryon.run, get_image_client(), photo=photo, sku_id=sku_id,
+                                     color_code=text("color_code") or None, consents=consents,
+                                     session_id=session_id, note=text("note") or None)
+    del photo, parts
+    return result

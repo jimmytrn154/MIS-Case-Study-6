@@ -127,8 +127,15 @@ def _finish(log, turn_id, session_id, output: dict, verdicts: list[dict], cost: 
         ticket = ({"ticket_id": existing[-1]["payload"]["ticket_id"], "queue": existing[-1]["payload"]["queue"]}
                   if existing else audit.create_ticket(esc["queue"], esc["reason"], source="agent_output",
                                                       session_id=session_id, turn_id=turn_id))
-    log("final", {"output": output, "blocked_then_replaced": replaced is not None and output["answer"] == gateway.SAFE_ANSWER,
+    # generate_tryon (§7): if the tool said the shopper may try the product on, ask the UI to open the consent window.
+    ui_action = None
+    for e in audit.turn_events(turn_id):
+        if e["kind"] == "tool_result" and e["payload"].get("name") == "generate_tryon":
+            r = e["payload"].get("result") or {}
+            if r.get("action") == "open_tryon":
+                ui_action = {"type": "open_tryon", "sku_id": r["sku_id"], "color_code": r.get("color_code")}
+    log("final", {"output": output, "ui_action": ui_action, "blocked_then_replaced": replaced is not None and output["answer"] == gateway.SAFE_ANSWER,
                   "original_text": replaced, "ticket": ticket, "turn_cost_usd": round(cost, 6)})
-    return {"turn_id": turn_id, "output": output, "guards": verdicts, "any_block": blocked,
+    return {"turn_id": turn_id, "output": output, "ui_action": ui_action, "guards": verdicts, "any_block": blocked,
             "retried": replaced is not None, "ticket": ticket, "cost_usd": round(cost, 6),
             "caps": gateway.cost_cap_status(session_id), "killswitch": audit.killswitch_on()}

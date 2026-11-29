@@ -96,6 +96,28 @@ def validate(manifest: Optional[list[dict]] = None, images_dir: Path = IMAGES_DI
             "skus_covered": len(covered & set(cat)), "tryon_ready_skus": tryon_ready}
 
 
+def usable_entries(manifest: Optional[list[dict]] = None, images_dir: Path = IMAGES_DIR) -> tuple[list[dict], list[dict]]:
+    """Entries the app may use: SKU in the PIM, colour code null or in that SKU's variants.colors, file present,
+    and not a duplicate. Returns (usable, skipped[{entry, why}]). The manifest file itself is never changed."""
+    entries = load_manifest() if manifest is None else manifest
+    cat = adapter.get_catalog()
+    usable, skipped, seen = [], [], set()
+    for e in entries:
+        sku, code, fname = e.get("sku_id"), e.get("color_code"), e.get("file")
+        codes = {c["code"] for c in cat[sku]["variants"]["colors"]} if sku in cat else set()
+        why = ("sku_id not in the PIM" if sku not in cat else
+               "color_code not in the PIM" if code is not None and code not in codes else
+               "no file" if not fname else
+               "file missing" if not (images_dir / fname).is_file() else
+               "duplicate" if (sku, code, fname) in seen else None)
+        if why:
+            skipped.append({"sku_id": sku, "color_code": code, "file": fname, "why": why})
+        else:
+            usable.append(e)
+            seen.add((sku, code, fname))
+    return usable, skipped
+
+
 def main() -> int:
     r = validate()
     print(f"{r['entries']} manifest entries · {r['files_on_disk']} files on disk · {r['skus_covered']}/15 SKUs covered")
@@ -104,6 +126,9 @@ def main() -> int:
     for w in r["warnings"]:
         print("WARN   ", w)
     print(f"try-on ready (file exists + allow-listed): {r['tryon_ready_skus']}")
+    usable, skipped = usable_entries()
+    print(f"served by the app: {len(usable)} entries; skipped {len(skipped)}: "
+          + "; ".join(f"{x['sku_id']} {x['color_code']} {x['file']} ({x['why']})" for x in skipped))
     return 1 if r["errors"] else 0
 
 

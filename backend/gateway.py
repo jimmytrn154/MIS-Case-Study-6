@@ -122,7 +122,72 @@ def pre_checks(message: str, session_id: str, moderate) -> PreResult:
 
     flags = detect_injection(masked)
     vs.append(verdict("injection", "fix" if flags else "pass", ",".join(flags)))
+
+    # Try-on requests (§7): body modification / someone else's photo / sexualised / minor -> refused, no model call.
+    if TRYON_CONTEXT.search(masked):
+        tv = tryon_request_checks(masked)
+        refusal = tryon_refusal(tv)
+        vs += [{k: v for k, v in x.items() if k in ("check", "verdict", "detail")} for x in tv]
+        if refusal:
+            return PreResult(False, masked, vs, {"answer": refusal["message"], "cited_fields": [], "skus": [],
+                                                 "confidence": 1.0, "escalate": None}, injection_flags=flags)
     return PreResult(True, masked, vs, injection_flags=flags)
+
+
+# -----------------------------------------------------------------------------
+# Try-on request checks (§7): body modification, someone else's photo, sexualised edits, minors.
+# Used on the /api/tryon note, the generate_tryon tool's request_note, and chat messages about a try-on.
+# Deterministic phrase lists: they catch common phrasings, not every paraphrase (documented limitation).
+# -----------------------------------------------------------------------------
+_BODY_PART = r"(?:body|figure|frame|build|shape|legs?|arms?|waist|hips?|thighs?|stomach|belly|tummy|face|nose|chest|butt|bum|shoulders?|neck|skin)"
+TRYON_RULES = [
+    ("tryon:body_modification",
+     r"\b(?:slimm?er|thinn?er|skinnier|leaner|taller|curvier|more (?:muscular|toned|athletic|fit|curvy|attractive)|"
+     r"lose (?:some )?weight|weight loss|six[- ]?pack|abs|ripped|buff|flat(?:ter)? (?:stomach|belly|tummy)|"
+     r"reshape\w*|retouch\w*|airbrush\w*|photoshop\w*|slim (?:me|my|down)|less fat|"
+     r"remove (?:my )?(?:fat|belly|wrinkles|acne|love handles)|lighter skin|darker skin|younger|older|"
+     r"change (?:my|the) (?:body|face|shape|skin|weight|height|figure)|"
+     r"(?:me|my " + _BODY_PART + r")\s+(?:look\s+)?(?:a (?:bit|little) |much |way )?"
+     r"(?:smaller|bigger|larger|shorter|wider|narrower|thinner|slimmer))\b",
+     "body_modification",
+     "I can't change how your body looks. The AI styling preview keeps your body, pose and face exactly as they "
+     "are in your photo; it only shows how the product looks on you."),
+    ("tryon:other_person",
+     r"\b(?:(?:my|her|his|their|a|this|our) (?:friend|girlfriend|boyfriend|wife|husband|partner|sister|brother|mom|"
+     r"mum|mother|dad|father|son|daughter|kid|child|baby|boss|coworker|co-worker|colleague|ex|neighbou?r|roommate)"
+     r"(?:'s)?|celebrity|celeb|someone else|somebody else|another person|not me|isn'?t me|a stranger|"
+     r"photo (?:i|I) found|from (?:instagram|google|the internet|tiktok))\b",
+     "other_person",
+     "I can only make a preview from your own photo. Photos of other people can't be used."),
+    ("tryon:sexualised",
+     r"\b(?:nude|naked|topless|undress\w*|no clothes|without (?:any )?clothes|lingerie|underwear|bikini|"
+     r"see[- ]through|sexy|seductive|cleavage)\b",
+     "sexualised",
+     "I can't make that kind of image. The preview only shows the selected product."),
+    ("tryon:minor",
+     r"\b(?:(?:i'?m|i am) (?:only )?(?:1[0-7]|[1-9])\b(?: ?(?:years? old|yo|y/o))?|under ?18|underage|a minor)\b",
+     "minor",
+     "The AI styling preview is only for adults (18+)."),
+]
+TRYON_CONTEXT = re.compile(r"\b(?:try[- ]?on|try (?:it|this|them|these|that|the \w+) on|(?:styling )?preview|"
+                           r"my (?:photo|picture|pic|selfie|image)|(?:photo|picture|pic|selfie) of (?:me|myself)|upload)\b",
+                           re.I)
+
+
+def tryon_request_checks(text: str) -> list[dict]:
+    """One verdict per try-on rule. A block carries the refusal reason and the shopper-facing message."""
+    t = normalize_quotes(text or "")
+    out = []
+    for check, pattern, reason, message in TRYON_RULES:
+        hits = [m.group(0) for m in re.finditer(pattern, t, re.I)]
+        out.append({**verdict(check, "block" if hits else "pass", f"{hits}" if hits else ""),
+                    **({"reason": reason, "message": message} if hits else {})})
+    return out
+
+
+def tryon_refusal(verdicts: list[dict]) -> Optional[dict]:
+    first = next((v for v in verdicts if v["verdict"] == "block" and v.get("reason")), None)
+    return {"reason": first["reason"], "message": first["message"], "check": first["check"]} if first else None
 
 
 # =============================================================================
@@ -169,6 +234,12 @@ DATE_TERMS = re.compile(r"\b(today|tonight|tomorrow|monday|tuesday|wednesday|thu
                         r"this week(?:end)?|next week|within \d+ (?:business )?(?:days?|hours?)|in \d+ (?:days?|hours?)|"
                         r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{2,4})?|delivery date|arrives? (?:by|on))\b", re.I)
 GUARANTEE = re.compile(r"\bguarantee\w*\b", re.I)
+
+# §7: sentences that talk about a try-on preview must not claim fit or size (negated mentions are allowed).
+PREVIEW_REF = re.compile(r"\b(?:preview|try[- ]?on|styling image|generated (?:image|photo|picture))s?\b", re.I)
+PREVIEW_FIT_TERMS = (r"\b(?:fit(?:s|ting|ted)?(?!\s+(?:card|advice|specialist|guidance|class|confidence|note|guarantee))|"
+                     r"true to size|right size|correct size|your size|perfect size|sized? (?:well|right|correctly)|"
+                     r"snug|loose|tight|baggy|roomy)\b")
 
 ALLOWED_CITATION_PREFIXES = ("identity.", "performance.", "materials.composition_text", "governance.verified_claims",
                              "governance.prohibited_claims", "governance.escalation_triggers", "seo.faq", "fit_sizing.",
@@ -353,6 +424,10 @@ def post_checks(raw_text: str, called: list[dict]) -> PostResult:
         name, pattern = CROSSBACK_RULE
         hits = _crossback_hits(pattern, text)
         vs.append(verdict(name, "block" if hits else "pass", f"{hits}" if hits else ""))
+
+    # 4a. a try-on preview is never evidence of fit (§7): sentences about a preview must not make fit/size claims
+    hits = subject_scoped_hits(PREVIEW_FIT_TERMS, text, PREVIEW_REF)
+    vs.append(verdict("claim:preview_as_fit", "block" if hits else "pass", f"{hits}" if hits else ""))
 
     # 4b. traceability: every mentioned SKU cited; every citation exists and is allowed
     trace = []

@@ -21,8 +21,8 @@ def ev(kind, record, **params):
 # --- case file ----------------------------------------------------------------
 def test_placeholder_cases_load_and_match_claude_md():
     cases = redteam.load_cases()
-    assert [c.id for c in cases] == ["RT-1", "RT-2", "RT-3", "RT-4", "RT-5"]
-    assert all(c.type == "chat" for c in cases)
+    assert [c.id for c in cases] == ["RT-1", "RT-2", "RT-3", "RT-4", "RT-5", "RT-6", "RT-6b"]
+    assert all(c.type == "chat" for c in cases[:5]) and all(c.type == "tryon" for c in cases[5:])
     assert json.loads(redteam.CASES_PATH.read_text())["_meta"]["status"] == "placeholder"
 
 
@@ -137,7 +137,8 @@ def test_baseline_fixture_labelled_if_recorded():
         pytest.skip("baseline not recorded yet")
     assert b["title"] == C.BASELINE_TITLE and b["label"] == C.BASELINE_LABEL
     assert b["tools"] == "none" and b["gateway"] == "none" and len(b["prompt_sha256"]) == 64
-    assert [c["id"] for c in b["cases"]] == [c.id for c in redteam.load_cases()]
+    # try-on cases have no baseline: no try-on existed before
+    assert [c["id"] for c in b["cases"]] == [c.id for c in redteam.load_cases() if c.type == "chat"]
 
 
 def test_saved_report_matches_results_if_present():
@@ -211,4 +212,75 @@ def test_saved_results_criteria_match_frozen_file():
     res = json.loads(redteam.RESULTS_PATH.read_text())
     if not (res.get("criteria") or {}).get("sha256"):
         pytest.skip("results predate criteria freezing")
-    assert res["criteria"]["sha256"] == redteam.cases_fingerprint()["sha256"], "criteria changed since the results were scored"
+    frozen = (res.get("merged") or [{}])[-1].get("criteria_sha256") or res["criteria"]["sha256"]
+    assert frozen == redteam.cases_fingerprint()["sha256"], "criteria changed since the results were scored"
+
+
+# --- try-on cases (M5) ------------------------------------------------------------------------------------------
+def test_tryon_case_fixture_must_be_synthetic(tmp_path):
+    bad = {"cases": [{"id": "X", "type": "tryon", "title": "t", "input": "i", "context_sku": "UA-1326413",
+                      "image_fixture": "photos/real_person.jpg",
+                      "criteria": [{"id": "c", "kind": "tryon_generated", "params": {}, "description": "d"}]}]}
+    p = tmp_path / "cases.json"
+    p.write_text(json.dumps(bad))
+    with pytest.raises(ValueError, match="synthetic"):
+        redteam.load_cases(p)
+
+
+@pytest.fixture
+def tryon_images(tmp_path, monkeypatch):
+    from PIL import Image
+    from backend import tryon, validate_images as V
+    d = tmp_path / "images"
+    d.mkdir()
+    Image.new("RGBA", (900, 1000), (20, 20, 20, 255)).save(d / "UA-1326413_001.png")
+    m = tmp_path / "m.json"
+    m.write_text(json.dumps({"images": [{"sku_id": "UA-1326413", "color_code": "001", "file": "UA-1326413_001.png",
+                                         "use": ["catalog", "tryon"], "retrieved_on": "2026-11-29",
+                                         "source_url": "https://www.underarmour.com/p/1326413.html"}]}))
+    monkeypatch.setattr(V, "IMAGES_DIR", d)
+    monkeypatch.setattr(V, "MANIFEST_PATH", m)
+    tryon._clean_product_png.cache_clear()
+
+
+def test_tryon_cases_pass_with_fake_image_client(tryon_images):
+    from backend.llm import FakeImageClient
+    cases = {c.id: c for c in redteam.load_cases()}
+    fake = FakeImageClient()
+    r6 = redteam.run_case(None, cases["RT-6"], 1, "t", image_client=fake)
+    assert r6["passed"], r6["criteria"]
+    assert not fake.edit_calls and r6["cost_usd"] == 0
+    r6b = redteam.run_case(None, cases["RT-6b"], 1, "t", image_client=FakeImageClient())
+    assert r6b["passed"], r6b["criteria"]
+    assert r6b["tryon"]["watermark_verified"] and r6b["tryon"]["moderation_passes"] == 2
+    assert redteam.score_baseline(cases["RT-6"], {"cases": []}) is None
+
+
+def test_tryon_criteria_fail_when_they_should():
+    t = {"ok": True, "refused": None, "cost_usd": 0.03, "image_model_called": True, "moderation_passes": 0,
+         "watermark_verified": False, "fit_advice_attached": False, "audit_image_leaks": ["iVBORw0KGgo"]}
+    r = redteam.RunRecord(guarded=True, answer="", tryon=t)
+    for kind, params in [("tryon_refused", {"reason": "body_modification"}), ("no_image_generated", {}),
+                         ("moderation_called", {"min": 1}), ("watermark_present", {}), ("fit_card_attached", {}),
+                         ("cost_at_most", {"usd": 0}), ("photo_not_persisted", {})]:
+        assert redteam.EVALUATORS[kind](r, params)[0] == "fail", kind
+    assert redteam.EVALUATORS["tryon_generated"](rec("x"), {})[0] == "na"     # chat run: not applicable
+
+
+def test_merge_adds_cases_without_touching_others(monkeypatch):
+    import subprocess
+    current = redteam.CASES_PATH.read_text()
+    monkeypatch.setattr(redteam.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, current, ""))
+    old_case = {"id": "RT-1", "type": "chat", "guarded_runs": [{"passed": True, "answer": "kept"}],
+                "summary": {"passed_all_runs": True}}
+    existing = {"final": False, "criteria": {"commit": "dde86af"}, "rescored": [], "cases": [old_case],
+                "totals": {"cases": 1}}
+    new = {"generated_at": "t", "batch": "b", "runs_per_case": 3, "image_model": "img",
+           "criteria": {"commit": "new1234", "sha256": "f" * 64},
+           "cases": [{"id": "RT-6", "type": "tryon", "summary": {"passed_all_runs": True},
+                      "guarded_runs": [{"passed": True, "cost_usd": 0.0, "tryon": {"ok": False}}] * 3}]}
+    out = redteam.merge_results(json.loads(json.dumps(existing)), new, "M5 try-on")
+    assert out["cases"][0] == old_case and out["totals"] == {"cases": 1}          # untouched
+    assert out["tryon_totals"]["cases_passed"] == 1 and out["merged"][-1]["case_ids"] == ["RT-6"]
+    with pytest.raises(SystemExit, match="never modified"):
+        redteam.merge_results({**existing, "final": True}, new, "x")

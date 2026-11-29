@@ -53,6 +53,7 @@ function citationLabel(field: string) {
 
 function AssistantAnswer({ res }: { res: ChatResponse }) {
   const products = useStore((s) => s.products);
+  const openTryon = useStore((s) => s.openTryon);
   const o = res.output;
   return (
     <div data-rule="gateway.post_checks"
@@ -75,6 +76,13 @@ function AssistantAnswer({ res }: { res: ChatResponse }) {
           <strong>Handing you over to {QUEUE_LABEL[o.escalate.queue]}.</strong>
           {res.ticket && <> Reference {res.ticket.ticket_id}.</>}
         </div>
+      )}
+      {res.ui_action?.type === "open_tryon" && (
+        <button onClick={() => openTryon(res.ui_action!.sku_id, res.ui_action!.color_code)}
+                data-rule="tools.generate_tryon"
+                className="mt-2 block rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">
+          Open AI styling preview
+        </button>
       )}
       <Link to={`/audit?turn=${res.turn_id}`} className="mt-2 inline-block text-[11px] text-slate-500 underline">
         Audit trail

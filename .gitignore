@@ -35,5 +35,14 @@ docs/reference/
 # Playwright MCP output (logs, local screenshots)
 .playwright-mcp/
 
-# UA product photos: kept local until the team decides whether to commit them (copyright)
+# UA product photos: kept local and never committed (copyright; repo owner decision 29 Nov 2026)
 backend/data/images/
+
+# Try-on (§7): shopper/team source photos must never be committed. Only watermarked PNG previews + JSON metadata
+# may live in frontend/replay/fixtures/tryon/ (checked by backend/tests/test_tryon.py).
+frontend/replay/fixtures/tryon/*.jpg
+frontend/replay/fixtures/tryon/*.jpeg
+frontend/replay/fixtures/tryon/*.heic
+frontend/replay/fixtures/tryon/*.webp
+**/tryon_source*
+**/consent_form*

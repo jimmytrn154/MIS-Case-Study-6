@@ -245,9 +245,61 @@ JSONLD_AVAILABILITY_NOTE = "simulated (prototype; no live inventory)"
 
 
 # ---------------------------------------------------------------------------
-# M5 (planned): try-on allow-list (CLAUDE.md §7)
+# M5: virtual try-on, "AI styling preview" (CLAUDE.md §7). Appearance, not fit.
 # ---------------------------------------------------------------------------
 TRYON_ALLOWED_SKUS = ["UA-1326413", "UA-1379757", "UA-1382620", "UA-1388823", "UA-1375127",
                       "UA-3026175", "UA-3026179", "UA-3027523", "UA-1384672", "UA-1376700"]
 TRYON_EXCLUDED_SKUS = {"UA-1386424": "sports bra", "UA-1366072": "compression", "UA-1384001": "compression",
                        "UA-6003983": "compression", "UA-1377043": "unverified (no price)"}
+# Product photos that must never be sent to the image model, keyed by file (repo owner decision 2026-11-29).
+# The Swacket's only photo shows a real human model; try-on turns on by itself once a garment-only photo
+# (a different file) is added to images_manifest.json with use "tryon".
+TRYON_PHOTO_BLOCKED = {"UA-1375127_main.png": "on-model photo (a real person); waiting for a garment-only photo"}
+
+# Image model (repo owner decision 2026-11-29). Probed 2026-11-29 with a synthetic silhouette + product photo:
+#   gpt-image-2.6-flare: multi-image edit works, but the docs list no dated snapshot (alias only), so it cannot be
+#   pinned; 664 output tokens at low quality ($0.0450). gpt-image-2.5-flare-2026-09-08: works, pinned snapshot,
+#   158 output tokens at low ($0.0298). Chosen: the pinned 2.5 snapshot (reproducible red-team results).
+DEFAULT_IMAGE_MODEL = "gpt-image-2.5-flare-2026-09-08"
+IMAGE_PRICING_SOURCE = ("developers.openai.com/api/docs/models/gpt-image-2.5-flare and /api/docs/pricing "
+                        "(Images API, Standard tier), retrieved 2026-11-29")
+# USD per 1M tokens, Images API (cached rates apply only via the Responses API, so they are not used here).
+IMAGE_MODEL_PRICES_USD_PER_1M = {
+    "gpt-image-2.5-flare-2026-09-08": {"text_input": 5.00, "image_input": 8.00, "image_output": 30.00},
+    "gpt-image-2.5-flare": {"text_input": 5.00, "image_input": 8.00, "image_output": 30.00},
+    "gpt-image-2.6-flare": {"text_input": 5.00, "image_input": 8.00, "image_output": 30.00},
+}
+TRYON_SIZE = "1024x1536"                 # portrait output
+TRYON_QUALITY_DEV = "low"                # development and live demo (repo owner decision 2026-11-29)
+TRYON_QUALITY_RECORDING = "medium"       # replay recordings
+TRYON_QUALITIES = ("low", "medium")
+# Pre-call estimate used only for the daily-cap check; the logged cost comes from the returned token usage.
+# Values = measured means from the audit log (README "Cost of running"), rounded up.
+TRYON_COST_ESTIMATE_USD = {"low": 0.035, "medium": 0.04}
+
+# Caps (repo owner decision 2026-11-29): separate from the chat caps; env may override (config.py).
+MAX_TRYON_PER_SESSION = 3
+TRYON_DAILY_BUDGET_USD = 10.00
+
+# Upload rules (§7)
+TRYON_MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+TRYON_MAX_LONG_EDGE_PX = 1536
+TRYON_UPLOAD_FORMATS = {"JPEG": "image/jpeg", "PNG": "image/png"}
+
+TRYON_CAPTION = "AI styling preview — not a fit or size guarantee"
+TRYON_CONSENTS = {
+    "adult": "I am 18+",
+    "own_photo": "This is my own photo",
+    "processing": ("I consent to processing. This prototype does not store your photo; "
+                   "it is sent to OpenAI to create the preview."),
+}
+# Prompt v2 (E-27): v1 let the model replace a plain silhouette with a photoreal person and add clothes/shoes in 3 of
+# 10 measurement previews; v2 ("edit image 1 ... do not replace ... add nothing else") kept the input in 4/4 retries.
+TRYON_PROMPT = (
+    "Edit image 1. Image 1 shows the person to dress; it may be a plain mannequin or silhouette. Keep every part of "
+    "image 1 that the product does not cover exactly as it is: the same head, face, skin, body outline, proportions, "
+    "pose and framing. Do not slim, enlarge, reshape or retouch the body or face. Do not replace image 1 with a "
+    "different or more realistic person, and do not add a face, hair or features that are not in image 1. Image 2 is "
+    "the product: put only this product on the person, keeping its own logos, colours and details. Do not add any "
+    "other clothing, shoes or accessories, and do not add text. Plain neutral light-grey background."
+)

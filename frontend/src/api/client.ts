@@ -1,7 +1,7 @@
 // Real API client. A mock client with the same interface serves recorded fixtures in M7 (replay mode).
 import type {
   AdminStatus, AuditEvent, AuditSummary, CatalogResponse, ChatResponse, FitAdvice, ImageEntry, Mode,
-  NLResult, ObservedFailures, Product, Queue, Quote, RouteResponse,
+  NLResult, ObservedFailures, Product, Queue, Quote, RouteResponse, TryOnConfig, TryOnEligibility, TryOnResult,
 } from "./types";
 
 export interface CartLine { sku_id: string; qty: number; fulfilment?: string }
@@ -61,6 +61,27 @@ export const api = {
   },
   auditSummary() {
     return http<AuditSummary>("/api/audit?limit=50");
+  },
+  tryonConfig(session_id: string) {
+    return http<TryOnConfig>(`/api/tryon/config?session_id=${encodeURIComponent(session_id)}`);
+  },
+  tryonEligibility(sku: string, colorCode: string | null, session_id: string) {
+    const qs = new URLSearchParams({ sku_id: sku, session_id, ...(colorCode ? { color_code: colorCode } : {}) });
+    return http<TryOnEligibility>(`/api/tryon/eligibility?${qs}`);
+  },
+  /** multipart upload; the photo goes straight to the backend, which keeps it in memory only. */
+  async tryon(form: { photo: File; sku_id: string; color_code: string | null; consents: Record<string, boolean>;
+                      session_id: string; note: string }): Promise<TryOnResult> {
+    const fd = new FormData();
+    fd.append("photo", form.photo);
+    fd.append("sku_id", form.sku_id);
+    fd.append("color_code", form.color_code ?? "");
+    fd.append("consents", JSON.stringify(form.consents));
+    fd.append("session_id", form.session_id);
+    fd.append("note", form.note);
+    const r = await fetch("/api/tryon", { method: "POST", body: fd });
+    if (!r.ok && r.status !== 400 && r.status !== 413) throw new Error(`POST /api/tryon → HTTP ${r.status}`);
+    return r.json() as Promise<TryOnResult>;
   },
   auditTurn(turn_id: string) {
     return http<{ turn_id: string; events: AuditEvent[] }>(`/api/audit?turn_id=${encodeURIComponent(turn_id)}`);

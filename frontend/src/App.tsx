@@ -6,6 +6,7 @@ import { DisclaimerBanner, Header, ScenarioBar } from "./components/Chrome";
 import { AuditPage } from "./pages/AuditPage";
 import { RedTeamPage } from "./pages/RedTeamPage";
 import { Inspector } from "./overlays/Inspector";
+import { TryOnModal } from "./components/TryOn";
 import { CartPage, CatalogPage, PostPurchasePage, ProductPage } from "./pages/Pages";
 import { useStore } from "./store/useStore";
 
@@ -37,6 +38,7 @@ export default function App() {
           </Routes>
         </main>
         <AssistantPanel />
+        <TryOnModal />
         <Inspector />
       </div>
     </HashRouter>

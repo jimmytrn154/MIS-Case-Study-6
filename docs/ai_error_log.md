@@ -228,3 +228,27 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
 - **Why it was wrong:** a styling preview must show the product as it is (§7: "dress them in the product only"). Removing product details misrepresents the item. The intended rule was "don't *add* text, logos or watermarks that aren't on the product", not "strip the product's own branding".
 - **How it was caught:** the coding agent compared the probe output with the product image before planning M5.
 - **Correction (for the M5 prompt template):** "Keep the garment from image 2 exactly as shown, including its colours, logos and details. Do not add any other text, logos or graphics." An M5 live check will compare a preview against its product image for this.
+
+## E-26 · 2026-11-29 · tryon.py watermark: caption drawn with a missing glyph
+- **What the AI produced:** the coding agent drew the watermark caption "AI styling preview — not a fit or size guarantee" with Pillow's built-in font. That font has no em dash, so every preview showed "AI styling preview ▯ not a fit or size guarantee", with a missing-glyph box in the mandated caption.
+- **Why it was wrong:** §7 requires this exact caption on every output. A garbled disclaimer looks broken and weakens the "not a fit guarantee" message. The automatic watermark check only looked for the band and the text chunk, so it passed.
+- **How it was caught:** the coding agent reviewed a contact sheet of the 10 live cost-measurement previews by eye.
+- **Correction:** `tryon.missing_glyphs()` detects characters the font can't draw. When the em dash is missing, the caption draws it as a line. A test asserts that the only missing glyph is the em dash and that it is never drawn as a box.
+
+## E-27 · 2026-11-29 · image model (app AI): replaced the input silhouette with a photoreal person
+- **What the AI produced:** with the first try-on prompt, `gpt-image-2.5-flare` produced 3 bad previews out of 10 (hoodie at both qualities, joggers at low). It replaced the plain synthetic silhouette with a photoreal man and added items that weren't the product (white T-shirt, trousers, sneakers). All five product photos were garment-only, so the model invented the person itself.
+- **Why it was wrong:** §7 says to keep the person's body shape, pose and identity unchanged and to dress them in the product only. On a real shopper photo, the same failure would show someone else's face or body, or extra clothing, as "you".
+- **How it was caught:** the coding agent reviewed a contact sheet of the measurement previews by eye. No automatic check exists for identity drift.
+- **Correction:** prompt v2 (`TRYON_PROMPT`, version `153fcba275`): "Edit image 1 … do not replace image 1 with a different or more realistic person … do not add any other clothing, shoes or accessories". On the two failing pairs it kept the input in 4/4 retries, and in all 10 re-measured previews and the UI preview. `input_fidelity="high"` was tried but isn't supported by this model (HTTP 400). Cost per preview is now logged with the prompt version, so the reported figures use the shipped prompt only. Listed as known limitation 7 in `agent_interface.md`.
+
+## E-28 · 2026-11-29 · RedTeamPage: re-scored note rendered empty (M4)
+- **What the AI produced:** the M4 red-team page read `res.rescored.at` and `res.rescored.reason`, but `rescored` is a list of entries. `.at` resolved to `Array.prototype.at`, so the header showed "re-scored  (same answers; )" with no date or reason.
+- **Why it was wrong:** the page must disclose when and why results were re-scored (the M4 decision on checker fixes).
+- **How it was caught:** the coding agent read the page code while adding the try-on cases in M5.
+- **Correction:** the page shows the latest re-score entry and lists merged cases ("added RT-6, RT-6b … other cases not re-run or re-scored"). The markdown report was always correct.
+
+## E-29 · 2026-11-29 · agent_interface.md: overstated preview count
+- **What the AI produced:** the coding agent first wrote that the new prompt "kept the input unchanged in 14/14 later previews".
+- **Why it was wrong:** the number wasn't counted from the evidence. 15 previews were checked by eye (4 retries, 10 re-measurements, 1 UI preview). 4 more (3 red-team RT-6b runs and 1 live test) were generated but not inspected.
+- **How it was caught:** the coding agent re-counted before publishing the doc.
+- **Correction:** the doc now says "all 15 later previews checked by eye" and lists them.

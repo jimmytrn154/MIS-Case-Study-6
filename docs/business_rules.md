@@ -201,3 +201,18 @@ Baseline assumptions (labelled benchmarks, used only in docs text, never in logi
 | Online apparel returns | 24.4% | Coresight |
 | All online returns | 19.3% | NRF 2025 |
 | AOV | $95 | team assumption |
+
+## 9. AI styling preview (virtual try-on)
+
+Appearance, not fit. Every preview is watermarked server-side with “AI styling preview — not a fit or size guarantee”, and the fit-advice card (section 5) is always shown next to it. The shopper's photo is processed in memory only: never written to disk, the logs or the audit database.
+
+| Rule | Value |
+|---|---|
+| Allowed products | UA-1326413 (UA Tech 2.0 Men's Short Sleeve), UA-1379757 (UA Rival Fleece Men's Hoodie), UA-1382620 (UA Launch Men's 7" Shorts), UA-1388823 (UA Unstoppable Men's Joggers), UA-1375127 (UA Storm Women's Swacket), UA-3026175 (UA Charged Assert 10 Men's Running Shoes), UA-3026179 (UA Charged Assert 10 Women's Running Shoes), UA-3027523 (UA Infinite Men's Running Shoes), UA-1384672 (UA Hustle 6.0 Backpack), UA-1376700 (UA Blitzing Low Men's Stretch Fit Cap) |
+| Excluded products | UA-1386424 (sports bra), UA-1366072 (compression), UA-1384001 (compression), UA-6003983 (compression), UA-1377043 (unverified (no price)) |
+| Product photos never sent to the model | UA-1375127_main.png: on-model photo (a real person); waiting for a garment-only photo |
+| Consents (all required) | I am 18+ · This is my own photo · I consent to processing. This prototype does not store your photo; it is sent to OpenAI to create the preview. |
+| Upload | JPG or PNG (checked by content), ≤ 8 MB, EXIF removed, long edge ≤ 1536 px |
+| Caps (separate from chat) | 3 previews per session; $10.00 per day |
+| Refused requests | body modification, someone else's photo, sexualised edits, under-18 (before any paid call) |
+| Image model | `gpt-image-2.5-flare-2026-09-08`, quality low (development) / medium (replay recordings), 1024x1536 |

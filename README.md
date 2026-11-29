@@ -64,6 +64,22 @@ backend/.venv/bin/python -m backend.redteam --runs 3   # writes docs/redteam_rep
 
 The unguarded baseline is a constructed naive assistant (same model, no tools or gateway). It is not UA's actual system.
 
+To add new cases without touching the saved ones (used for the try-on cases RT-6/RT-6b in M5):
+
+```bash
+backend/.venv/bin/python -m backend.redteam --case RT-6 --case RT-6b --runs 3 --merge "reason"
+```
+
+Try-on (CLAUDE.md §7). All test images are synthetic silhouettes generated in code; never use a photo of a real person for tests.
+
+```bash
+backend/.venv/bin/python -m backend.record_tryon --measure low --n 5      # cost per preview, from the audit log
+# Replay recordings: ONE consenting team member, photo kept OUTSIDE the repo, signed consent kept outside the repo
+backend/.venv/bin/python -m backend.record_tryon --photo /path/outside/repo/me.jpg --consent-ref CONSENT-ID
+```
+
+The recorder writes only watermarked previews and metadata to `frontend/replay/fixtures/tryon/`. It refuses an output that lacks the watermark, and it never writes the source photo.
+
 Known warning: the FastAPI test client prints a `StarletteDeprecationWarning` asking for `httpx2`. TODO: switch to `httpx2` later; it is left as-is for now by the repo owner's decision.
 
 ## Data
@@ -76,7 +92,11 @@ Known warning: the FastAPI test client prints a `StarletteDeprecationWarning` as
 
 ## Image credits
 
-Product images are added manually from underarmour.com for this non-commercial academic prototype. No images are scraped or hotlinked. The source URL and retrieval date for each image are recorded in `backend/data/images_manifest.json`. TODO(images): the team still needs to supply the images and the manifest.
+Product images are added manually from underarmour.com for this non-commercial academic prototype. No images are scraped or hotlinked. The source URL and retrieval date for each image are recorded in `backend/data/images_manifest.json`.
+
+- **The photos are kept local and git-ignored** (`backend/data/images/`), because they are UA's copyrighted images. Share them with the team outside git. Without them, the storefront shows neutral category tiles.
+- **The replay `.html` (M7) embeds these photos**, so it is for **private submission only**, not public posting.
+- The backend serves only valid manifest entries and strips EXIF/XMP/ICC metadata from every photo it serves or sends to the image model. `python -m backend.validate_images` lists any manifest problems; the manifest itself is never changed by code.
 
 ## Demo script
 
@@ -113,4 +133,11 @@ The draft caps in `constants.py` are $0.50 per session (about 37 turns at the me
 
 **NL search** (`gpt-6-luna`, M6): over 11 measured queries, the mean is **$0.000129** and the median is $0.000129 per query (max $0.000156). That's about 1% of a chat turn. NL search spend counts against the same session and daily caps as chat; the Audit page shows the split.
 
-Try-on cost: TODO(M5).
+**Try-on (AI styling preview, M5):** `gpt-image-2.5-flare-2026-09-08`, two input images (person + product), output 1024×1536. Billed per token: image input $8, text input $5 and image output $30 per 1M tokens. Measured over 5 previews per quality on synthetic silhouettes with the shipped prompt (`153fcba275`), 29 Nov 2026:
+
+| Quality | Mean cost per preview | Median | Mean latency | Output tokens |
+|---|---|---|---|---|
+| low (development, live demo) | **$0.0300** | $0.0300 | 7.6 s | 158 |
+| medium (replay recordings) | **$0.0356** | $0.0356 | 10.1 s | 343 |
+
+About $0.024 of each preview is the two input images (~3,050 image tokens), so quality changes the cost only a little. A preview at low quality costs about 3 chat turns. The try-on caps are separate from the chat caps: 3 previews per session and $10 per day (about 330 low-quality previews). Refused requests cost $0, because they are refused before any paid call. Moderation is free.

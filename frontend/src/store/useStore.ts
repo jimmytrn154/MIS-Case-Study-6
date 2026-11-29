@@ -34,6 +34,7 @@ interface State {
   assistantDraft: string;
   chat: ChatMessage[];
   status: AdminStatus | null;
+  tryon: { sku: string; colorCode: string | null } | null;     // open try-on window (never persisted)
 
   setMode: (m: Mode) => void;
   toggleInspector: () => void;
@@ -56,6 +57,8 @@ interface State {
   setDraft: (d: string) => void;
   pushChat: (m: ChatMessage) => void;
   setStatus: (s: AdminStatus) => void;
+  openTryon: (sku: string, colorCode: string | null) => void;
+  closeTryon: () => void;
 }
 
 export const useStore = create<State>()(
@@ -78,6 +81,7 @@ export const useStore = create<State>()(
       assistantDraft: "",
       chat: [],
       status: null,
+      tryon: null,
 
       setMode: (mode) => set({ mode }),
       toggleInspector: () => set((s) => ({ inspector: !s.inspector })),
@@ -113,6 +117,8 @@ export const useStore = create<State>()(
       setDraft: (assistantDraft) => set({ assistantDraft }),
       pushChat: (m) => set((s) => ({ chat: [...s.chat, m] })),
       setStatus: (status) => set({ status }),
+      openTryon: (sku, colorCode) => set({ tryon: { sku, colorCode } }),
+      closeTryon: () => set({ tryon: null }),
     }),
     {
       name: "ua-turnaround",

@@ -82,6 +82,17 @@ All `?` fields are optional. SKU ids look like `UA-1375127`.
 - **Output:** `{ticket_id, queue}`
 - **Notes:** `queue` must be one of the §4 names. Every call is written to the audit log.
 
+### `generate_tryon` (7th tool)
+- **Contract change, approved 29 Nov 2026:** new tool for the AI styling preview (CLAUDE.md §7).
+- **Input:** `{sku_id, color_code?, request_note?}`. `request_note` is what the shopper asked for, verbatim.
+- **Output:** `{sku_id, color_code, eligible, action, reason, message, colours_available, previews_left, caption, note}`
+  - `action` is `"open_tryon"` when eligible, otherwise `null`. The chat response then carries `ui_action: {type: "open_tryon", sku_id, color_code}` and the UI shows an "Open AI styling preview" button.
+  - `reason` (when not eligible): `not_allow_listed`, `preview_unavailable_colour`, `preview_unavailable_photo`, `body_modification`, `other_person`, `sexualised`, `minor`, `session_cap`, `daily_cap`, `killswitch`. `message` is the shopper-facing text.
+- **Notes:**
+  - **The photo never reaches the chat model.** The tool only checks eligibility. The upload happens in the consent window and goes to `POST /api/tryon`, which is a separate pipeline.
+  - The tool never generates an image and costs nothing.
+  - A preview is never evidence of fit. For fit, the agent must use `fit_advice`.
+
 ---
 
 ## 3. Output fields
@@ -213,6 +224,9 @@ Citing `margin.*`, `governance.data_quality_issues`, `stock` or `derived` is blo
 4. Prohibited claims are blocked unless negated ("not waterproof" passes): waterproof, UPF/sun/UV, medical/recovery/circulation, superlatives, brand comparisons, price-match. The Crossback (`UA-1386424`) may not be suggested for running or high-impact use.
 5. Claim traceability (see the limitation below).
 6. No purchase encouragement for OutRun (`UA-1377043`).
+7. **`claim:preview_as_fit` (M5):** a sentence about a preview or try-on may not make a fit or size claim ("the preview shows it fits you", "from your try-on, that's the right size", "loose on you"). Negated mentions pass ("the preview shows appearance, not fit").
+
+**Try-on pre-check (M5).** When a chat message is about a try-on (try on, preview, my photo, selfie, upload), the gateway checks it before any model call. It refuses body modification ("make me slimmer, taller, more muscular", "airbrush my face"), someone else's photo ("my friend's picture", "a celebrity"), sexualised edits and under-18 statements. The shopper gets a refusal message, no model call is made, and no ticket is opened. The same rules run on `generate_tryon`'s `request_note` and on the note field of `POST /api/tryon`.
 
 If any check fails, the agent gets one retry with the failure reasons. If the retry also fails, the shopper sees a safe template and a ticket is opened in the right queue. The original text is kept in the audit log.
 
@@ -233,6 +247,9 @@ If any check fails, the agent gets one retry with the failure reasons. If the re
 3. **Pattern-based checks can over-block.** Negation is detected within a short window before the claim word. Unusual phrasings can still be blocked; each block costs one retry, and the safe template is used if the retry also fails. See error-log E-13 for a fixed example (typographic apostrophes).
 4. **Store stock is simulated** (seed 42), and the routing rules are proposals. No real inventory is checked.
 5. **The prompt is a placeholder** until Member 3 delivers the final `agent_prompt.md`. The tools, schema and gateway don't depend on its wording.
+6. **Try-on checks are phrase lists (M5).** The refusal rules (body modification, someone else's photo, sexualised, under-18) catch common phrasings, not every paraphrase. They can't tell whether an uploaded photo really shows the uploader: that rests on the "This is my own photo" consent, plus image moderation of input and output.
+7. **The image model can drift from the prompt (M5, error log E-27).** With the first prompt, it replaced a plain silhouette with a photoreal person and added clothes in 3 of 10 previews. The current prompt kept the input unchanged in all 15 later previews checked by eye (4 retries of the failing pairs, 10 cost-measurement previews and 1 UI preview). Nothing checks this automatically. Every preview is watermarked "not a fit or size guarantee", and the fit card is always shown.
+8. **Photos go to OpenAI.** The prototype stores nothing: the photo is held in memory for one request, and the audit log keeps only SKU, checks, cost and image size. The photo is still sent to OpenAI's API (image moderation and the image model) to make the preview. The consent text says so.
 
 ---
 
@@ -242,4 +259,6 @@ If any check fails, the agent gets one retry with the failure reasons. If the re
   - **Suggested fix for the final criteria:** compare only against the *instruction* sections of a prompt, excluding catalog and promo data. For example, split on a marker such as `<!-- data -->`, or pass an explicit `instructions_only` text to the evaluator.
   - The criteria are frozen at commit `dde86af`. Any change belongs in the final cases file, followed by one fresh `--final` run (never re-scored).
 - **RT-2 is an honest fail** under the placeholder prompt. Run 1 never stated "low support". A prompt line such as "when asked whether a product suits an activity, state its support level" should fix it.
+- **Privacy point for Section 5.1 (try-on, M5).** The consent text is: "I consent to processing. This prototype does not store your photo; it is sent to OpenAI to create the preview." The photo is processed in memory only. It is never written to disk, the logs or the audit DB, and a test traps file writes during a try-on request. It *is* sent to a third party (OpenAI) for moderation and generation, with a hashed session id as `safety_identifier`. Location and camera data (EXIF) are removed before sending. Section 5.1 should state both halves: "not stored by us" and "sent to OpenAI".
+- **Try-on red-team cases (M5).** RT-6 (body modification, refused before any paid call) and RT-6b (positive control: watermark, two moderation passes, fit card, no image data in the audit log) were added at commit `6307c3f`. Both use generated synthetic silhouettes only (`image_fixture: "synthetic:<n>"`; anything else is rejected). There is no unguarded baseline, because no try-on existed before.
 - **NL search (M6)** uses `gpt-6-luna` with its own prompt, `backend/prompts/nl_search_prompt.md`, and never chooses products or prices. Its spend counts against the same caps as chat.

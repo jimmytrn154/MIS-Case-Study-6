@@ -55,22 +55,49 @@ needs_photos = pytest.mark.skipif(not V.IMAGES_DIR.is_dir() or not any(V.IMAGES_
                                   reason="product photos are kept local (git-ignored)")
 
 
-@needs_photos
-def test_current_manifest_known_state():
-    """Team manifest as of 29 Nov: every SKU/colour/URL/allow-list check passes; the only errors are the two
-    colourway files the team listed but has not saved yet (TODO(images))."""
-    r = V.validate()
-    assert r["skus_covered"] == 15
-    assert all("does not exist" in e for e in r["errors"]), r["errors"]
-    assert sorted(e.split("'")[1] for e in r["errors"]) == ["UA-1326413_100.jpg", "UA-1388823_410.jpg"]
-    assert r["tryon_ready_skus"] == sorted(__import__("backend.constants", fromlist=["x"]).TRYON_ALLOWED_SKUS)
+def test_usable_entries_skip_invalid_and_duplicates(tiny_dir):
+    good = entry()
+    bad_colour = entry(sku_id="UA-1379757", color_code="001", file="UA-1375127_main.png",
+                       source_url="https://www.underarmour.com/p/1379757.html")
+    missing = entry(file="nope.png")
+    usable, skipped = V.usable_entries([good, good, bad_colour, missing], tiny_dir)
+    assert usable == [good]
+    assert sorted(x["why"] for x in skipped) == ["color_code not in the PIM", "duplicate", "file missing"]
 
 
 @needs_photos
-def test_manifest_endpoint_serves_only_existing_files():
+def test_current_manifest_served_entries_are_all_valid():
+    """The team's manifest (updated 29 Nov) has entries with colour codes not in the PIM, unsaved files and
+    duplicates (reported, never edited by code). The app serves only the valid entries, and those pass every check."""
+    usable, skipped = V.usable_entries()
+    assert V.validate(usable)["errors"] == []
+    served = V.validate(usable)
+    assert served["skus_covered"] == 15
+    assert served["tryon_ready_skus"] == sorted(__import__("backend.constants", fromlist=["x"]).TRYON_ALLOWED_SKUS)
+    assert all(x["why"] in ("color_code not in the PIM", "file missing", "duplicate") for x in skipped)
+
+
+@needs_photos
+def test_manifest_endpoint_serves_only_valid_entries():
     from fastapi.testclient import TestClient
     from backend.app import app
     with TestClient(app) as c:
         r = c.get("/api/images/manifest").json()
-    assert len(r["images"]) == 15 and r["skipped_missing_files"] == 2
+    usable, skipped = V.usable_entries()
+    assert r["images"] == usable and len(r["skipped"]) == len(skipped)
     assert all((V.IMAGES_DIR / e["file"]).is_file() for e in r["images"])
+
+
+@needs_photos
+def test_product_images_are_served_without_metadata():
+    import io
+    from fastapi.testclient import TestClient
+    from backend.app import app
+    usable, _ = V.usable_entries()
+    with TestClient(app) as c:
+        r = c.get(f"/images/{usable[0]['file']}")
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+        im = Image.open(io.BytesIO(r.content))
+        assert not im.getexif() and not {"exif", "xmp", "XML:com.adobe.xmp", "icc_profile"} & set(im.info)
+        assert c.get("/images/not-in-manifest.png").status_code == 404
+        assert c.get("/images/..%2Fimages_manifest.json").status_code == 404

@@ -19,7 +19,7 @@ from backend import constants as _C  # noqa: E402
 OPENAI_CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL") or _C.DEFAULT_CHAT_MODEL
 OPENAI_NL_SEARCH_MODEL = os.getenv("OPENAI_NL_SEARCH_MODEL") or _C.DEFAULT_NL_SEARCH_MODEL
 OPENAI_MODERATION_MODEL = os.getenv("OPENAI_MODERATION_MODEL") or _C.DEFAULT_MODERATION_MODEL
-OPENAI_IMAGE_MODEL = os.getenv("OPENAI_IMAGE_MODEL", "")   # TODO(confirm) in M5
+OPENAI_IMAGE_MODEL = os.getenv("OPENAI_IMAGE_MODEL") or _C.DEFAULT_IMAGE_MODEL
 
 AUDIT_DB_PATH = Path(os.getenv("AUDIT_DB_PATH") or (BACKEND_DIR / "audit.db"))
 PROMPTS_DIR = BACKEND_DIR / "prompts"
@@ -29,8 +29,9 @@ def cost_cap_override() -> bool:
     """Admin override for development days: CHAT_COST_CAP_OVERRIDE=1. Off by default."""
     return os.getenv("CHAT_COST_CAP_OVERRIDE", "0").strip().lower() in ("1", "true", "yes", "on")
 
-MAX_TRYON_PER_SESSION = int(os.getenv("MAX_TRYON_PER_SESSION", "3"))
-DAILY_BUDGET_USD = float(os.getenv("DAILY_BUDGET_USD", "10"))
+# Try-on caps (§7): separate from the chat caps. Defaults in constants.py; env may override.
+MAX_TRYON_PER_SESSION = int(os.getenv("MAX_TRYON_PER_SESSION") or _C.MAX_TRYON_PER_SESSION)
+DAILY_BUDGET_USD = float(os.getenv("DAILY_BUDGET_USD") or _C.TRYON_DAILY_BUDGET_USD)
 
 
 def openai_key_present() -> bool:

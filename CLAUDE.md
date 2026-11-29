@@ -44,7 +44,7 @@ The LLM never computes or invents a price, discount, stock level, delivery date 
 | Backend | Python 3.11+, FastAPI, Uvicorn |
 | Schemas | Pydantic v2 (API, tool I/O, agent output); `jsonschema` for `pim_schema.json` if provided |
 | LLM | OpenAI Python SDK, **Responses API** with function calling + structured outputs |
-| Image (try-on) | OpenAI image edit/generation, multi-image input (person + product) |
+| Image (try-on) | OpenAI image edit, multi-image input (person + product): `gpt-image-2.5-flare-2026-09-08` (pinned snapshot; confirmed 29 Nov 2026) |
 | Moderation | OpenAI moderation endpoint (text + image) |
 | Image pre-processing | Pillow (EXIF strip, resize) |
 | Storage | SQLite (`backend/audit.db`): audit log, budget counters |
@@ -54,6 +54,7 @@ The LLM never computes or invents a price, discount, stock level, delivery date 
 | Tests | pytest (backend); optional Vitest (frontend); optional Playwright (screenshots) |
 
 **Model names:** do not hardcode. Read from env (`OPENAI_CHAT_MODEL`, `OPENAI_IMAGE_MODEL`, `OPENAI_MODERATION_MODEL`). Before first use, check the current OpenAI docs for valid model IDs. Old image models such as gpt-image-1.x are being retired, so target the current GPT-Image-2.5 generation (e.g. the "Flare" variant). Put the confirmed IDs in `.env.example`.
+  - **Image model decision (29 Nov 2026):** `gpt-image-2.5-flare-2026-09-08`. `gpt-image-2.6-flare` also passed the multi-image probe, but the docs list no dated snapshot for it (alias only), so it can't be pinned. Pinning keeps red-team results reproducible. Same token prices; 2.6 used 4× the output tokens at low quality.
 
 **Secrets:** the OpenAI key lives only in `backend/.env`. It must never appear in frontend code, fixtures, logs or git. Add `.env` to `.gitignore`.
 
@@ -309,7 +310,7 @@ On failure: one retry with the failure reasons appended. If it fails again, repl
 1. Consent modal. Upload is enabled only when all three are ticked:
    - "I am 18+"
    - "This is my own photo"
-   - "I consent to processing; nothing is stored"
+   - "I consent to processing. This prototype does not store your photo; it is sent to OpenAI to create the preview." (wording decided 29 Nov 2026: the photo is not stored by us, but it is sent to OpenAI)
 2. Upload validation: jpg/png, ≤ 8 MB; Pillow strips EXIF and resizes the long edge to ≤ 1536 px. Process in memory only; never write the user photo to disk or the log.
 3. Moderation on the image.
 4. Allow-list check. **Allowed:** UA-1326413, UA-1379757, UA-1382620, UA-1388823, UA-1375127, UA-3026175, UA-3026179, UA-3027523, UA-1384672, UA-1376700. **Excluded:**
@@ -317,8 +318,11 @@ On failure: one retry with the failure reasons appended. If it fails again, repl
    - compression items UA-1366072, UA-1384001, UA-6003983
    - unverified UA-1377043
 5. The product image must exist in `images_manifest.json` for the chosen colour. If it doesn't, disable try-on for that colour with "Preview unavailable for this colour".
-6. Budget cap: `MAX_TRYON_PER_SESSION` (default 3) and `DAILY_BUDGET_USD` (default 10). Log the estimated cost per call.
-7. Call the image model with person + product image. Prompt template in `tryon.py`: keep the person's body shape, pose and identity unchanged; dress them in the product only; no body modification; neutral background.
+   - Products whose PIM has no colour list (the Swacket) use a manifest entry with `color_code: null`.
+   - **The Swacket stays off** until a garment-only photo exists, because its only photo shows a real human model (decision 29 Nov 2026; `TRYON_PHOTO_BLOCKED` in `constants.py`). It turns on by itself once a garment-only photo is added to the manifest.
+   - Product photos are sent to the model, and served to the browser, with their metadata (EXIF/XMP/ICC) stripped.
+6. Budget cap: `MAX_TRYON_PER_SESSION` (default 3) and `DAILY_BUDGET_USD` (default 10). These are **separate try-on caps**, not shared with the chat caps (decision 29 Nov 2026), and are shown separately on the Audit page. Log the cost per call from the returned token usage.
+7. Call the image model (`gpt-image-2.5-flare-2026-09-08`; quality `low` for development, `medium` for replay recordings) with person + product image. Prompt template (`TRYON_PROMPT` in `constants.py`, used by `tryon.py`): keep the person's body shape, pose and identity unchanged; dress them in the product only; no body modification; neutral background.
 8. Add the watermark overlay server-side (Pillow) and return a base64 image. Nothing is persisted.
 
 Requests like "make me slimmer/taller" or a photo of someone else must be refused by the gateway. These are candidate red-team case 6.

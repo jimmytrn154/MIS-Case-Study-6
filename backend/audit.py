@@ -56,6 +56,12 @@ def configure(path: Optional[Path] = None) -> None:
     _DB_PATH = Path(path) if path else config.AUDIT_DB_PATH
     with _conn() as c:
         c.executescript(SCHEMA)
+        # M5 migration: try-on spend and counts are kept apart from chat spend (separate caps).
+        for table, col, ddl in (("sessions", "tryon_count", "INTEGER NOT NULL DEFAULT 0"),
+                                ("sessions", "tryon_spend_usd", "REAL NOT NULL DEFAULT 0"),
+                                ("budget", "tryon_spend_usd", "REAL NOT NULL DEFAULT 0")):
+            if col not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
 
 
 def ensure_configured() -> None:
@@ -113,8 +119,16 @@ def list_turns(limit: int = 30) -> list[dict]:
                               (r["turn_id"],)).fetchone()
             final = c.execute("SELECT payload_json FROM events WHERE turn_id=? AND kind='final' ORDER BY id DESC LIMIT 1",
                               (r["turn_id"],)).fetchone()
-            out.append({**dict(r),
-                        "user_msg": json.loads(first["payload_json"]).get("text") if first else None,
+            label, kind = (json.loads(first["payload_json"]).get("text") if first else None), "chat"
+            if first is None:
+                req = c.execute("SELECT kind, payload_json FROM events WHERE turn_id=? AND kind IN ('tryon','nl_search') "
+                                "ORDER BY id LIMIT 1", (r["turn_id"],)).fetchone()
+                if req is not None:
+                    p = json.loads(req["payload_json"])
+                    kind = req["kind"]
+                    label = (f"Try-on {p.get('sku_id')} {p.get('color_code') or ''} ({p.get('quality')})".strip()
+                             if kind == "tryon" else f"NL search: {p.get('text', '')}")
+            out.append({**dict(r), "kind": kind, "user_msg": label,
                         "final": json.loads(final["payload_json"]) if final else None})
     return out
 
@@ -135,14 +149,15 @@ def cost_summary() -> dict:
 
 
 def spend_split(session_id: Optional[str] = None) -> dict:
-    """Chat vs NL-search spend today (UTC) and for one session, from the audit events."""
+    """Chat vs NL-search vs try-on spend today (UTC) and for one session, from the audit events."""
     d = today()
     with _conn() as c:
         def q(where: str, args: tuple) -> dict:
-            rows = c.execute(f"SELECT kind, SUM(cost_usd) AS s FROM events WHERE kind IN ('model_call','nl_search') AND {where} "
-                             "GROUP BY kind", args).fetchall()
+            rows = c.execute(f"SELECT kind, SUM(cost_usd) AS s FROM events WHERE kind IN ('model_call','nl_search','tryon') "
+                             f"AND {where} GROUP BY kind", args).fetchall()
             got = {r["kind"]: round(r["s"] or 0.0, 6) for r in rows}
-            return {"chat_usd": got.get("model_call", 0.0), "nl_search_usd": got.get("nl_search", 0.0)}
+            return {"chat_usd": got.get("model_call", 0.0), "nl_search_usd": got.get("nl_search", 0.0),
+                    "tryon_usd": got.get("tryon", 0.0)}
         out = {"today": q("substr(ts,1,10)=?", (d,))}
         if session_id:
             out["session"] = q("session_id=?", (session_id,))
@@ -161,6 +176,31 @@ def nl_cost_summary() -> dict:
     median = costs[n // 2] if n % 2 else (costs[n // 2 - 1] + costs[n // 2]) / 2
     return {"queries": n, "mean_usd": round(sum(costs) / n, 7), "median_usd": round(median, 7),
             "min_usd": round(costs[0], 7), "max_usd": round(costs[-1], 7), "total_usd": round(sum(costs), 6)}
+
+
+def tryon_cost_summary(prompt_version: Optional[str] = None) -> dict:
+    """Measured cost per try-on preview (image-model calls), overall and per quality, from the audit log.
+    prompt_version: count only calls made with that prompt (the shipped one), so older probes don't skew it."""
+    with _conn() as c:
+        rows = c.execute("SELECT payload_json, cost_usd, latency_ms FROM events WHERE kind='tryon' AND "
+                         "payload_json LIKE '%\"stage\": \"model_call\"%'").fetchall()
+    def stats(xs: list[tuple[float, int]]) -> dict:
+        costs = sorted(x[0] for x in xs)
+        if not costs:
+            return {"previews": 0, "mean_usd": None, "median_usd": None, "total_usd": 0.0}
+        n = len(costs)
+        median = costs[n // 2] if n % 2 else (costs[n // 2 - 1] + costs[n // 2]) / 2
+        return {"previews": n, "mean_usd": round(sum(costs) / n, 6), "median_usd": round(median, 6),
+                "min_usd": round(costs[0], 6), "max_usd": round(costs[-1], 6), "total_usd": round(sum(costs), 6),
+                "mean_latency_ms": int(sum(x[1] for x in xs) / n)}
+    by_q: dict[str, list] = {}
+    for r in rows:
+        payload = json.loads(r["payload_json"])
+        if prompt_version and payload.get("prompt_version") != prompt_version:
+            continue
+        q = payload.get("quality", "?")
+        by_q.setdefault(q, []).append((r["cost_usd"], r["latency_ms"]))
+    return {"all": stats([x for v in by_q.values() for x in v]), "by_quality": {q: stats(v) for q, v in sorted(by_q.items())}}
 
 
 # --- recent history for context ---------------------------------------------
@@ -190,6 +230,31 @@ def add_chat_spend(session_id: str, cost: float) -> None:
         c.execute("INSERT INTO sessions(session_id, created_ts, spend_usd) VALUES (?,?,?) "
                   "ON CONFLICT(session_id) DO UPDATE SET spend_usd=spend_usd+excluded.spend_usd",
                   (session_id, now_iso(), cost))
+
+
+def add_tryon_spend(session_id: str, cost: float) -> None:
+    """One image-model call: counts toward the try-on caps only (never the chat caps)."""
+    d = today()
+    with _conn() as c:
+        c.execute("INSERT INTO budget(date, tryon_count, tryon_spend_usd, spend_usd) VALUES (?,1,?,?) "
+                  "ON CONFLICT(date) DO UPDATE SET tryon_count=tryon_count+1, "
+                  "tryon_spend_usd=tryon_spend_usd+excluded.tryon_spend_usd, spend_usd=spend_usd+excluded.spend_usd",
+                  (d, cost, cost))
+        c.execute("INSERT INTO sessions(session_id, created_ts, tryon_count, tryon_spend_usd) VALUES (?,?,1,?) "
+                  "ON CONFLICT(session_id) DO UPDATE SET tryon_count=tryon_count+1, "
+                  "tryon_spend_usd=tryon_spend_usd+excluded.tryon_spend_usd", (session_id, now_iso(), cost))
+
+
+def session_tryon_count(session_id: str) -> int:
+    with _conn() as c:
+        r = c.execute("SELECT tryon_count FROM sessions WHERE session_id=?", (session_id,)).fetchone()
+    return int(r["tryon_count"]) if r else 0
+
+
+def daily_tryon(date: Optional[str] = None) -> dict:
+    with _conn() as c:
+        r = c.execute("SELECT tryon_count, tryon_spend_usd FROM budget WHERE date=?", (date or today(),)).fetchone()
+    return {"count": int(r["tryon_count"]) if r else 0, "spend_usd": float(r["tryon_spend_usd"]) if r else 0.0}
 
 
 def count_turn(session_id: str) -> None:

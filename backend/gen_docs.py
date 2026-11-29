@@ -223,6 +223,27 @@ def render() -> str:
     a("")
     a(_table(["Metric", "Value", "Source"], [[b["metric"], b["value"], b["source"]] for b in C.BENCHMARKS]))
     a("")
+
+    # --- Try-on -------------------------------------------------------------------
+    a("## 9. AI styling preview (virtual try-on)")
+    a("")
+    a(f"Appearance, not fit. Every preview is watermarked server-side with “{C.TRYON_CAPTION}”, and the fit-advice card "
+      "(section 5) is always shown next to it. The shopper's photo is processed in memory only: never written to disk, "
+      "the logs or the audit database.")
+    a("")
+    a(_table(["Rule", "Value"], [
+        ["Allowed products", ", ".join(f"{s} ({name[s]})" for s in C.TRYON_ALLOWED_SKUS)],
+        ["Excluded products", ", ".join(f"{s} ({why})" for s, why in C.TRYON_EXCLUDED_SKUS.items())],
+        ["Product photos never sent to the model", ", ".join(f"{f}: {why}" for f, why in C.TRYON_PHOTO_BLOCKED.items())],
+        ["Consents (all required)", " · ".join(C.TRYON_CONSENTS.values())],
+        ["Upload", f"JPG or PNG (checked by content), ≤ {C.TRYON_MAX_UPLOAD_BYTES // (1024 * 1024)} MB, EXIF removed, "
+                   f"long edge ≤ {C.TRYON_MAX_LONG_EDGE_PX} px"],
+        ["Caps (separate from chat)", f"{C.MAX_TRYON_PER_SESSION} previews per session; ${C.TRYON_DAILY_BUDGET_USD:.2f} per day"],
+        ["Refused requests", "body modification, someone else's photo, sexualised edits, under-18 (before any paid call)"],
+        ["Image model", f"`{C.DEFAULT_IMAGE_MODEL}`, quality {C.TRYON_QUALITY_DEV} (development) / "
+                        f"{C.TRYON_QUALITY_RECORDING} (replay recordings), {C.TRYON_SIZE}"],
+    ]))
+    a("")
     return "\n".join(L)
 
 

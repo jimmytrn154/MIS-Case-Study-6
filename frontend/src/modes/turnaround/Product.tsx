@@ -6,6 +6,7 @@ import { Chip, Loading, Price, Reviews, RouteChoices, StoreStatus } from "../../
 import { SimulatedTag } from "../../components/Chrome";
 import { EscalateButton } from "../../components/Assistant";
 import { ProductImage } from "../../components/ProductImage";
+import { TryOnButton } from "../../components/TryOn";
 import { displayClaim, humanize } from "../../lib/format";
 import { useFit, useRoute } from "../../lib/hooks";
 import { useStore } from "../../store/useStore";
@@ -23,6 +24,7 @@ export function TurnaroundProduct({ p }: { p: Product }) {
       <div className="space-y-4">
         <ProductImage sku={p.sku_id} category={p.identity.category} colorCode={p.variants.colors[0]?.code} />
         <Colours p={p} />
+        <TryOnButton p={p} />
       </div>
 
       <div className="space-y-5">
@@ -141,7 +143,7 @@ function Claims({ p }: { p: Product }) {
 // Tone follows the backend's return_risk_tier; no thresholds live in the frontend.
 const RISK_TONE: Record<string, string> = { high: "red", medium: "amber", low: "green" };
 
-function FitCard({ f, sku }: { f: FitAdvice; sku: string }) {
+export function FitCard({ f, sku }: { f: FitAdvice; sku: string }) {
   return (
     <section aria-labelledby="fit" data-rule="rules.fit_advice" data-inspect={JSON.stringify(f)}
              className={`rounded-xl border p-4 ${f.handoff ? "border-rose-300 bg-rose-50" : "border-slate-200 bg-white"}`}>

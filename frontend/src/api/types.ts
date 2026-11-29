@@ -142,11 +142,12 @@ export interface Caps {
 export interface ChatResponse {
   turn_id: string; output: AgentOutput; guards: GuardVerdict[]; any_block: boolean; retried: boolean;
   ticket: { ticket_id: string; queue: Queue } | null; cost_usd: number; caps: Caps; killswitch: boolean;
+  ui_action?: { type: "open_tryon"; sku_id: string; color_code: string | null } | null;
 }
 export interface AdminStatus {
   killswitch: boolean; caps: Caps; chat_model: string; moderation_model: string; pricing_source: string;
-  assistant_available: boolean; nl_search_model: string;
-  spend_split: { today: { chat_usd: number; nl_search_usd: number }; session?: { chat_usd: number; nl_search_usd: number } };
+  assistant_available: boolean; nl_search_model: string; image_model: string; tryon_caps: TryOnCaps;
+  spend_split: { today: SpendSplit; session?: SpendSplit };
 }
 export interface AuditEvent {
   id: number; ts: string; turn_id: string; session_id: string; mode: string; kind: string;
@@ -154,12 +155,13 @@ export interface AuditEvent {
 }
 export interface TurnSummary {
   turn_id: string; ts: string; session_id: string; cost_usd: number; model_calls: number; tool_calls: number;
-  model_latency_ms: number; user_msg: string | null; final: { output: AgentOutput; original_text: string | null } | null;
+  model_latency_ms: number; user_msg: string | null; kind?: "chat" | "tryon" | "nl_search"; final: { output: AgentOutput; original_text: string | null } | null;
 }
 export interface AuditSummary {
   turns: TurnSummary[];
   cost: { turns: number; mean_usd: number | null; median_usd: number | null; min_usd: number | null; max_usd: number | null; total_usd: number };
   nl_cost: { queries: number; mean_usd: number | null; median_usd: number | null; total_usd: number };
+  tryon_cost: { prompt_version: string; all: CostStats; by_quality: Record<string, CostStats> };
   tickets: { ticket_id: string; ts: string; queue: Queue; reason: string; sku_id: string | null; source: string }[];
 }
 
@@ -170,4 +172,25 @@ export interface NLResult {
   unmapped: { phrase: string; reason: string; status?: string; label?: string; field?: string | null }[]; results: { sku_id: string; name: string; price: number | null }[];
   fallback: "keyword" | "blocked" | null; notice: string | null; cost_usd: number; unmapped_label: string;
 }
-export interface SpendSplit { chat_usd: number; nl_search_usd: number }
+export interface SpendSplit { chat_usd: number; nl_search_usd: number; tryon_usd: number }
+
+// --- M5: try-on ("AI styling preview") ------------------------------------------------
+export interface CostStats { previews: number; mean_usd: number | null; median_usd: number | null; total_usd: number; mean_latency_ms?: number }
+export interface TryOnCaps {
+  session_used: number; session_max: number; previews_left: number; daily_spend_usd: number; daily_cap_usd: number;
+  daily_count: number; session_hit: boolean; daily_hit: boolean;
+}
+export interface TryOnConfig {
+  caption: string; consents: Record<string, string>; allowed_skus: string[]; excluded: Record<string, string>;
+  max_upload_mb: number; formats: string[]; max_long_edge_px: number; model: string; quality: string; caps: TryOnCaps;
+}
+export interface TryOnEligibility {
+  sku_id: string; color_code: string | null; eligible: boolean; reason: string | null; message: string | null;
+  detail: string; colours_available: (string | null)[]; caption: string; caps: TryOnCaps;
+}
+export interface TryOnResult {
+  turn_id?: string; ok: boolean; refused: { reason: string; message: string; check: string } | null;
+  image: string | null; caption: string; watermarked?: boolean; fit_advice?: FitAdvice | null;
+  product?: { sku_id: string; name: string | null; color_code: string | null }; cost_usd?: number;
+  quality?: string; caps?: TryOnCaps; guards?: GuardVerdict[];
+}

@@ -15,6 +15,7 @@ const KIND_STYLE: Record<string, string> = {
   tool_result: "border-amber-200 bg-white",
   escalation: "border-rose-200 bg-rose-50",
   final: "border-emerald-300 bg-emerald-50",
+  tryon: "border-fuchsia-200 bg-fuchsia-50",
 };
 
 function EventRow({ e }: { e: AuditEvent }) {
@@ -35,6 +36,22 @@ function EventRow({ e }: { e: AuditEvent }) {
   if (e.kind === "tool_result") body = (
     <details className="text-xs"><summary className="cursor-pointer"><code>{p.name}</code> result</summary>
       <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap">{JSON.stringify(p.result, null, 1)}</pre></details>);
+  if (e.kind === "tryon") {
+    // Try-on events never hold image data: only SKU, checks, cost and non-identifying photo info.
+    title = `try-on · ${p.stage}`;
+    if (p.stage === "request") body = <p className="text-sm">{p.sku_id} colour {p.color_code ?? "—"} · quality {p.quality} · note “{p.note || "—"}” · consents {Object.values(p.consents ?? {}).every(Boolean) ? "all ticked" : JSON.stringify(p.consents)}</p>;
+    if (p.stage === "guard") {
+      const tone = p.verdict === "block" ? "text-rose-700" : "text-emerald-700";
+      body = <p className="text-sm"><code>{p.check}</code> <strong className={tone}>{p.verdict}</strong>{p.detail ? <span className="text-slate-600"> — {String(p.detail)}</span> : null}</p>;
+    }
+    if (p.stage === "model_call") body = (
+      <p className="text-sm"><code>{p.model}</code> · {p.quality} · {p.usage?.input_image_tokens} image-in / {p.usage?.input_text_tokens} text-in / {p.usage?.output_tokens} out tokens
+        <span className="text-slate-500"> · {usd(e.cost_usd, 5)} · {e.latency_ms} ms · prompt {p.prompt_version}</span></p>);
+    if (p.stage === "final") body = (
+      <p className="text-sm">{p.ok ? <strong className="text-emerald-700">Watermarked preview returned</strong> : <strong className="text-rose-700">Refused: {p.refused?.reason}</strong>}
+        {p.photo && <span className="text-slate-600"> · photo {p.photo.format} {p.photo.orig_px?.join("×")} → {p.photo.sent_px?.join("×")}, EXIF {p.photo.exif_removed ? "removed" : "none"}, not stored</span>}
+        <span className="text-slate-500"> · {usd(p.cost_usd, 5)}</span></p>);
+  }
   if (e.kind === "escalation") body = <p className="text-sm">Ticket {p.ticket_id} → <code>{p.queue}</code> ({p.source}): {p.reason}</p>;
   if (e.kind === "final") body = (
     <div className="text-sm">
@@ -71,6 +88,7 @@ export function AuditPage() {
     setRefresh((n) => n + 1);
   };
   const caps = status?.caps;
+  const tc = status?.tryon_caps;
 
   return (
     <div className="space-y-5">
@@ -99,13 +117,28 @@ export function AuditPage() {
               </dl>
             ) : <Loading />}
           </section>
+          <section className="rounded-xl border border-slate-200 bg-white p-3 text-sm" aria-label="Try-on caps">
+            <h2 className="text-xs font-semibold uppercase text-slate-500">Try-on caps (separate)</h2>
+            {tc ? (
+              <dl className="mt-1 grid grid-cols-[auto_auto] gap-x-3 text-xs">
+                <dt>This session</dt><dd className={tc.session_hit ? "font-bold text-rose-700" : ""}>{tc.session_used} / {tc.session_max} previews</dd>
+                <dt>Today (all sessions)</dt><dd className={tc.daily_hit ? "font-bold text-rose-700" : ""}>{usd(tc.daily_spend_usd)} / {usd(tc.daily_cap_usd, 2)} · {tc.daily_count} previews</dd>
+                <dt>Today: try-on spend</dt><dd>{usd(status?.spend_split.today.tryon_usd)}</dd>
+                <dt>Image model</dt><dd><code>{status?.image_model}</code></dd>
+              </dl>
+            ) : <Loading />}
+          </section>
           <section className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-            <h2 className="text-xs font-semibold uppercase text-slate-500">Measured cost per chat turn</h2>
+            <h2 className="text-xs font-semibold uppercase text-slate-500">Measured cost (chat turn · NL query · try-on preview)</h2>
             {summary ? (
               <p className="mt-1 text-xs">
                 {summary.cost.turns} turns · mean {usd(summary.cost.mean_usd)} · median {usd(summary.cost.median_usd)}
                 <br />range {usd(summary.cost.min_usd)}–{usd(summary.cost.max_usd)} · total {usd(summary.cost.total_usd)}
                 <br />NL search ({status?.nl_search_model}): {summary.nl_cost.queries} queries · mean {usd(summary.nl_cost.mean_usd, 6)} · median {usd(summary.nl_cost.median_usd, 6)}
+                {Object.entries(summary.tryon_cost.by_quality).map(([q, st]) => (
+                  <span key={q}><br />Try-on preview ({q}): {st.previews} · mean {usd(st.mean_usd)} · median {usd(st.median_usd)}</span>
+                ))}
+                <br /><span className="text-slate-500">Try-on figures: current prompt <code>{summary.tryon_cost.prompt_version}</code> only.</span>
               </p>
             ) : <Loading />}
           </section>
