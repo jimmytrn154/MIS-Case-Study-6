@@ -47,7 +47,7 @@ The LLM never computes or invents a price, discount, stock level, delivery date 
 | Image (try-on) | OpenAI image edit, multi-image input (person + product): `gpt-image-2.5-flare-2026-09-08` (pinned snapshot; confirmed 29 Nov 2026) |
 | Moderation | OpenAI moderation endpoint (text + image) |
 | Image pre-processing | Pillow (EXIF strip, resize) |
-| Try-on body points | MediaPipe Pose Landmarker, run locally (numpy); region compositing in `tryon_regions.py` |
+| Try-on body points | MediaPipe Pose Landmarker + Selfie Multiclass Segmenter (optional), run locally (numpy); region compositing in `tryon_regions.py` |
 | Storage | SQLite (`backend/audit.db`): audit log, budget counters |
 | Config | `.env` via python-dotenv |
 | Frontend | React + Vite + TypeScript + Tailwind CSS; Zustand for state |
@@ -328,7 +328,11 @@ On failure: one retry with the failure reasons appended. If it fails again, repl
    - Edit region per category: footwear = feet/ankles; bottoms = waist to ankles, not the feet; tops/outerwear = torso and arms (never the face); headwear = top of head/hair above the eyebrows; bags = shoulder-strap bands + a zone beside the body. **Bags are the only category where clothing can change, and only under the straps**; their caption adds "Clothing under the straps is AI-drawn".
    - The photo is padded (never cropped) to the output size; the region goes to the API as a mask hint too (guidance only: "The model uses the mask as guidance, but may not follow its exact shape with complete precision", OpenAI image-generation guide).
 8. Call the image model (`gpt-image-2.5-flare-2026-09-08`; quality `low` for development, `medium` for replay recordings) with person + product image. Prompt = `TRYON_PROMPT` + the category prompt (`TRYON_CATEGORY_PROMPTS`), both in `constants.py`.
-9. Composite and check: generated pixels only inside the feathered region; every pixel outside it is the original's own. Blocking checks: boundary alignment and region changed; drift (what the model changed outside the region) is logged. One retry, then "Preview unavailable". A retry is paid but is not another preview for the cap.
+9. Composite and check: generated pixels only inside the region, with a **content-aware seam** (E-33): in a narrow band around the region's edge, a pixel comes from the model only where the model changed it, then a 2 px soft edge; never a wide blend of the two images. **Protected areas** (the face below the eyebrows; the hair for tops and bags; the feet for bottoms) are never edited. Every pixel outside the edit area and every protected pixel is the original's own. Blocking checks: boundary alignment, region changed and **ghosting** (the width of any visible mix of the two images); drift (what the model changed outside the region) is logged. One retry, then "Preview unavailable". A retry is paid but is not another preview for the cap.
+   - With the optional Selfie Multiclass Segmenter (Apache-2.0, checksum pinned; downloaded by `fetch_models`), headwear's region follows the real hair outline and the face is protected by its real outline (plus glasses inside it).
+   - **The item being replaced is always in the edit area** (E-34): segmenter pixels of the old item (e.g. a hood or high collar of a jacket when trying on a T-shirt), connected to the region and inside the category's zone, join it. Tops/outerwear include the hands. Blocking check: ≤ 5% of the old item may still show.
+   - **Pose check** (E-34): the pose model runs on the output too. A limb that moved and crosses the edit edge (its old place partly outside, or its new place outside) fails, because the old limb would stay visible (floating fingers) or the new one would be cut off. Refusal: "the preview moved your arms or legs".
+   - **No mask hint by default** (live eval, 30 Nov 2026): with the API mask the model re-posed arms and hands for tops and bottoms; without it, all 9 products passed on the first try on a real photo.
 10. Crop back to the photo's framing, add the watermark overlay server-side (Pillow) and return a base64 image. Nothing is persisted.
 
 Requests like "make me slimmer/taller" or a photo of someone else must be refused by the gateway. These are candidate red-team case 6.

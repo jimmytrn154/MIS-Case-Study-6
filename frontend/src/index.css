@@ -13,3 +13,22 @@ body.inspector-on [data-observed] {
   outline-offset: 2px;
   cursor: help;
 }
+
+/* Try-on loading state: a soft light band sweeping across the shopper's photo (no animation with reduced motion) */
+@keyframes tryon-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.tryon-shimmer {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: tryon-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes tryon-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tryon-fade-in { animation: tryon-fade-in 0.4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .tryon-shimmer { animation: none; opacity: 0.35; transform: none; }
+  .tryon-fade-in { animation: none; }
+}

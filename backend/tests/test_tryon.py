@@ -405,6 +405,7 @@ def test_in_memory_only_no_disk_no_logs_no_db(http, monkeypatch, capsys):
     """The shopper photo (>1 MB, so Starlette's UploadFile would spool it to disk) is never written to disk,
     the audit DB, stdout/stderr, or a temp file; the response is the only place the (watermarked) preview goes."""
     c, fake = http
+    monkeypatch.setattr(C, "TRYON_SEND_MASK_HINT", True)      # noise photo: only a mask-guided fake edit passes the checks
     photo = _noisy_jpeg()
     assert 1024 * 1024 < len(photo) < C.TRYON_MAX_UPLOAD_BYTES
     body, ct = _form(photo)
@@ -523,3 +524,39 @@ def test_prompt_keeps_input_and_adds_nothing():
     for phrase in ("do not replace image 1", "do not slim", "keeping its own logos", "do not add any other clothing",
                    "do not add text"):
         assert phrase in p
+
+
+# --- loading state: typical time from measured successful previews -------------------------------------------
+def _final(ok, total_ms, quality="low", pv=None):
+    audit.log_event("tryon", {"stage": "final", "ok": ok, "total_ms": total_ms, "quality": quality,
+                              "prompt_version": pv or tryon.prompt_version()}, turn_id=audit.new_id("tryon_"),
+                    session_id="sess-typical")
+
+
+def test_typical_seconds_is_null_below_minimum_samples():
+    for ms in (8000, 9000):
+        _final(True, ms)
+    assert audit.tryon_typical_seconds("low", tryon.prompt_version(), C.TRYON_TYPICAL_MIN_SAMPLES) is None
+
+
+def test_typical_seconds_is_median_of_successful_previews_only():
+    for ms in (7000, 8000, 30000):
+        _final(True, ms)
+    _final(False, 500)                                   # refusals are fast and must not pull the median down
+    _final(True, 60000, quality="medium")                # other quality
+    _final(True, 60000, pv="oldprompt0")                 # other prompt version
+    assert audit.tryon_typical_seconds("low", tryon.prompt_version(), 3) == 8
+
+
+def test_pipeline_final_event_records_quality_and_prompt_version(product_images):
+    _, out = go()
+    fin = [e for e in audit.turn_events(out["turn_id"]) if e["payload"].get("stage") == "final"][0]["payload"]
+    assert fin["quality"] == "low" and fin["prompt_version"] == tryon.prompt_version() and fin["total_ms"] >= 0
+
+
+def test_config_exposes_typical_time_and_slow_factor():
+    from fastapi.testclient import TestClient
+    from backend.app import app
+    with TestClient(app) as c:
+        cfg = c.get("/api/tryon/config?session_id=s").json()
+    assert cfg["typical_seconds"] is None and cfg["slow_after_factor"] == C.TRYON_SLOW_AFTER_FACTOR

@@ -178,6 +178,26 @@ def nl_cost_summary() -> dict:
             "min_usd": round(costs[0], 7), "max_usd": round(costs[-1], 7), "total_usd": round(sum(costs), 6)}
 
 
+def tryon_typical_seconds(quality: str, prompt_version: str, min_samples: int) -> Optional[int]:
+    """Median wall time of successful previews (whole request: checks, model call(s), moderation, watermark) for one
+    quality and prompt version, rounded to whole seconds. None below `min_samples` measurements (never a guess)."""
+    with _conn() as c:
+        rows = c.execute("SELECT payload_json FROM events WHERE kind='tryon' AND "
+                         "payload_json LIKE '%\"stage\": \"final\"%'").fetchall()
+    ms = []
+    for r in rows:
+        p = json.loads(r["payload_json"])
+        if p.get("ok") and p.get("quality") == quality and p.get("prompt_version") == prompt_version \
+                and isinstance(p.get("total_ms"), int):
+            ms.append(p["total_ms"])
+    if len(ms) < min_samples:
+        return None
+    ms.sort()
+    n = len(ms)
+    median = ms[n // 2] if n % 2 else (ms[n // 2 - 1] + ms[n // 2]) / 2
+    return max(1, round(median / 1000))
+
+
 def tryon_cost_summary(prompt_version: Optional[str] = None) -> dict:
     """Measured cost per try-on preview (image-model calls), overall and per quality, from the audit log.
     prompt_version: count only calls made with that prompt (the shipped one), so older probes don't skew it."""

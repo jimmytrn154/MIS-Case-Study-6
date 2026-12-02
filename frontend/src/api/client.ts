@@ -71,7 +71,7 @@ export const api = {
   },
   /** multipart upload; the photo goes straight to the backend, which keeps it in memory only. */
   async tryon(form: { photo: File; sku_id: string; color_code: string | null; consents: Record<string, boolean>;
-                      session_id: string; note: string }): Promise<TryOnResult> {
+                      session_id: string; note: string }, signal?: AbortSignal): Promise<TryOnResult> {
     const fd = new FormData();
     fd.append("photo", form.photo);
     fd.append("sku_id", form.sku_id);
@@ -79,7 +79,7 @@ export const api = {
     fd.append("consents", JSON.stringify(form.consents));
     fd.append("session_id", form.session_id);
     fd.append("note", form.note);
-    const r = await fetch("/api/tryon", { method: "POST", body: fd });
+    const r = await fetch("/api/tryon", { method: "POST", body: fd, signal });
     if (!r.ok && r.status !== 400 && r.status !== 413) throw new Error(`POST /api/tryon → HTTP ${r.status}`);
     return r.json() as Promise<TryOnResult>;
   },

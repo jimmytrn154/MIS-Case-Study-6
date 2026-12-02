@@ -49,3 +49,10 @@ frontend/replay/fixtures/tryon/*.webp
 
 # Local try-on model (MediaPipe pose), downloaded by `python -m backend.fetch_models`; checksum pinned in constants.py
 backend/models/
+
+# Personal photos dropped in the repo root for local try-on testing: never committed (repo owner, 2026-11-30)
+/*.jpg
+/*.jpeg
+/*.png
+/*.heic
+/*.webp

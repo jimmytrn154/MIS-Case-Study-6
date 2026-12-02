@@ -59,11 +59,18 @@ def _thumb(im: Image.Image) -> Image.Image:
     return im.convert("RGB").resize((max(1, round(im.width * s)), THUMB_H), Image.LANCZOS)
 
 
-def _overlay(canvas: Image.Image, alpha: np.ndarray) -> Image.Image:
+def _overlay(canvas: Image.Image, alpha: np.ndarray, protected=None, old_item=None) -> Image.Image:
+    """Pink = taken from the model (alpha), blue = protected (never edited), yellow outline = old item (E-34)."""
     base = np.asarray(canvas.convert("RGB"), dtype=np.float32)
     a = (alpha.astype(np.float32) / 255.0)[..., None] * 0.55
-    tint = np.array([255, 60, 140], dtype=np.float32)
-    return Image.fromarray(np.clip(base * (1 - a) + tint * a, 0, 255).astype(np.uint8), "RGB")
+    out = base * (1 - a) + np.array([255, 60, 140], dtype=np.float32) * a
+    if protected is not None:
+        out[protected] = out[protected] * 0.55 + np.array([40, 110, 255], dtype=np.float32) * 0.45
+    if old_item is not None and old_item.any():
+        edge = old_item & ~(np.roll(old_item, 2, 0) & np.roll(old_item, -2, 0) & np.roll(old_item, 2, 1)
+                            & np.roll(old_item, -2, 1))
+        out[edge] = (255, 220, 0)
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
 
 
 def _label(text_lines: list[str], width: int) -> Image.Image:
@@ -133,12 +140,16 @@ def run_eval(client, photo: bytes, out_dir: Path, budget: float, quality: str, v
                    "refused": res["refused"], "attempts": len(att), "retries": max(0, len(att) - 1),
                    "drift": last.get("drift"), "ssim_outside": last.get("ssim_outside"),
                    "alignment": last.get("alignment"), "region_changed": last.get("region_changed"),
+                   "ghost_width_px": last.get("ghost_width_px"), "leftover": last.get("leftover"),
+                   "pose_shift": last.get("pose_shift"), "pose_point": last.get("pose_point"),
+                   "body_parts": (res.get("region") or {}).get("body_parts"),
                    "edit_area_pct": last.get("edit_area_pct"), "per_attempt": att, "cost_usd": res["cost_usd"],
                    "seconds": round(time.perf_counter() - t0, 1), "turn_id": res["turn_id"]}
             results.append(rec)
             status = "PASS" if res["ok"] else f"FAIL ({res['refused']['reason']})"
             print(f"  {category:9} {sku} mask={'on ' if send_mask else 'off'} {status:24} attempts={len(att)} "
-                  f"drift={rec['drift']} align={rec['alignment']} changed={rec['region_changed']} "
+                  f"drift={rec['drift']} align={rec['alignment']} changed={rec['region_changed']} ghost={rec['ghost_width_px']}px "
+                  f"leftover={rec['leftover']} pose={rec['pose_shift']}@{rec['pose_point']} "
                   f"${res['cost_usd']:.4f} (total ${spent:.4f})")
             # contact-sheet row: photo | region | raw model output | final preview (watermarked)
             if seen:
@@ -147,11 +158,16 @@ def run_eval(client, photo: bytes, out_dir: Path, budget: float, quality: str, v
                 crop = lambda im: im.crop((x0, y0, x1, y1))     # noqa: E731
                 final = (Image.open(io.BytesIO(base64.b64decode(res["image"].split(",", 1)[1]))) if res["ok"]
                          else Image.new("RGB", (x1 - x0, y1 - y0), (200, 200, 200)))
-                cells = [(crop(d["canvas"]), "your photo"), (crop(_overlay(d["canvas"], d["alpha"])), "edit region"),
+                if res["ok"]:                                          # full-size preview for the eye check
+                    final.save(out_dir / f"final_{category}_{sku}_{'mask' if send_mask else 'nomask'}.png")
+                cells = [(crop(d["canvas"]), "your photo"), (crop(_overlay(d["canvas"], d["alpha"], d.get("protected"), d.get("old_item"))),
+                          "model (pink) · protected (blue) · old item (yellow)"),
                          (crop(d["generated"]), "raw model output"),
                          (final, "final preview" if res["ok"] else "refused")]
                 cap = [f"{sku} {category} · mask hint {'on' if send_mask else 'off'} · {status} · attempts {len(att)}",
                        f"drift {rec['drift']} · alignment {rec['alignment']} · region changed {rec['region_changed']}"
+                       f" · mixed edge {rec['ghost_width_px']} px · leftover {rec['leftover']}"
+                       f" · pose shift {rec['pose_shift']} ({rec['pose_point']})"
                        f" · ${res['cost_usd']:.4f}"]
                 rows_by_cat.setdefault(category, []).append(_row(cells, cap))
             elif res["refused"]:
@@ -177,6 +193,7 @@ def run_eval(client, photo: bytes, out_dir: Path, budget: float, quality: str, v
     report = {"at": stamp, "quality": quality, "model": getattr(client, "model", None), "budget_usd": budget,
               "spent_usd": round(spent, 6), "stopped": stopped, "prompt_version": tryon.prompt_version(),
               "thresholds": {"alignment_min": C.TRYON_ALIGNMENT_MIN, "region_changed_min": C.TRYON_REGION_CHANGED_MIN,
+                             "ghost_max_width_px": C.TRYON_GHOST_MAX_WIDTH_PX,
                              "change_pixel_delta": C.TRYON_CHANGE_PIXEL_DELTA},
               "summary": summary, "results": results, "contact_sheets": sheets}
     (out_dir / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -198,6 +215,8 @@ def summarise(results: list[dict]) -> dict:
     for key, rs in sorted(out.items()):
         summ[key] = {"runs": len(rs), "passed": sum(r["ok"] for r in rs), "retries": sum(r["retries"] for r in rs),
                      "drift": _mean([r["drift"] for r in rs]), "alignment": _mean([r["alignment"] for r in rs]),
+                     "ghost_width_px": _mean([r["ghost_width_px"] for r in rs]),
+                     "leftover": _mean([r["leftover"] for r in rs]), "pose_shift": _mean([r["pose_shift"] for r in rs]),
                      "region_changed": _mean([r["region_changed"] for r in rs]),
                      "cost_usd": round(sum(r["cost_usd"] for r in rs), 6)}
     return summ
@@ -208,12 +227,14 @@ def render_md(rep: dict) -> str:
          f"Model `{rep['model']}`, quality {rep['quality']}, prompt {rep['prompt_version']}. "
          f"Spent ${rep['spent_usd']:.4f} of the ${rep['budget_usd']:.2f} budget."
          + (f" Stopped: {rep['stopped']}." if rep["stopped"] else ""), "",
-         "| Category | Mask hint | Runs | Passed | Retries | Drift | Alignment | Region changed | Cost |",
-         "|---|---|---|---|---|---|---|---|---|"]
+         "| Category | Mask hint | Runs | Passed | Retries | Drift | Alignment | Region changed | Mixed edge px | Leftover"
+         " | Pose shift | Cost |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for key, s in rep["summary"].items():
         cat, m = key.split("|")
         L.append(f"| {cat} | {'on' if m == 'mask' else 'off'} | {s['runs']} | {s['passed']} | {s['retries']} | "
-                 f"{s['drift']} | {s['alignment']} | {s['region_changed']} | ${s['cost_usd']:.4f} |")
+                 f"{s['drift']} | {s['alignment']} | {s['region_changed']} | {s['ghost_width_px']} | {s['leftover']} | "
+                 f"{s['pose_shift']} | ${s['cost_usd']:.4f} |")
     L += ["", "| SKU | Category | Mask | Result | Attempts | Drift | Alignment | Region changed | Cost |",
           "|---|---|---|---|---|---|---|---|---|"]
     for r in rep["results"]:

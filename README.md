@@ -25,8 +25,9 @@ The build spec is [CLAUDE.md](CLAUDE.md).
 uv venv --python 3.12 backend/.venv        # or: python3.12 -m venv backend/.venv
 uv pip install --python backend/.venv/bin/python -r backend/requirements.txt
 cp backend/.env.example backend/.env       # add your OpenAI key here only; .env is git-ignored
-backend/.venv/bin/python -m backend.fetch_models   # one time: MediaPipe pose model for try-on (~31 MB, SHA-256 pinned,
-                                                   # saved to the git-ignored backend/models/); without it try-on is off
+backend/.venv/bin/python -m backend.fetch_models   # one time: try-on models, SHA-256 pinned, saved to the git-ignored
+                                                   # backend/models/: MediaPipe pose (~31 MB, required for try-on) and the
+                                                   # selfie segmenter (~16 MB, optional: hair/face outlines)
 
 # Frontend
 cd frontend && npm install

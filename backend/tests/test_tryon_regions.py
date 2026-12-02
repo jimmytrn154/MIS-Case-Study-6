@@ -206,21 +206,33 @@ def test_mask_hint_png_is_transparent_where_edited():
 
 
 # --- checks ---------------------------------------------------------------------------------------------------
-def _fake_generated(mode, variant=0, kind="tops"):
+CATEGORY = {"tops": "tops", "footwear": "footwear", "bottoms": "bottoms", "bags": "bags", "headwear": "headwear"}
+BOX = (0, 0, 1024, 1536)
+
+
+def _fake_generated(mode, variant=0, kind="tops", legacy=False, parts=False, return_all=False):
     orig = Image.open(io.BytesIO(S.silhouette(variant))).convert("RGB")
-    region = R.region_for(kind, bp_for(variant))
-    alpha, edit = R.feather(region, (0, 0, 1024, 1536))
+    bp = bp_for(variant)
+    if parts:
+        bp.parts = S.body_parts(variant)
+    region = R.region_for(CATEGORY[kind], bp)
+    protected = R.protected_for(CATEGORY[kind], bp)
+    edit = R.edit_limit(region, protected, BOX)
     res = FakeImageClient(mode=mode).edit(images=[("p.png", S.silhouette(variant)), ("q.png", S.silhouette(0))],
                                          prompt="x", quality="low", size="1024x1536", safety_identifier="t",
                                          mask=R.mask_hint_png(edit))
     gen = Image.open(io.BytesIO(res.png)).convert("RGB")
-    return R.measure(orig, gen, alpha, region, (0, 0, 1024, 1536))
+    alpha = R.feather(region, BOX)[0] if legacy else R.content_alpha(region, protected, BOX, orig, gen)
+    m = R.measure(orig, gen, alpha, region, BOX)
+    if return_all:
+        return m, orig, gen, alpha, protected
+    return m
 
 
 @pytest.mark.parametrize("kind", list(SKUS))
 def test_faithful_edit_passes_both_checks(kind):
     m = _fake_generated("faithful", kind=kind)
-    assert R.verdicts(m) == {"alignment": True, "region_changed": True}, m
+    assert R.verdicts(m) == {"alignment": True, "region_changed": True, "ghosting": True}, m
     assert m["drift"] < 0.05
 
 
@@ -245,7 +257,7 @@ def test_unchanged_output_fails_region_changed():
 @pytest.mark.parametrize("kind", list(SKUS))
 def test_pipeline_per_category_ok_with_region_and_checks(product_images, kind):
     seen = []
-    fake, out = go(kind, debug=seen.append)
+    fake, out = go(kind, debug=seen.append, send_mask=True)
     assert out["ok"], out["refused"]
     assert out["region"]["kind"] == kind and out["checks"]["attempts"] == 1
     a = out["checks"]["per_attempt"][0]
@@ -453,3 +465,239 @@ def test_eval_script_refuses_paths_inside_the_repo():
     from backend import eval_tryon as E
     assert not E._outside_repo(config.REPO_ROOT / "docs" / "me.jpg")
     assert E._outside_repo(config.REPO_ROOT.parent / "elsewhere")
+
+
+
+# --- E-33: no double exposure, protected face, real hair outline ----------------------------------------------
+@pytest.mark.parametrize("kind", ["headwear", "tops", "footwear", "bottoms", "bags"])
+def test_overdrawn_product_ghosts_with_the_old_wide_feather_but_not_with_the_seam(kind):
+    """Regression (E-33): the model draws a little past the region (a cap's brim) and re-renders the rest of the
+    person differently, as the live model does. The old wide feather showed both images at once."""
+    old = _fake_generated("regen", kind=kind, legacy=True)
+    new = _fake_generated("regen", kind=kind)
+    assert old["ghost_width_px"] > C.TRYON_GHOST_MAX_WIDTH_PX, old
+    assert new["ghost_width_px"] <= C.TRYON_GHOST_MAX_WIDTH_PX and R.verdicts(new)["ghosting"], new
+
+
+@pytest.mark.parametrize("kind", ["headwear", "tops", "footwear", "bottoms", "bags"])
+@pytest.mark.parametrize("parts", [False, True])
+def test_protected_pixels_are_byte_identical_after_compositing(kind, parts):
+    m, orig, gen, alpha, protected = _fake_generated("overdraw", kind=kind, parts=parts, return_all=True)
+    out = R.composite(orig, gen, alpha)
+    assert (alpha[protected] == 0).all()
+    assert R.protected_identical(orig, out, protected) and R.outside_identical(orig, out, alpha)
+
+
+def test_headwear_never_touches_the_face_below_the_eyebrows():
+    for parts in (False, True):
+        bp = bp_for(0)
+        if parts:
+            bp.parts = S.body_parts(0)
+        prot = R.protected_for("headwear", bp)
+        p = S.body_points(0)
+        for n in ("left_eye", "right_eye", "nose"):
+            assert prot[int(p[n][1]), int(p[n][0])], (n, parts)
+        assert not prot[: int(R._head(bp)[3])].any(), "nothing above the eyebrows is protected"
+
+
+def test_headwear_region_covers_the_real_hair_with_body_parts():
+    bp = bp_for(0)
+    plain = np.asarray(R.region_for("headwear", bp)) > 0
+    bp.parts = S.body_parts(0)
+    with_parts = np.asarray(R.region_for("headwear", bp)) > 0
+    hair = bp.part(R.HAIR)
+    assert hair.any() and (with_parts[hair]).all() and with_parts.sum() >= plain.sum()
+
+
+def test_tops_protect_hair_and_face_with_body_parts():
+    bp = bp_for(0)
+    bp.parts = S.body_parts(0)
+    prot = R.protected_for("tops", bp)
+    assert prot[bp.part(R.HAIR)].all() and prot[bp.part(R.FACE_SKIN)].all()
+
+
+def test_seam_keeps_photo_where_the_model_left_pixels_unchanged():
+    """In the band around the region, unchanged pixels stay the photo's own (no needless blending)."""
+    m, orig, gen, alpha, protected = _fake_generated("faithful", kind="headwear", return_all=True)
+    o, g = np.asarray(orig, dtype=np.int16), np.asarray(gen, dtype=np.int16)
+    same = np.abs(o - g).max(axis=2) == 0
+    band_same = same & (alpha > 0)
+    assert band_same.sum() < 0.02 * (alpha > 0).sum()
+
+
+def test_pipeline_records_ghosting_check(product_images):
+    fake, out = go("headwear", client=FakeImageClient(mode="overdraw"), send_mask=True)
+    assert out["ok"], out["refused"]
+    a = out["checks"]["per_attempt"][0]
+    assert a["ghosting_ok"] and a["ghost_width_px"] <= C.TRYON_GHOST_MAX_WIDTH_PX
+    assert any(g["check"] == "tryon:ghosting" for g in out["guards"])
+
+
+@needs_model
+def test_segmenter_runs_in_memory_and_reports_parts(monkeypatch):
+    seg_file = R.MODELS_DIR / C.TRYON_SEGMENT_MODEL["file"]
+    if not seg_file.exists():
+        pytest.skip("segmenter model not installed")
+    loc = R.MediaPipeLocator()
+    assert loc.has_segmenter and "segmenter" in loc.name
+    im = Image.open(io.BytesIO(S.silhouette(0))).convert("RGB")
+    writes = []
+    real_open = builtins.open
+    monkeypatch.setattr(builtins, "open", lambda f, mode="r", *a, **k: (writes.append(str(f)), real_open(f, mode, *a, **k))[1])
+    try:
+        bp = loc.locate(im)
+    finally:
+        monkeypatch.undo()
+        loc.close()
+    assert writes == [] and bp.parts is not None and bp.parts.shape == (1536, 1024)
+
+
+def test_segmenter_missing_falls_back_to_geometry(tmp_path):
+    if not MODEL.exists():
+        pytest.skip("pose model not installed")
+    loc = R.MediaPipeLocator(segment_path=tmp_path / "missing.tflite")
+    try:
+        assert not loc.has_segmenter and "FileNotFoundError" in loc.segmenter_error
+        assert loc.locate(Image.open(io.BytesIO(S.silhouette(0))).convert("RGB")).parts is None
+    finally:
+        loc.close()
+
+
+# --- E-34: the old item is covered, and the model may not move the body ----------------------------------------
+def _hooded_bp(variant=0):
+    return R.BodyPoints((1024, 1536), S.body_points(variant), 1, "t", S.body_parts(variant, hood=True))
+
+
+@pytest.mark.parametrize("variant", range(len(S.VARIANTS)))
+def test_old_hood_is_in_the_tops_edit_area(variant):
+    bp = _hooded_bp(variant)
+    region = R.region_for("tops", bp)
+    prot = R.protected_for("tops", bp)
+    old = R.old_item_mask("tops", bp, region) & ~prot
+    hood = (S.body_parts(variant, hood=True) == R.CLOTHES) & (S.body_parts(variant) != R.CLOTHES) & ~prot
+    geometric = np.asarray(region) > 0
+    assert (hood & ~geometric).any(), "the hood sticks out of the geometric region (the E-34 case)"
+    assert (hood & ~geometric & ~old).sum() == 0, "every hood pixel outside the geometry is covered as old item"
+
+
+def test_old_item_never_reaches_the_trousers():
+    bp = _hooded_bp(0)
+    old = R.old_item_mask("tops", bp, R.region_for("tops", bp))
+    T = R._torso_unit(bp)
+    hip_y = (bp.xy("left_hip")[1] + bp.xy("right_hip")[1]) / 2
+    assert not old[int(hip_y + 0.45 * T) + 1:].any()
+
+
+def test_existing_hat_is_old_item_for_headwear():
+    bp = bp_for(0)
+    parts = S.body_parts(0)
+    cx, eye_y, hw, brow_y = R._head(bp)
+    parts[max(0, int(eye_y - 1.25 * hw)):int(brow_y) - 4, int(cx - 0.9 * hw):int(cx + 0.9 * hw)] = R.OTHERS   # wide hat
+    bp.parts = parts
+    region = R.region_for("headwear", bp)
+    old = R.old_item_mask("headwear", bp, region)
+    hat = parts == R.OTHERS
+    assert (hat & ~(np.asarray(region) > 0)).any() and old[hat].mean() > 0.95
+
+
+def test_bags_replace_nothing_and_no_parts_means_no_old_item():
+    bp = _hooded_bp(0)
+    assert not R.old_item_mask("bags", bp, R.region_for("bags", bp)).any()
+    plain = bp_for(0)
+    assert not R.old_item_mask("tops", plain, R.region_for("tops", plain)).any()
+
+
+def test_leftover_share():
+    old = np.zeros((10, 10), dtype=bool)
+    old[2:6, 2:6] = True
+    alpha = np.zeros((10, 10), dtype=np.uint8)
+    assert R.leftover_share(np.zeros_like(old), alpha) is None
+    assert R.leftover_share(old, alpha) == 1.0
+    alpha[2:6, 2:6] = 255
+    assert R.leftover_share(old, alpha) == 0.0
+    alpha[2:4, 2:6] = 0
+    assert R.leftover_share(old, alpha) == 0.5
+
+
+def test_pose_shift_flags_a_moved_wrist_and_a_missing_body():
+    before = bp_for(0)
+    same = R.pose_shift(before, bp_for(0))
+    assert same["ok"] and same["max_shift"] == 0.0
+    moved = bp_for(0)
+    x, y, v = moved.pts["right_wrist"]
+    T = R._torso_unit(before)
+    moved.pts["right_wrist"] = (x, y + 0.3 * T, v)                   # arm dropped (the E-34 case)
+    r = R.pose_shift(before, moved)
+    assert not r["ok"] and r["point"] == "right_wrist" and r["max_shift"] == pytest.approx(0.3, abs=0.01)
+    small = bp_for(0)
+    small.pts["right_wrist"] = (x + 0.03 * T, y, v)
+    assert R.pose_shift(before, small)["ok"]
+    gone = R.pose_shift(before, R.BodyPoints(before.size, {}, 0))
+    assert not gone["ok"] and gone["missing"]
+
+
+class _MovesArm(R.SyntheticLocator):
+    """Stub detector: on the model's output, the right wrist has dropped (the model changed the pose)."""
+
+    def locate_output(self, im, reference):
+        out = R.BodyPoints(reference.size, dict(reference.pts), 1, "stub")
+        x, y, v = out.pts["right_wrist"]
+        out.pts["right_wrist"] = (x, y + 0.3 * R._torso_unit(reference), v)
+        return out
+
+
+def test_pipeline_refuses_a_preview_that_moves_the_body(product_images):
+    fake, out = go("tops", locator=_MovesArm(0))
+    assert not out["ok"] and len(fake.edit_calls) == C.TRYON_MAX_ATTEMPTS
+    assert out["refused"]["reason"] == "pose_changed" and "arms or legs" in out["refused"]["message"]
+    a = out["checks"]["per_attempt"][0]
+    assert a["pose_ok"] is False and a["pose_point"] == "right_wrist"
+
+
+def test_pipeline_covers_the_hood_on_a_hooded_mannequin(product_images):
+    seen = []
+    loc = R.SyntheticLocator(0, with_parts=True)
+    loc.locate = lambda im, _l=loc: R.BodyPoints(im.size, S.body_points(0, im.size), 1, "t",
+                                                 S.body_parts(0, im.size, hood=True))
+    fake, out = go("tops", photo=S.silhouette(0, hood=True), locator=loc, debug=seen.append, send_mask=True)
+    assert out["ok"], out["refused"]
+    a = out["checks"]["per_attempt"][-1]
+    assert a["leftover"] == 0.0 and a["leftover_ok"] and a["pose_ok"]
+    d = seen[-1]
+    hood = (S.body_parts(0, hood=True) == R.CLOTHES) & (S.body_parts(0) != R.CLOTHES) & ~d["protected"]
+    assert (d["alpha"][hood] > 0).all(), "no hood pixel is restored from the photo"
+
+
+def test_pose_moves_judged_by_where_the_limb_is():
+    before = bp_for(0)
+    T = R._torso_unit(before)
+    x, y, v = before.pts["right_wrist"]
+    after = bp_for(0)
+    after.pts["right_wrist"] = (x, y - 0.3 * T, v)
+    h, w = 1536, 1024
+    everywhere = np.ones((h, w), dtype=bool)
+    r = R.pose_shift(before, after, everywhere)
+    assert r["ok"] and r["fine"] == ["right_wrist"]                    # inside both times: the model draws it all
+    nowhere = np.zeros((h, w), dtype=bool)
+    r = R.pose_shift(before, after, nowhere)
+    assert r["ok"] and r["fine"] == ["right_wrist"]                    # outside both times: the photo shows it all
+    crossing = np.zeros((h, w), dtype=bool)
+    crossing[:, : int(x)] = True                                        # the edit edge runs through the hand
+    r = R.pose_shift(before, after, crossing)
+    assert not r["ok"] and r["bad"] == ["right_wrist"]                 # floating fingers
+    moved_out = np.zeros((h, w), dtype=bool)
+    moved_out[int(y - 0.1 * T):, :] = True                              # old place inside, new place outside
+    r = R.pose_shift(before, after, moved_out)
+    assert not r["ok"] and r["bad"] == ["right_wrist"]
+    assert not R.pose_shift(before, after, None)["ok"]                 # without an edit area, any big move fails
+
+
+
+def test_mask_hint_is_off_by_default_and_the_pipeline_still_passes(product_images):
+    """Live eval 2026-11-30: the mask hint made the model re-pose arms and hands, so it is off by default. Without
+    it, the (fake) model re-renders the whole person; the composite keeps only the region."""
+    assert C.TRYON_SEND_MASK_HINT is False
+    for kind in SKUS:
+        fake, out = go(kind, session=f"sess-nomask-{kind}")          # one session each: the cap is per session
+        assert out["ok"], (kind, out["refused"])
+        assert fake.edit_calls[0]["mask"] is False and out["checks"]["mask_hint"] is False

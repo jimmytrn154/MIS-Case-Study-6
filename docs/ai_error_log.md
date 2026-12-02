@@ -264,3 +264,40 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
 - **Why it was wrong:** a check that can't fail doesn't guarantee anything. A moved person would show as a doubled edge in the composite.
 - **How it was caught:** offline tests with a fake model that shifts the picture by 40 px (`test_shifted_output_fails_alignment`) failed. Two more first-draft errors were caught in the same run: the head region assumed too tall a head (all mannequins were refused), and the drift measure (grey-level SSIM) barely registered a colour change of the whole outfit.
 - **Correction:** correlation is `cov / √((σa²+1)(σb²+1))` over pixels textured in *either* image, in a ring that starts 8 px outside the edit area. On the mannequins, aligned edits now score 0.99+ and 40 px shifts score about 0.0. Live RT-6b runs scored 0.82–0.96. Drift is now the share of pixels outside the region that changed visibly in colour. Head height was corrected.
+
+## E-33 · 2026-11-30 · tryon_regions.py: wide soft edge caused double exposure and leaked into the protected face
+- **What the AI produced:** the coding agent's region control (P1) blended the generated and original images across a soft edge about 30 px wide, grown *outward* from every region. On the repo owner's own live cap preview (UA-1376700), faint original hair showed through above and beside the cap, and the glasses and eyes looked doubled. The face was excluded only *before* feathering, so the soft edge spilled about 30 px down past the eyebrow line, contrary to the documented rule "the face below the eyebrows is never in the region".
+- **Why it was wrong:** where the two images differ (a new cap vs old hair; the model's re-drawn glasses vs the real ones), a semi-transparent blend shows both, so the preview looks fake. It also broke the stated protection of the face (§7, `TRYON_REGION_DESCRIPTION`). The automatic checks (alignment, region changed) measured other things and passed.
+- **How it was caught:** the repo owner's review of a live preview, using the compare slider.
+- **Correction:**
+  - **Content-aware seam:** in a narrow band (1.2% of the height) around the region, a pixel comes from the model only where the model changed it; then a 2 px soft edge.
+  - **Protected masks:** the face below the eyebrows (and the hair for tops and bags, the feet for bottoms) are zeroed after any blending and checked byte for byte.
+  - **New blocking ghosting check:** the mean width of a visible mix along the edit edge must be ≤ 6 px.
+  - **Optional segmenter:** MediaPipe Selfie Multiclass Segmenter (Apache-2.0 per its model card, checksum pinned) gives the real hair outline for headwear and the real face outline.
+  - **Regression test:** with a fake model that draws a little past the region and re-renders the rest, as the live model does, the old feather measured 10–21 px of mixed edge and the new seam about 2.9 px, in every category.
+  - **Live check on a mannequin cap:** attempt 1 was refused (the model moved the picture: alignment −0.76) and attempt 2 passed (mixed edge 1.3 px, face untouched).
+  - **Trade-off:** the cap's brim is cut at the eyebrow line.
+
+## E-34 · 2026-11-30 · tryon_regions.py: old garment outside the region and model pose changes left visible leftovers
+- **What the AI produced:** on the repo owner's own photo (puffer jacket, raised peace-sign hand), the T-shirt preview showed **the jacket's hood behind the head** and **floating fingers**.
+  - The coding agent's tops region was drawn from body points only, so parts of the *old* garment outside that shape (the hood) were restored from the photo.
+  - The image model had moved the arm (hand in pocket). The original fingers, outside the region, stayed next to the new arm.
+- **Why it was wrong:** a preview must show the new item *instead of* the old one, with a body that matches the photo. No check covered either case: alignment and region-changed passed.
+- **How it was caught:** the repo owner's review of a live preview (compare slider).
+- **Correction:**
+  - **Old-item mask:** segmenter pixels of the item being replaced, connected to the region and inside a category zone, join the edit area. Tops include the hands. A blocking **leftover** check counts old-item pixels that still show *and* differ from the model's output.
+  - **Pose check:** the pose model runs on the output. A limb that moved more than 0.08 torso lengths and crosses the edit edge (before or after) fails; moves fully inside or fully outside the edit area are invisible in the composite and pass.
+  - **Specific refusal messages**, plus a base prompt line asking the model to keep the pose.
+- **Found during the live evaluation (same day), all fixed before the final run:**
+  - **The API mask hint made the model re-pose** arms and hands for tops and bottoms; every such preview was refused by the new pose check. The hint is now off by default.
+  - **The coding agent's leftover check counted pixels the model had left unchanged** (white sneakers re-drawn as white): footwear failed with 13–23% "leftover". Fixed: only pixels that differ visibly count.
+  - **Headwear's old item included the jacket hood** (labelled clothes): now only "others" (hats) count.
+  - **"Region changed" refused black joggers over black trousers** (8% changed, threshold 15%): lowered to 5%.
+- **Final live run (repo owner's photo, medium quality, mask hint off): all 9 products passed on the first try**, $0.32 total. Mixed edge ≤ 0.9 px, leftover ≤ 0.9%, pose shift ≤ 0.08. By eye: hood gone, hand kept, shoes and cap natural.
+  - **Remaining issues:** the caption band covers the shoes when the feet are near the bottom edge, and the backpack preview is weak when the shopper already wears a backpack.
+
+## E-30 · 2026-11-30 · try-on: live evaluation on the repo owner's photo (extends E-27 to outfit substitution)
+- **What the AI produced:** the image model regenerates the whole picture. On a real photo, beyond the product, it changed the outfit (it removed the jacket for a T-shirt, re-drew the shoes and moved the hands), the same failure class as E-27 (identity substitution). A prompt alone ("keep everything else the same") did not prevent it.
+- **Why it was wrong:** a styling preview must change only the product. Anything else misrepresents the shopper's own appearance.
+- **How it was caught:** the repo owner's live testing, then `python -m backend.eval_tryon` on the owner's photo (photo and outputs kept outside the repo).
+- **Correction:** region control by code: local body points and body-part labels, the edit area per category (plus the old item), a content-aware seam, protected areas, and the alignment, region-changed, ghosting, leftover and pose checks (E-33, E-34). The live numbers per category are in E-34. **For Member 3 (Section 5):** "the model proposes, code decides what reaches the shopper" applies to images too. Drift outside the region was 1–4% of pixels in every run, and the composite removed all of it.

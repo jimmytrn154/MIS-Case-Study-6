@@ -417,6 +417,9 @@ def tryon_config(session_id: Optional[str] = None) -> dict:
             "formats": ["jpg", "png"], "max_long_edge_px": C.TRYON_MAX_LONG_EDGE_PX, "model": config.OPENAI_IMAGE_MODEL,
             "quality": C.TRYON_QUALITY_DEV, "caps": tryon.caps_status(session_id or "-"),
             "pricing_source": C.IMAGE_PRICING_SOURCE, "detector": tryon.locator_status(),
+            "typical_seconds": audit.tryon_typical_seconds(C.TRYON_QUALITY_DEV, tryon.prompt_version(),
+                                                           C.TRYON_TYPICAL_MIN_SAMPLES),
+            "slow_after_factor": C.TRYON_SLOW_AFTER_FACTOR,
             "regions": C.TRYON_REGION_DESCRIPTION}
 
 

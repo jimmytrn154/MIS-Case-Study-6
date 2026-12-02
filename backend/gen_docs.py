@@ -249,15 +249,28 @@ def render() -> str:
     a("")
     a("The image model regenerates the whole picture, and a prompt cannot guarantee that the rest of the outfit or "
       "the face stays the same (error log E-27, E-30). So code does it: body points are located on the photo "
-      f"locally (MediaPipe Pose Landmarker, `{C.TRYON_POSE_MODEL['file']}`, SHA-256 pinned), the product's region is "
-      "drawn from them, and the generated pixels are kept only inside that region with a soft edge "
-      f"({C.TRYON_FEATHER_FRAC:.0%} of the height). Every pixel outside it is copied back from the original photo.")
+      f"locally (MediaPipe Pose Landmarker, `{C.TRYON_POSE_MODEL['file']}`, SHA-256 pinned; plus hair and face outlines "
+      f"from the Selfie Multiclass Segmenter, `{C.TRYON_SEGMENT_MODEL['file']}`, when installed), the product's region "
+      "is drawn from them, and the generated pixels are kept only inside that region. Around its edge, a band of "
+      f"{C.TRYON_BAND_FRAC:.1%} of the height takes the model's pixel only where the model changed it, then a "
+      f"{C.TRYON_SEAM_FEATHER_PX:g} px soft edge (E-33: a wide soft edge showed both images at once). Every pixel outside, "
+      "and every protected pixel (the face, and the hair for tops and bags), is copied back from the original photo.")
     a("")
     a(_table(["Category", "Edit region"],
              [[cat, C.TRYON_REGION_DESCRIPTION[kind]] for cat, kind in C.TRYON_REGION_BY_CATEGORY.items()]))
     a("")
     a(_table(["Check", "Rule", "Blocks?"], [
-        ["Preservation", "every pixel outside the feathered region equals the original", "yes (by construction)"],
+        ["Preservation", "every pixel outside the edit area, and every protected pixel, equals the original",
+         "yes (by construction)"],
+        ["Old item covered", f"the item being replaced (segmenter labels, connected to the region; e.g. a hood or "
+                             f"high collar) joins the edit area; ≤ {C.TRYON_LEFTOVER_MAX:.0%} of it may still show "
+                             "(bags replace nothing)", "yes"],
+        ["Pose", f"a body point that moved more than {C.TRYON_POSE_MAX_SHIFT:g} torso lengths, or vanished, fails "
+                 "if its limb crosses the edit edge before or after (the old limb would stay visible, e.g. floating "
+                 "fingers); moves fully inside or fully outside the edit area are fine", "yes"],
+        ["Ghosting", f"mean width of the visible mix of two images along the edit edge ≤ "
+                     f"{C.TRYON_GHOST_MAX_WIDTH_PX:g} px (catches double exposure, e.g. old hair through a new cap)",
+         "yes"],
         ["Boundary alignment", f"local structure correlation just outside the region ≥ {C.TRYON_ALIGNMENT_MIN} "
                                "(catches a moved or rescaled person, which would show as a doubled edge)", "yes"],
         ["Region changed", f"≥ {C.TRYON_REGION_CHANGED_MIN:.0%} of the region's core changed by more than "

@@ -268,12 +268,16 @@ class FakeImageClient:
     """Test double: returns a PNG with realistic token usage; records calls (never the bytes).
 
     Modes (what the "model" does to image 1), for the region-control tests:
-      faithful   recolour only the mask's transparent area (or nothing without a mask): a well-behaved edit
+      faithful   recolour only the mask's transparent area; without a mask (the default since 2026-11-30), recolour the
+                 whole person, as the live model re-renders it: the composite keeps only the region
       outfit     recolour the whole person (every non-background pixel) as well: outfit substitution (E-30)
       shift      faithful, then the whole picture moved by `shift_px`: misaligned output
       noop       return image 1 unchanged: the product was not applied
       blank      a flat grey picture (the pre-region-control fake)
       resize     faithful, returned at a different size
+      overdraw   the product drawn a little past the mask edge (like a cap brim), in a colour unlike the photo
+      regen      overdraw, and the rest of the person re-rendered differently (what the live model does): the case
+                 where a wide soft edge shows both images at once, e.g. old hair through a new cap (E-33)
     `modes` gives one mode per call (e.g. ["shift", "faithful"] for retry tests); afterwards `mode` is used."""
 
     def __init__(self, model: str = "gpt-image-2.5-flare-2026-09-08", flag_input: bool = False,
@@ -299,10 +303,23 @@ class FakeImageClient:
         product_rgb = np.array([28, 64, 150], dtype=np.uint8)
         if mode == "blank":
             arr[:] = (205, 208, 212)
+        elif mode in ("overdraw", "regen") and mask is not None:
+            a = np.asarray(Image.open(io.BytesIO(mask)).convert("RGBA").resize((w, h)))[..., 3]
+            from PIL import ImageFilter
+            grown = np.asarray(Image.fromarray(((a == 0) * 255).astype(np.uint8), "L")
+                               .filter(ImageFilter.GaussianBlur(3))) > 6
+            if mode == "regen":
+                bg = np.asarray(Image.new("RGB", (w, h), (236, 236, 232)), dtype=np.int16)
+                person_px = np.abs(arr.astype(np.int16) - bg).max(axis=2) > 20
+                arr[person_px] = (arr[person_px] * 0.3 + np.array([200, 120, 60]) * 0.7).astype(np.uint8)
+            arr[grown] = (20, 20, 24)
         elif mode in ("faithful", "shift", "resize", "outfit"):
             if mask is not None:
                 a = np.asarray(Image.open(io.BytesIO(mask)).convert("RGBA").resize((w, h)))[..., 3]
                 arr[a == 0] = product_rgb
+            elif mode in ("faithful", "shift", "resize"):
+                bg = np.asarray(Image.new("RGB", (w, h), (236, 236, 232)), dtype=np.int16)
+                arr[np.abs(arr.astype(np.int16) - bg).max(axis=2) > 20] = product_rgb
             if mode == "outfit":
                 bg = np.asarray(Image.new("RGB", (w, h), (236, 236, 232)), dtype=np.int16)
                 person_px = np.abs(arr.astype(np.int16) - bg).max(axis=2) > 20

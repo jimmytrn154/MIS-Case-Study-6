@@ -302,7 +302,8 @@ TRYON_PROMPT = (
     "different or more realistic person, and do not add a face, hair or features that are not in image 1. Image 2 is "
     "the product: put only this product on the person, keeping its own logos, colours and details. Do not add any "
     "other clothing, shoes or accessories, and do not add text. Keep the background, lighting and camera framing of "
-    "image 1 unchanged."
+    "image 1 unchanged. Keep the arms, hands, fingers, legs and feet exactly where they are in image 1; do not change "
+    "the pose."
 )
 # (v3, 2026-11-29: the background line changed from "plain neutral light-grey background" to "keep the background",
 #  because the composite now restores everything outside the product's region from the original photo.)
@@ -318,7 +319,7 @@ TRYON_REGION_BY_CATEGORY = {"footwear": "footwear", "bottoms": "bottoms", "tops"
 TRYON_REGION_DESCRIPTION = {
     "footwear": "feet and ankles only",
     "bottoms": "waist to ankles, not the feet",
-    "tops": "torso and arms (the face is never in the region)",
+    "tops": "torso, arms and hands (the face is never in the region)",
     "headwear": "top of the head and hair only (the face below the eyebrows is never in the region)",
     "bags": ("shoulder-strap bands plus a zone beside the body; the only category in which clothing can change, "
              "and only under the straps"),
@@ -333,9 +334,11 @@ TRYON_CATEGORY_PROMPTS = {
                "image 2. Keep the shoes, the top and everything else exactly as in image 1. If the product is "
                "shorter than the current garment, show the person's own legs in a natural way.",
     "tops": "Change only the upper-body garment on the torso and arms: replace it with the product from image 2. "
-            "Keep the face, hair, trousers, shoes and everything else exactly as in image 1.",
-    "headwear": "Change only the top of the head: put the cap from image 2 on the head. Keep the face, eyes, "
-                "eyebrows, clothing and everything else exactly as in image 1.",
+            "Remove any hood, collar or layer of the old garment that the product does not have. Keep the face, hair, "
+            "trousers, shoes and everything else exactly as in image 1.",
+    "headwear": "Change only the top of the head: put the cap from image 2 on the head. The cap sits on the head and "
+                "covers the hair under it; keep any hair that would show below the cap natural. Keep the face, eyes, "
+                "glasses, eyebrows, clothing and everything else exactly as in image 1.",
     "bags": "Add the backpack from image 2 worn on both shoulders: show its shoulder straps over the clothing and "
             "the bag visible beside the body. Do not change any clothing except where a strap covers it.",
 }
@@ -350,10 +353,50 @@ TRYON_POSE_MODEL = {
     "sha256": "64437af838a65d18e5ba7a0d39b465540069bc8aae8308de3e318aad31fcbc7b",
     "licence": "Apache-2.0 (MediaPipe models)",
 }
+# Body-part segmentation (MediaPipe Selfie Multiclass Segmenter 256x256, float32, version 1). Model card: "LICENSED
+# UNDER Apache License, Version 2.0"; out of scope there: "applications that require pixel perfect masks" and
+# surveillance/identity recognition. Used here only to bound the edit region (hair) and protect the face; the seam and
+# the checks decide the final pixels. Optional: without it, the geometric regions are used.
+TRYON_SEGMENT_MODEL = {
+    "file": "selfie_multiclass_256x256.tflite",
+    "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/"
+           "selfie_multiclass_256x256.tflite",
+    "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
+    "licence": "Apache-2.0 (model card)",
+    "labels": ["background", "hair", "body-skin", "face-skin", "clothes", "others"],
+}
 TRYON_PAD_RGB = (236, 236, 232)        # canvas padding (outside the photo; always restored, then cropped away)
-TRYON_FEATHER_FRAC = 0.02              # soft edge width, as a share of the canvas height
-TRYON_SEND_MASK_HINT = True            # also send the region to the image API as a mask (guidance only)
+TRYON_FEATHER_FRAC = 0.02              # legacy wide soft edge (before E-33); kept only for the regression test
+# Seam (E-33): no wide semi-transparent band. Around the region's edge (a band of TRYON_BAND_FRAC of the height on each
+# side), a pixel comes from the model only where the model changed it (difference > TRYON_SEAM_DIFF, 0-255), else from
+# the photo; then a narrow soft edge of TRYON_SEAM_FEATHER_PX. Protected areas (the face) are never edited.
+TRYON_BAND_FRAC = 0.012
+TRYON_SEAM_DIFF = 28
+TRYON_SEAM_FEATHER_PX = 2.0
+# Blocking: mean width (px) of the visible mix of two images (double exposure) along the edit edge. The narrow seam
+# is ~2-3 px wide; the old wide feather was ~30 px (E-33).
+TRYON_GHOST_MAX_WIDTH_PX = 6.0
+# Old item (E-34): segmenter labels of the item being replaced, per region kind (1 hair, 2 body skin, 3 face skin,
+# 4 clothes, 5 others). Those pixels, connected to the region and inside the category's zone, join the edit area, so
+# a hood, high collar or bulky sleeve of the old garment can't stay behind. Bags add an item and replace none.
+TRYON_OLD_ITEM_LABELS = {"tops": [4, 5], "bottoms": [4], "footwear": [4, 5], "headwear": [5], "bags": []}
+# (headwear: "others" only. A hood of a jacket around the head is labelled clothes and is not a hat; live eval
+#  2026-11-30 counted the repo owner's hood as a leftover hat.)
+TRYON_LEFTOVER_MAX = 0.05              # blocking: max share of the old item that would still show
+# Pose (E-34): the body points found on the generated image must stay where they are on the photo (the model must
+# not move an arm, hand, leg or foot). Max shift in torso lengths; a point missing from the output also fails.
+TRYON_POSE_MAX_SHIFT = 0.08
+TRYON_POSE_INSIDE_MIN = 0.97           # a moved limb is fine if its old and new place are this much inside the edit area
+TRYON_POSE_POINTS = ["nose", "left_shoulder", "right_shoulder", "left_elbow", "right_elbow", "left_wrist",
+                     "right_wrist", "left_hip", "right_hip", "left_knee", "right_knee", "left_ankle", "right_ankle"]
+# Off since 2026-11-30 (live eval on the repo owner's photo): with the mask hint the model re-posed the arms and
+# hands for tops and bottoms (refused by the pose check every time); without it, tops passed on the first try.
+TRYON_SEND_MASK_HINT = False           # also send the region to the image API as a mask (guidance only)
 TRYON_MAX_ATTEMPTS = 2                 # first try + one retry when a blocking check fails; then "Preview unavailable"
+# Loading state (UI): "usually about N s" = median of measured successful previews (audit log), shown only with at
+# least this many measurements; "still working" note after this many times the typical time (a retry is likely).
+TRYON_TYPICAL_MIN_SAMPLES = 3
+TRYON_SLOW_AFTER_FACTOR = 1.5
 # Checks (tryon_regions.measure). Thresholds set on synthetic tests, then checked by the live evaluation.
 TRYON_CHECK_MAX_EDGE = 768             # checks run on a downscaled grey copy
 TRYON_RING_FRAC = 0.03                 # alignment ring width just outside the region (share of height)
@@ -361,4 +404,6 @@ TRYON_TEXTURE_MIN_STD = 6.0            # ring pixels need local texture to say a
 TRYON_RING_MIN_PIXELS = 200
 TRYON_ALIGNMENT_MIN = 0.55             # mean local structure correlation in the ring (1 = perfectly aligned)
 TRYON_CHANGE_PIXEL_DELTA = 24          # a pixel "changed" when a channel moved by more than this (0-255)
-TRYON_REGION_CHANGED_MIN = 0.15        # share of the region's core that must change (product actually applied)
+TRYON_REGION_CHANGED_MIN = 0.05        # share of the region's core that must change (product actually applied)
+# (0.15 -> 0.05 on 2026-11-30: black joggers over black trousers changed only 8% of pixels in the live eval; a
+#  same-colour product legitimately changes little. A model output identical to the photo still measures 0.)

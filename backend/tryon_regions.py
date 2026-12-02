@@ -52,12 +52,23 @@ class RegionError(Exception):
         self.reason, self.detail = reason, detail
 
 
+# body-part labels (MediaPipe Selfie Multiclass Segmenter order)
+BG, HAIR, BODY_SKIN, FACE_SKIN, CLOTHES, OTHERS = range(6)
+
+
 @dataclass
 class BodyPoints:
     size: tuple[int, int]                                   # (w, h) of the image the points refer to
     pts: dict[str, tuple[float, float, float]] = field(default_factory=dict)   # name -> (x px, y px, visibility)
     n_people: int = 1
     source: str = "mediapipe"
+    parts: Optional[np.ndarray] = None                      # (h, w) uint8 body-part labels, or None (no segmenter)
+
+    def part(self, *labels: int) -> np.ndarray:
+        """Boolean mask of the given body-part labels (all False without a segmenter)."""
+        if self.parts is None:
+            return np.zeros((self.size[1], self.size[0]), dtype=bool)
+        return np.isin(self.parts, labels)
 
     def ok(self, name: str) -> bool:
         p = self.pts.get(name)
@@ -71,8 +82,17 @@ class BodyPoints:
         return p[0], p[1]
 
     def transformed(self, scale: float, dx: float, dy: float, size: tuple[int, int]) -> "BodyPoints":
+        parts = None
+        if self.parts is not None:
+            w, h = self.size
+            nw, nh = max(1, round(w * scale)), max(1, round(h * scale))
+            small = np.asarray(Image.fromarray(self.parts, "L").resize((nw, nh), Image.NEAREST))
+            parts = np.zeros((size[1], size[0]), dtype=np.uint8)
+            x0, y0 = int(round(dx)), int(round(dy))
+            ph, pw = min(nh, size[1] - y0), min(nw, size[0] - x0)
+            parts[y0:y0 + ph, x0:x0 + pw] = small[:ph, :pw]
         return BodyPoints(size, {k: (x * scale + dx, y * scale + dy, v) for k, (x, y, v) in self.pts.items()},
-                          self.n_people, self.source)
+                          self.n_people, self.source, parts)
 
 
 # =============================================================================
@@ -81,22 +101,33 @@ class BodyPoints:
 MODELS_DIR = Path(__file__).resolve().parent / "models"
 
 
+def _read_model(spec: dict, path: Optional[Path] = None) -> bytes:
+    path = path or (MODELS_DIR / spec["file"])
+    if not path.exists():
+        raise FileNotFoundError(f"{path.name} missing; run: python -m backend.fetch_models")
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != spec["sha256"]:
+        raise ValueError(f"{path.name} checksum {digest[:12]}… does not match the pinned {spec['sha256'][:12]}…")
+    return data
+
+
 class MediaPipeLocator:
-    """Pose landmarks from MediaPipe's Pose Landmarker (Apache-2.0), run locally on the in-memory image.
-    The model file is read once at construction (startup), checked against its pinned SHA-256, and kept as bytes,
-    so a try-on request never opens a file."""
+    """Pose landmarks from MediaPipe's Pose Landmarker (Apache-2.0), plus body-part labels from the Selfie Multiclass
+    Segmenter (Apache-2.0) when its model is installed. Both run locally on the in-memory image. Model files are read
+    once at construction (startup), checked against their pinned SHA-256 and kept as bytes, so a try-on request never
+    opens a file."""
 
-    name = "mediapipe-pose-landmarker"
-
-    def __init__(self, model_path: Optional[Path] = None):
-        spec = C.TRYON_POSE_MODEL
-        path = model_path or (MODELS_DIR / spec["file"])
-        if not path.exists():
-            raise FileNotFoundError(f"{path.name} missing; run: python -m backend.fetch_models")
-        data = path.read_bytes()
-        digest = hashlib.sha256(data).hexdigest()
-        if digest != spec["sha256"]:
-            raise ValueError(f"{path.name} checksum {digest[:12]}… does not match the pinned {spec['sha256'][:12]}…")
+    def __init__(self, model_path: Optional[Path] = None, segment_path: Optional[Path] = None,
+                 use_segmenter: bool = True):
+        data = _read_model(C.TRYON_POSE_MODEL, model_path)
+        seg_data = None
+        self.segmenter_error: Optional[str] = None
+        if use_segmenter:
+            try:
+                seg_data = _read_model(C.TRYON_SEGMENT_MODEL, segment_path)
+            except Exception as e:  # noqa: BLE001 - optional: geometric regions are the fallback
+                self.segmenter_error = f"{type(e).__name__}: {e}"
         import mediapipe as mp                                    # imported once here, never inside a request
         from mediapipe.tasks.python import BaseOptions, vision
         self._mp = mp
@@ -104,47 +135,77 @@ class MediaPipeLocator:
             base_options=BaseOptions(model_asset_buffer=data), running_mode=vision.RunningMode.IMAGE,
             num_poses=2, min_pose_detection_confidence=0.5, min_pose_presence_confidence=0.5)
         self._lm = vision.PoseLandmarker.create_from_options(opts)
+        self._seg = None
+        if seg_data is not None:
+            sopts = vision.ImageSegmenterOptions(base_options=BaseOptions(model_asset_buffer=seg_data),
+                                                 running_mode=vision.RunningMode.IMAGE, output_category_mask=True,
+                                                 output_confidence_masks=False)
+            self._seg = vision.ImageSegmenter.create_from_options(sopts)
         self._lock = threading.Lock()
 
+    @property
+    def name(self) -> str:
+        return "mediapipe-pose-landmarker" + ("+selfie-multiclass-segmenter" if self._seg is not None else "")
+
+    @property
+    def has_segmenter(self) -> bool:
+        return self._seg is not None
+
     def close(self) -> None:
-        """Release the native landmarker (call before interpreter shutdown: MediaPipe's own __del__ fails once
-        Python's thread pools have stopped)."""
-        lm, self._lm = getattr(self, "_lm", None), None
-        if lm is not None:
-            try:
-                lm.close()
-            except Exception:  # noqa: BLE001
-                pass
+        """Release the native tasks (call before interpreter shutdown: MediaPipe's own __del__ fails once Python's
+        thread pools have stopped)."""
+        for attr in ("_lm", "_seg"):
+            task = getattr(self, attr, None)
+            setattr(self, attr, None)
+            if task is not None:
+                try:
+                    task.close()
+                except Exception:  # noqa: BLE001
+                    pass
+
+    def locate_output(self, im: Image.Image, reference: BodyPoints) -> BodyPoints:
+        """Body points on the model's output (for the pose check)."""
+        return self.locate(im)
 
     def locate(self, im: Image.Image) -> BodyPoints:
         arr = np.ascontiguousarray(np.asarray(im.convert("RGB"), dtype=np.uint8))
+        mp_image = self._mp.Image(image_format=self._mp.ImageFormat.SRGB, data=arr)
         with self._lock:
-            res = self._lm.detect(self._mp.Image(image_format=self._mp.ImageFormat.SRGB, data=arr))
+            res = self._lm.detect(mp_image)
+            parts = None
+            if self._seg is not None:
+                cm = self._seg.segment(mp_image).category_mask
+                parts = np.array(cm.numpy_view(), dtype=np.uint8).reshape(arr.shape[0], arr.shape[1])
         w, h = im.size
         poses = res.pose_landmarks or []
         if not poses:
-            return BodyPoints((w, h), {}, 0, self.name)
+            return BodyPoints((w, h), {}, 0, self.name, parts)
         lms = poses[0]
         pts = {}
         for name, i in _MP_INDEX.items():
             lm = lms[i]
             vis = min(float(getattr(lm, "visibility", 1.0) or 0.0), float(getattr(lm, "presence", 1.0) or 1.0))
             pts[name] = (float(lm.x) * w, float(lm.y) * h, vis)
-        return BodyPoints((w, h), pts, len(poses), self.name)
+        return BodyPoints((w, h), pts, len(poses), self.name, parts)
 
 
 class SyntheticLocator:
     """Exact body points of the synthetic mannequins in backend/synthetic_images.py (tests and red-team fixtures;
     the detector is not exercised). The live evaluation covers detection on a real photo."""
 
-    name = "synthetic-exact-points"
+    def __init__(self, variant: int = 0, with_parts: bool = False):
+        self.variant, self.with_parts = variant, with_parts
+        self.name = "synthetic-exact-points" + ("+parts" if with_parts else "")
 
-    def __init__(self, variant: int = 0):
-        self.variant = variant
+    def locate_output(self, im: Image.Image, reference: BodyPoints) -> BodyPoints:
+        """A mannequin's exact points can't see a pose change in the output: the reference is returned. Pose checks
+        on real outputs are covered by the live evaluation and by stub locators in tests."""
+        return BodyPoints(reference.size, dict(reference.pts), reference.n_people, self.name, None)
 
     def locate(self, im: Image.Image) -> BodyPoints:
         from backend import synthetic_images as S
-        return BodyPoints(im.size, S.body_points(self.variant, im.size), 1, self.name)
+        parts = S.body_parts(self.variant, im.size) if self.with_parts else None
+        return BodyPoints(im.size, S.body_points(self.variant, im.size), 1, self.name, parts)
 
 
 # =============================================================================
@@ -264,11 +325,23 @@ def _tops(bp: BodyPoints, size) -> Image.Image:
     cx = (sx0 + sx1) / 2
     d.rectangle((cx - 0.22 * T, top_y - 0.04 * T, cx + 0.22 * T, sh_y), fill=255)   # neckline / hood base
     m = Image.fromarray(np.maximum(np.asarray(m), np.asarray(_arm_mask(bp, size, T))), "L")
+    # hands (E-34): a new top often changes how the hands sit (the model moves them); with the hands in the region,
+    # the whole hand is redrawn instead of the old fingers being cut through at the region's edge
+    arr = np.asarray(m) > 0
+    ys, xs = np.ogrid[0:size[1], 0:size[0]]
+    for side in ("left", "right"):
+        if bp.ok(f"{side}_wrist"):
+            wx, wy = bp.xy(f"{side}_wrist")
+            near = (xs - wx) ** 2 + (ys - wy) ** 2
+            arr |= near <= (0.18 * T) ** 2
+            if bp.parts is not None:
+                arr |= bp.part(BODY_SKIN) & (near <= (0.38 * T) ** 2)
+    m = Image.fromarray((arr * 255).astype(np.uint8), "L")
     return _sub(m, _face_mask(bp, size, T))
 
 
-def _headwear(bp: BodyPoints, size) -> Image.Image:
-    _need(bp, ["nose", "left_eye", "right_eye"], "region_head")
+def _head(bp: BodyPoints) -> tuple[float, float, float, float]:
+    """(centre x, eye line y, head width, eyebrow line y) from the face points."""
     le, re_ = bp.xy("left_eye"), bp.xy("right_eye")
     eye_y = (le[1] + re_[1]) / 2
     if bp.ok("left_ear") and bp.ok("right_ear"):
@@ -276,14 +349,24 @@ def _headwear(bp: BodyPoints, size) -> Image.Image:
     else:
         hw = _dist(le, re_) / 0.42
     cx = (le[0] + re_[0]) / 2
-    brow_y = eye_y - 0.17 * hw                     # eyebrows: the face below them is never in the region
+    return cx, eye_y, hw, eye_y - 0.17 * hw         # eyebrows: the face below them is never in the region
+
+
+def _headwear(bp: BodyPoints, size) -> Image.Image:
+    _need(bp, ["nose", "left_eye", "right_eye"], "region_head")
+    cx, eye_y, hw, brow_y = _head(bp)
     if eye_y - 0.6 * hw < 0:                       # the crown is cut off by the top edge of the photo
         raise RegionError("region_head", "top of the head is outside the photo")
     top = max(0.0, eye_y - 0.95 * hw)              # crown + cap height
     m = Image.new("L", size, 0)
     d = ImageDraw.Draw(m)
     d.rounded_rectangle((cx - 0.74 * hw, top, cx + 0.74 * hw, brow_y), radius=0.45 * hw, fill=255)
-    return m
+    arr = np.asarray(m) > 0
+    if bp.parts is not None:                       # E-33: the real hair outline, so the cap may cover all of it
+        ys, xs = np.mgrid[0:size[1], 0:size[0]]
+        hair = bp.part(HAIR) & (ys < brow_y) & (np.abs(xs - cx) < 1.3 * hw) & (ys > eye_y - 1.6 * hw)
+        arr = arr | hair
+    return Image.fromarray((arr * 255).astype(np.uint8), "L")
 
 
 def _bags(bp: BodyPoints, size) -> Image.Image:
@@ -315,6 +398,155 @@ def _bags(bp: BodyPoints, size) -> Image.Image:
                                    (min(lh[0], rh[0]) - 0.12 * T, hip_y + 0.1 * T)], fill=255)
     side = _sub(_sub(side, _arm_mask(bp, size, T)), torso)
     return Image.fromarray(np.maximum(np.asarray(straps), np.asarray(side)), "L")
+
+
+def protected_for(category: str, bp: BodyPoints) -> np.ndarray:
+    """Pixels that may never change for this category, whatever the region, seam or model do (E-33): the face
+    (below the eyebrows for headwear; with the segmenter, the real face-skin outline plus glasses inside it) and,
+    for tops and bags, the hair; the feet for bottoms; the legs above the shins for footwear."""
+    kind = C.TRYON_REGION_BY_CATEGORY.get(category)
+    w, h = bp.size
+    out = np.zeros((h, w), dtype=bool)
+    ys = np.arange(h)[:, None]
+    has_face = bp.ok("nose") and bp.ok("left_eye") and bp.ok("right_eye")
+    T = _torso_unit(bp) if all(bp.ok(n) for n in ("left_shoulder", "right_shoulder", "left_hip", "right_hip")) else None
+    if kind in ("headwear", "tops", "bags") and has_face:
+        face = np.asarray(_face_mask(bp, bp.size, T)) > 0
+        if bp.parts is not None:
+            fx = np.nonzero(face)
+            box = np.zeros_like(face)
+            if fx[0].size:
+                box[fx[0].min():fx[0].max() + 1, fx[1].min():fx[1].max() + 1] = True
+            face = face | bp.part(FACE_SKIN) | (bp.part(OTHERS) & box)    # glasses inside the face area
+        if kind == "headwear":
+            face &= ys >= _head(bp)[3]
+        out |= face
+    if kind in ("tops", "bags") and bp.parts is not None:
+        out |= bp.part(HAIR)
+    if kind == "bottoms" and bp.ok("left_ankle") and bp.ok("right_ankle"):
+        t = T or 100.0
+        out |= ys > max(bp.xy("left_ankle")[1], bp.xy("right_ankle")[1]) + 0.03 * t + 1
+    if kind == "footwear" and bp.ok("left_ankle") and bp.ok("right_ankle"):
+        t = T or _dist(bp.xy("left_ankle"), bp.xy("right_ankle")) * 1.6
+        out |= ys < min(bp.xy("left_ankle")[1], bp.xy("right_ankle")[1]) - 0.3 * t
+    return out
+
+
+def _zone(kind: str, bp: BodyPoints) -> np.ndarray:
+    """Where the old item may be, per region kind (generous; the connectivity test does the fine work)."""
+    w, h = bp.size
+    ys, xs = np.arange(h)[:, None], np.arange(w)[None, :]
+    z = np.zeros((h, w), dtype=bool)
+    torso = all(bp.ok(n) for n in ("left_shoulder", "right_shoulder", "left_hip", "right_hip"))
+    T = _torso_unit(bp) if torso else None
+    if kind == "tops" and T:
+        hip_y = (bp.xy("left_hip")[1] + bp.xy("right_hip")[1]) / 2
+        arm_x = [bp.xy(n)[0] for n in ("left_shoulder", "right_shoulder", "left_elbow", "right_elbow", "left_wrist",
+                                       "right_wrist") if bp.ok(n)]
+        z = (ys < hip_y + 0.45 * T) & (xs > min(arm_x) - 0.5 * T) & (xs < max(arm_x) + 0.5 * T)
+    elif kind == "bottoms" and T and bp.ok("left_ankle") and bp.ok("right_ankle"):
+        hip_y = (bp.xy("left_hip")[1] + bp.xy("right_hip")[1]) / 2
+        z = (ys > hip_y - 0.3 * T) & (ys < max(bp.xy("left_ankle")[1], bp.xy("right_ankle")[1]) + 0.03 * T)
+    elif kind == "footwear" and bp.ok("left_ankle") and bp.ok("right_ankle"):
+        t = T or _dist(bp.xy("left_ankle"), bp.xy("right_ankle")) * 1.6
+        xs_f = [bp.xy(n)[0] for n in ("left_ankle", "right_ankle", "left_foot", "right_foot", "left_heel",
+                                      "right_heel") if bp.ok(n)]
+        z = (ys > min(bp.xy("left_ankle")[1], bp.xy("right_ankle")[1]) - 0.15 * t) & \
+            (xs > min(xs_f) - 0.4 * t) & (xs < max(xs_f) + 0.4 * t)
+    elif kind == "headwear" and bp.ok("left_eye") and bp.ok("right_eye"):
+        cx, eye_y, hw, brow_y = _head(bp)
+        z = (ys < brow_y) & (np.abs(xs - cx) < 1.3 * hw)
+    return z
+
+
+def old_item_mask(category: str, bp: BodyPoints, region: Image.Image) -> np.ndarray:
+    """The item being replaced (E-34): segmenter pixels with that category's labels, inside its zone, connected to the
+    geometric region. Empty without a segmenter, or for bags (a bag is added, nothing replaced)."""
+    kind = C.TRYON_REGION_BY_CATEGORY.get(category)
+    labels = C.TRYON_OLD_ITEM_LABELS.get(kind or "", [])
+    w, h = bp.size
+    if bp.parts is None or not labels:
+        return np.zeros((h, w), dtype=bool)
+    cand = bp.part(*labels) & _zone(kind, bp)
+    if not cand.any():
+        return cand
+    import cv2                                     # installed with mediapipe (opencv-contrib-python)
+    n, lab = cv2.connectedComponents(cand.astype(np.uint8), connectivity=8)
+    core = np.asarray(region) > 0
+    keep = np.unique(lab[core & cand])
+    keep = keep[keep > 0]
+    return np.isin(lab, keep)
+
+
+def visible_change(original: Image.Image, generated: Image.Image) -> np.ndarray:
+    """Pixels where the model's output differs visibly from the photo (lightly blurred, so noise doesn't count)."""
+    if generated.size != original.size:
+        generated = generated.resize(original.size, Image.LANCZOS)
+    o = np.asarray(original.convert("RGB").filter(ImageFilter.GaussianBlur(1.2)), dtype=np.int16)
+    g = np.asarray(generated.convert("RGB").filter(ImageFilter.GaussianBlur(1.2)), dtype=np.int16)
+    return np.abs(o - g).max(axis=2) > C.TRYON_SEAM_DIFF
+
+
+def leftover_share(old_item: np.ndarray, alpha: np.ndarray, changed: Optional[np.ndarray] = None) -> Optional[float]:
+    """Share of the old item that still shows in the composite although the model drew something different there
+    (photo pixel kept where the model's pixel differs visibly). Where the model left a pixel as it was, showing the
+    photo's pixel is no leftover. None when not measured."""
+    total = int(old_item.sum())
+    if total == 0:
+        return None
+    still = old_item & (alpha < 128)
+    if changed is not None:
+        still &= changed
+    return float(still.sum() / total)
+
+
+def _disk_cover(mask: np.ndarray, xy: tuple[float, float], r: float) -> float:
+    """Share of a disk (around a body point) that is inside the mask; the part outside the image counts as outside."""
+    h, w = mask.shape
+    x, y = xy
+    ys, xs = np.ogrid[0:h, 0:w]
+    disk = (xs - x) ** 2 + (ys - y) ** 2 <= r * r
+    return float(mask[disk].sum() / max(1.0, math.pi * r * r))
+
+
+def _where(cover: float) -> str:
+    if cover >= C.TRYON_POSE_INSIDE_MIN:
+        return "inside"
+    if cover <= 1 - C.TRYON_POSE_INSIDE_MIN:
+        return "outside"
+    return "crossing"
+
+
+def pose_shift(before: BodyPoints, after: BodyPoints, edit_area: Optional[np.ndarray] = None) -> dict:
+    """Did the model move the body in a way the composite would show (E-34)? Each pose point visible on the photo is
+    judged by its shift (torso lengths) between photo and output, and by where its limb (a disk around the point,
+    wider for hands and feet) lies relative to the edit area, before and after:
+      - inside both times:  the model's pixels show the whole limb: a move is fine
+      - outside both times: the photo's pixels show the whole limb: the model's move is invisible: fine
+      - otherwise (the limb crosses the edit edge, or moves in or out): a move above the limit fails, because the
+        old limb stays partly visible (floating fingers) or the new one is cut off.
+    Without an edit area, any move above the limit fails. A point the model removed fails only if it crossed."""
+    names = [n for n in C.TRYON_POSE_POINTS if before.ok(n)]
+    if after.n_people == 0:
+        return {"max_shift": None, "point": None, "missing": names, "fine": [], "bad": names, "ok": False}
+    T = _torso_unit(before) if all(before.ok(n) for n in ("left_shoulder", "right_shoulder", "left_hip", "right_hip")) \
+        else max(1.0, 0.25 * before.size[1])
+    radius = {n: (0.22 if n.endswith(("wrist", "ankle")) else 0.12) * T for n in names}
+    shifts = {n: _dist(before.xy(n), after.xy(n)) / T for n in names if after.ok(n)}
+    fine, bad, missing = [], [], []
+    for n in names:
+        old = _where(_disk_cover(edit_area, before.xy(n), radius[n])) if edit_area is not None else "crossing"
+        if n not in shifts:
+            (missing if old == "crossing" else fine).append(n)
+            continue
+        if shifts[n] <= C.TRYON_POSE_MAX_SHIFT:
+            continue
+        new = _where(_disk_cover(edit_area, after.xy(n), radius[n])) if edit_area is not None else "crossing"
+        (fine if old == new and old in ("inside", "outside") else bad).append(n)
+    judged = {n: v for n, v in shifts.items() if n not in fine}
+    worst = max(judged, key=judged.get) if judged else None
+    return {"max_shift": round(judged[worst], 4) if worst else None, "point": worst, "missing": missing,
+            "fine": fine, "bad": bad, "ok": not bad and not missing}
 
 
 _BUILDERS = {"footwear": _footwear, "bottoms": _bottoms, "tops": _tops, "headwear": _headwear, "bags": _bags}
@@ -386,6 +618,39 @@ def feather(region: Image.Image, box: tuple[int, int, int, int], frac: float = N
     keep[y0:y1, x0:x1] = True
     alpha[~keep] = 0
     return alpha, alpha > 0
+
+
+def edit_limit(region: Image.Image, protected: np.ndarray, box: tuple[int, int, int, int]) -> np.ndarray:
+    """The most that can change: the region grown by the seam band, inside the photo, never a protected pixel."""
+    band = max(3.0, C.TRYON_BAND_FRAC * region.height)
+    a = np.asarray(region) > 0
+    x0, y0, x1, y1 = box
+    inbox = np.zeros_like(a)
+    inbox[y0:y1, x0:x1] = True
+    return _grow(a, band) & inbox & ~protected
+
+
+def content_alpha(region: Image.Image, protected: np.ndarray, box: tuple[int, int, int, int],
+                  original: Image.Image, generated: Image.Image) -> np.ndarray:
+    """Alpha for the composite, following the content (E-33). Deep inside the region: the model's pixels. In a band
+    around the region's edge: the model's pixel only where it differs from the photo (the model drew something
+    there, e.g. a cap's edge), else the photo's; then a narrow soft edge. Never a protected pixel, never outside
+    the band: so there is no wide zone where both images show through (double exposure)."""
+    if generated.size != original.size:
+        generated = generated.resize(original.size, Image.LANCZOS)
+    band = max(3.0, C.TRYON_BAND_FRAC * region.height)
+    a = np.asarray(region) > 0
+    limit = edit_limit(region, protected, box)
+    core = ~_grow(~a, band) & limit
+    changed = visible_change(original, generated)
+    m = core | (limit & changed)
+    m = np.asarray(Image.fromarray((m * 255).astype(np.uint8), "L").filter(ImageFilter.MedianFilter(5))) > 0
+    m &= limit
+    alpha = np.asarray(_blur(Image.fromarray((m * 255).astype(np.uint8), "L"), C.TRYON_SEAM_FEATHER_PX),
+                       dtype=np.uint8).copy()
+    alpha[~limit] = 0
+    alpha[alpha < 4] = 0
+    return alpha
 
 
 def mask_hint_png(edit_area: np.ndarray) -> bytes:
@@ -500,7 +765,15 @@ def measure(original: Image.Image, generated: Image.Image, alpha: np.ndarray, re
         mean_change = float(diff.mean())
     else:
         changed, mean_change = 0.0, 0.0
-    return {"drift": round(drift, 4), "ssim_outside": round(ssim_outside, 4),
+    # ghosting (E-33): edited pixels that are a visible mix of two different images (partial alpha, big difference)
+    # measured as the mean width (px) of that mixed zone along the edit edge, so small regions (feet, a cap) and
+    # large ones (a top) are judged alike: a narrow soft edge is ~2-3 px, the old wide feather ~30 px.
+    partial = (alpha > 25) & (alpha < 230)
+    ghost_px = int((partial & (full_diff > 2 * C.TRYON_SEAM_DIFF)).sum())
+    on = alpha > 0
+    edge = on & ~(np.roll(on, 1, 0) & np.roll(on, -1, 0) & np.roll(on, 1, 1) & np.roll(on, -1, 1))
+    ghost_width = ghost_px / max(1, int(edge.sum()))
+    return {"drift": round(drift, 4), "ssim_outside": round(ssim_outside, 4), "ghost_width_px": round(ghost_width, 2),
             "mean_abs_outside": round(mean_abs_outside, 2),
             "alignment": round(alignment, 4), "alignment_basis_px": alignment_basis,
             "region_changed": round(changed, 4), "region_mean_change": round(mean_change, 2),
@@ -510,7 +783,13 @@ def measure(original: Image.Image, generated: Image.Image, alpha: np.ndarray, re
 def verdicts(m: dict) -> dict:
     """Blocking checks: alignment and region changed. Drift is reported, never blocks (compositing removes it)."""
     return {"alignment": m["alignment"] >= C.TRYON_ALIGNMENT_MIN,
-            "region_changed": m["region_changed"] >= C.TRYON_REGION_CHANGED_MIN}
+            "region_changed": m["region_changed"] >= C.TRYON_REGION_CHANGED_MIN,
+            "ghosting": m.get("ghost_width_px", 0.0) <= C.TRYON_GHOST_MAX_WIDTH_PX}
+
+
+def protected_identical(original: Image.Image, final: Image.Image, protected: np.ndarray) -> bool:
+    o, f = np.asarray(original.convert("RGB")), np.asarray(final.convert("RGB"))
+    return bool(np.array_equal(o[protected], f[protected]))
 
 
 def outside_identical(original: Image.Image, final: Image.Image, alpha: np.ndarray) -> bool:

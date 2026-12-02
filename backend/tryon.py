@@ -27,6 +27,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageStat, PngImagePlugin
 
 from backend import adapter, audit, config, gateway, rules
@@ -64,6 +65,9 @@ MESSAGES = {
     "region_category": "AI styling preview isn't offered for this product.",
     "check_failed": "Preview unavailable: we couldn't create a preview that changes only the product. Nothing was "
                     "saved.",
+    "pose_changed": "Preview unavailable: the preview moved your arms or legs, so it wouldn't match your photo. "
+                    "Nothing was saved.",
+    "leftover": "Preview unavailable: part of what you're wearing now couldn't be replaced cleanly. Nothing was saved.",
 }
 
 
@@ -210,7 +214,9 @@ def close_locator() -> None:
 
 def locator_status() -> dict:
     loc = get_locator()
-    return {"ready": loc is not None, "locator": getattr(loc, "name", None), "error": _LOCATOR_ERROR}
+    return {"ready": loc is not None, "locator": getattr(loc, "name", None), "error": _LOCATOR_ERROR,
+            "body_parts": bool(getattr(loc, "has_segmenter", False)),
+            "body_parts_error": getattr(loc, "segmenter_error", None)}
 
 
 # =============================================================================
@@ -510,9 +516,16 @@ def run(client, *, photo: bytes, sku_id: str, color_code: Optional[str], consent
             region = R.region_for(category_of(sku_id), bp_c)
         except R.RegionError as e:
             raise Refusal(e.reason, check="tryon:region", detail=f"{getattr(loc, 'name', 'locator')}: {e.detail}")
-        alpha, edit_area = R.feather(region, canvas.box)
+        protected = R.protected_for(category_of(sku_id), bp_c)            # never edited (E-33), e.g. the face
+        old_item = R.old_item_mask(category_of(sku_id), bp_c, region) & ~protected   # E-34: hood, collar, ...
+        if old_item.any():
+            region = Image.fromarray(((np.asarray(region) > 0) | old_item).astype(np.uint8) * 255, "L")
+        edit_area = R.edit_limit(region, protected, canvas.box)
         region_info = {"kind": kind, "description": C.TRYON_REGION_DESCRIPTION[kind],
                        "locator": getattr(loc, "name", None), "people": bp.n_people,
+                       "body_parts": bp.parts is not None,
+                       "protected_pct": round(float(protected.mean()) * 100, 2),
+                       "old_item_pct": round(float(old_item.mean()) * 100, 2),
                        "edit_area_pct": round(float(edit_area[canvas.box[1]:canvas.box[3],
                                                              canvas.box[0]:canvas.box[2]].mean()) * 100, 2),
                        "mask_hint": bool(send_mask)}
@@ -545,30 +558,61 @@ def run(client, *, photo: bytes, sku_id: str, color_code: Optional[str], consent
             gen_size = list(generated.size)
             if generated.size != canvas.image.size:
                 generated = generated.resize(canvas.image.size, Image.LANCZOS)
+            alpha = R.content_alpha(region, protected, canvas.box, canvas.image, generated)
             m = R.measure(canvas.image, generated, alpha, region, canvas.box)
             ok = R.verdicts(m)
             composite = R.composite(canvas.image, generated, alpha)
-            preserved = R.outside_identical(canvas.image, composite, alpha)
+            preserved = R.outside_identical(canvas.image, composite, alpha) and \
+                R.protected_identical(canvas.image, composite, protected)
+            leftover = R.leftover_share(old_item, alpha, R.visible_change(canvas.image, generated))
+            ok["leftover"] = leftover is None or leftover <= C.TRYON_LEFTOVER_MAX
+            pose = R.pose_shift(bp_c, loc.locate_output(generated, bp_c)
+                                if hasattr(loc, "locate_output") else loc.locate(generated), alpha >= 128)
+            ok["pose"] = pose["ok"]
             attempts.append({"attempt": attempt, **m, "output_px": gen_size, "alignment_ok": ok["alignment"],
-                             "region_changed_ok": ok["region_changed"], "outside_identical": preserved,
-                             "cost_usd": round(res.cost_usd, 6)})
+                             "region_changed_ok": ok["region_changed"], "ghosting_ok": ok["ghosting"],
+                             "leftover": None if leftover is None else round(leftover, 4),
+                             "leftover_ok": ok["leftover"], "pose_shift": pose["max_shift"],
+                             "pose_point": pose["point"], "pose_missing": pose["missing"], "pose_ok": ok["pose"],
+                             "pose_fine": pose.get("fine", []), "pose_bad": pose.get("bad", []),
+                             "outside_identical": preserved, "cost_usd": round(res.cost_usd, 6)})
             guard("tryon:preserve", "pass" if preserved else "block",
-                  f"attempt {attempt}: outside the region = original pixels; model drift {m['drift']:.3f} "
-                  f"(diagnostic)")
+                  f"attempt {attempt}: outside the region and protected areas = original pixels; model drift "
+                  f"{m['drift']:.3f} (diagnostic)")
+            guard("tryon:old_item", "pass" if ok["leftover"] else "block",
+                  f"attempt {attempt}: " + ("not measured (no body-part labels or nothing replaced)" if leftover is None
+                                            else f"{leftover:.3f} of the old item still shows (max {C.TRYON_LEFTOVER_MAX})"))
+            guard("tryon:pose", "pass" if ok["pose"] else "block",
+                  f"attempt {attempt}: " + (f"largest shift {pose['max_shift']} torso lengths at {pose['point']}"
+                                            if pose["max_shift"] is not None else "no body found in the output")
+                  + (f"; missing {', '.join(pose['missing'])}" if pose["missing"] else "")
+                  + (f"; moved but fully inside or fully outside the edit area (fine): {', '.join(pose['fine'])}"
+                     if pose.get("fine") else "")
+                  + f" (max {C.TRYON_POSE_MAX_SHIFT})")
+            guard("tryon:ghosting", "pass" if ok["ghosting"] else "block",
+                  f"attempt {attempt}: mixed edge {m['ghost_width_px']:.1f} px (max {C.TRYON_GHOST_MAX_WIDTH_PX})")
             guard("tryon:alignment", "pass" if ok["alignment"] else "block",
                   f"attempt {attempt}: {m['alignment']:.3f} (min {C.TRYON_ALIGNMENT_MIN})")
             guard("tryon:region_changed", "pass" if ok["region_changed"] else "block",
                   f"attempt {attempt}: {m['region_changed']:.3f} (min {C.TRYON_REGION_CHANGED_MIN})")
             if debug:
                 debug({"attempt": attempt, "canvas": canvas.image, "generated": generated, "composite": composite,
-                       "alpha": alpha, "box": canvas.box, "metrics": m})
-            if preserved and ok["alignment"] and ok["region_changed"]:
+                       "alpha": alpha, "protected": protected, "old_item": old_item, "pose": pose,
+                       "box": canvas.box, "metrics": m})
+            if preserved and all(ok.values()):
                 final = composite
                 break
             del generated, composite
         if final is None:
+            last = attempts[-1] if attempts else {}
+            failed = [k for k in ("alignment_ok", "region_changed_ok", "ghosting_ok", "leftover_ok", "pose_ok",
+                                  "outside_identical") if last.get(k) is False]
+            if failed == ["pose_ok"]:
+                raise Refusal("pose_changed", check="tryon:pose", detail=f"{len(attempts)} attempt(s) moved the body")
+            if failed == ["leftover_ok"]:
+                raise Refusal("leftover", check="tryon:old_item", detail=f"{len(attempts)} attempt(s) left the old item")
             raise Refusal("check_failed", check="tryon:checks",
-                          detail=f"{len(attempts)} attempt(s) failed the alignment/region checks")
+                          detail=f"{len(attempts)} attempt(s) failed the alignment/region/ghosting/leftover/pose checks")
         del person_png, person
         x0, y0, x1, y1 = canvas.box
         final_png = _png(final.crop((x0, y0, x1, y1)))           # back to the photo's own framing (no padding)
@@ -602,6 +646,7 @@ def run(client, *, photo: bytes, sku_id: str, color_code: Optional[str], consent
         "cost_usd": round(cost, 6), "latency_ms": latency, "guards": guards, "caps": caps_status(session_id),
     }
     log("final", {"ok": out["ok"], "refused": refused, "watermarked": out["watermarked"], "cost_usd": out["cost_usd"],
+                  "quality": quality, "prompt_version": prompt_version(),
                   "region": out["region"], "checks": checks,
                   "photo": {k: photo_info.get(k) for k in ("format", "orig_px", "sent_px", "exif_removed")} if photo_info else None,
                   "total_ms": int((time.perf_counter() - t_start) * 1000)})

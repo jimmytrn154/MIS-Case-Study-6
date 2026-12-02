@@ -219,25 +219,28 @@ Appearance, not fit. Every preview is watermarked server-side with “AI styling
 
 ### 9.1 Region control: only the product's region can change
 
-The image model regenerates the whole picture, and a prompt cannot guarantee that the rest of the outfit or the face stays the same (error log E-27, E-30). So code does it: body points are located on the photo locally (MediaPipe Pose Landmarker, `pose_landmarker_heavy.task`, SHA-256 pinned), the product's region is drawn from them, and the generated pixels are kept only inside that region with a soft edge (2% of the height). Every pixel outside it is copied back from the original photo.
+The image model regenerates the whole picture, and a prompt cannot guarantee that the rest of the outfit or the face stays the same (error log E-27, E-30). So code does it: body points are located on the photo locally (MediaPipe Pose Landmarker, `pose_landmarker_heavy.task`, SHA-256 pinned; plus hair and face outlines from the Selfie Multiclass Segmenter, `selfie_multiclass_256x256.tflite`, when installed), the product's region is drawn from them, and the generated pixels are kept only inside that region. Around its edge, a band of 1.2% of the height takes the model's pixel only where the model changed it, then a 2 px soft edge (E-33: a wide soft edge showed both images at once). Every pixel outside, and every protected pixel (the face, and the hair for tops and bags), is copied back from the original photo.
 
 | Category | Edit region |
 |---|---|
 | footwear | feet and ankles only |
 | bottoms | waist to ankles, not the feet |
-| tops | torso and arms (the face is never in the region) |
-| outerwear | torso and arms (the face is never in the region) |
+| tops | torso, arms and hands (the face is never in the region) |
+| outerwear | torso, arms and hands (the face is never in the region) |
 | headwear | top of the head and hair only (the face below the eyebrows is never in the region) |
 | bags | shoulder-strap bands plus a zone beside the body; the only category in which clothing can change, and only under the straps |
 
 | Check | Rule | Blocks? |
 |---|---|---|
-| Preservation | every pixel outside the feathered region equals the original | yes (by construction) |
+| Preservation | every pixel outside the edit area, and every protected pixel, equals the original | yes (by construction) |
+| Old item covered | the item being replaced (segmenter labels, connected to the region; e.g. a hood or high collar) joins the edit area; ≤ 5% of it may still show (bags replace nothing) | yes |
+| Pose | a body point that moved more than 0.08 torso lengths, or vanished, fails if its limb crosses the edit edge before or after (the old limb would stay visible, e.g. floating fingers); moves fully inside or fully outside the edit area are fine | yes |
+| Ghosting | mean width of the visible mix of two images along the edit edge ≤ 6 px (catches double exposure, e.g. old hair through a new cap) | yes |
 | Boundary alignment | local structure correlation just outside the region ≥ 0.55 (catches a moved or rescaled person, which would show as a doubled edge) | yes |
-| Region changed | ≥ 15% of the region's core changed by more than 24/255 (catches a preview without the product) | yes |
+| Region changed | ≥ 5% of the region's core changed by more than 24/255 (catches a preview without the product) | yes |
 | Drift | share of pixels outside the region the model changed visibly (what compositing undid) | no (reported) |
 | Retry | 1 retry when a blocking check fails, then “Preview unavailable”; a retry costs money but is not another preview for the cap | — |
-| Mask hint | the region is also sent to the image API as a mask | — |
+| Mask hint | not sent (the API mask is guidance only) | — |
 | Photo requirements | the region's body points must be visible (e.g. both feet for shoes); one person only | yes (before any paid call) |
 
 Bags are the only category in which clothing can change, and only under the straps; their caption adds “Clothing under the straps is AI-drawn”.

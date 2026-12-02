@@ -2,6 +2,23 @@ import type { Product, RouteLine, StoreRow } from "../api/types";
 import { humanize, money, OPTION_LABEL } from "../lib/format";
 import { SimulatedTag } from "./Chrome";
 
+/** Indeterminate spinner (static ring with reduced motion). */
+export function Spinner({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <span aria-hidden="true"
+          className={`inline-block shrink-0 rounded-full border-2 border-slate-300 border-t-slate-900 motion-safe:animate-spin ${className}`} />
+  );
+}
+
+/** A light band sweeping across its positioned parent (index.css .tryon-shimmer; still with reduced motion). */
+export function Shimmer() {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <span className="tryon-shimmer absolute inset-0 block" />
+    </span>
+  );
+}
+
 export function Loading({ error }: { error?: string | null }) {
   return <p className="p-8 text-sm text-slate-500">{error ? `Could not load: ${error}` : "Loading…"}</p>;
 }

@@ -1,10 +1,11 @@
-"""One-time download of the local try-on model (MediaPipe Pose Landmarker) into backend/models/ (git-ignored).
+"""One-time download of the local try-on models into backend/models/ (git-ignored): MediaPipe Pose Landmarker
+(required for try-on) and the Selfie Multiclass Segmenter (optional: hair and face outlines; E-33).
 
     python -m backend.fetch_models          # download (if missing) and verify the pinned SHA-256
     python -m backend.fetch_models --check  # verify only
 
-The file is pinned to a versioned URL and checksum in constants.TRYON_POSE_MODEL; a mismatch deletes the download
-and fails. Without the model, try-on is off ("Preview unavailable") and the rest of the app works as before.
+Each file is pinned to a versioned URL and checksum in constants.py; a mismatch deletes the download and fails.
+Without the pose model, try-on is off ("Preview unavailable") and the rest of the app works as before.
 """
 from __future__ import annotations
 
@@ -25,16 +26,12 @@ def sha256(path) -> str:
     return h.hexdigest()
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true", help="verify the existing file only")
-    a = ap.parse_args()
-    spec = C.TRYON_POSE_MODEL
+def fetch(spec: dict, check_only: bool) -> bool:
     path = MODELS_DIR / spec["file"]
     if not path.exists():
-        if a.check:
+        if check_only:
             print(f"missing: {path}")
-            return 1
+            return False
         MODELS_DIR.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".part")
         print(f"downloading {spec['url']}")
@@ -46,11 +43,19 @@ def main() -> int:
     got = sha256(path)
     if got != spec["sha256"]:
         print(f"checksum mismatch for {path.name}: {got} != {spec['sha256']}")
-        if not a.check:
+        if not check_only:
             path.unlink()
-        return 1
+        return False
     print(f"ok: {path.relative_to(MODELS_DIR.parent.parent)} sha256 {got[:16]}… ({spec['licence']})")
-    return 0
+    return True
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true", help="verify the existing files only")
+    a = ap.parse_args()
+    results = [fetch(spec, a.check) for spec in (C.TRYON_POSE_MODEL, C.TRYON_SEGMENT_MODEL)]
+    return 0 if all(results) else 1
 
 
 if __name__ == "__main__":

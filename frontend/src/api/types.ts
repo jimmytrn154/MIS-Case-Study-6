@@ -183,6 +183,8 @@ export interface TryOnCaps {
 export interface TryOnConfig {
   caption: string; consents: Record<string, string>; allowed_skus: string[]; excluded: Record<string, string>;
   max_upload_mb: number; formats: string[]; max_long_edge_px: number; model: string; quality: string; caps: TryOnCaps;
+  /** median seconds of measured successful previews (null until enough measurements) */
+  typical_seconds?: number | null; slow_after_factor?: number;
 }
 export interface TryOnEligibility {
   sku_id: string; color_code: string | null; eligible: boolean; reason: string | null; message: string | null;
