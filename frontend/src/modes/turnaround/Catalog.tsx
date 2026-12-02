@@ -71,6 +71,9 @@ export function TurnaroundCatalog() {
                       {p.performance.water_protection === "water_resistant" && (
                         <Chip tone="blue" data-pim-field="performance.water_protection">Water-resistant, not waterproof</Chip>
                       )}
+                      <Chip data-pim-field="fit_sizing.fit_class">
+                        {p.fit_sizing.fit_class === "one_size" ? "one size" : `${humanize(p.fit_sizing.fit_class)} fit`}
+                      </Chip>
                       <Chip data-pim-field="variants.colors" data-rule="adapter.colours">
                         {p.variants.colors.length ? count(p.variants.colors.length, "colour") : "Colours not published"}
                       </Chip>

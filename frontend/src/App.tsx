@@ -5,6 +5,7 @@ import { AssistantPanel, KillSwitchBanner, useStatusPolling } from "./components
 import { DisclaimerBanner, Header, ReplayBadge, ScenarioBar } from "./components/Chrome";
 import { AuditPage } from "./pages/AuditPage";
 import { RedTeamPage } from "./pages/RedTeamPage";
+import { Annotate } from "./overlays/Annotate";
 import { Inspector } from "./overlays/Inspector";
 import { TryOnModal } from "./components/TryOn";
 import { CartPage, CatalogPage, PostPurchasePage, ProductPage } from "./pages/Pages";
@@ -41,6 +42,7 @@ export default function App() {
         <AssistantPanel />
         <TryOnModal />
         <Inspector />
+        <Annotate />
       </div>
     </HashRouter>
   );

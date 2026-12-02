@@ -38,7 +38,7 @@ export function SimulatedTag({ title }: { title?: string }) {
 }
 
 export function Header() {
-  const { mode, setMode, inspector, toggleInspector, cart } = useStore();
+  const { mode, setMode, inspector, toggleInspector, annotate, toggleAnnotate, cart } = useStore();
   const count = cart.reduce((n, l) => n + l.qty, 0);
   const failing = mode === "failing";
   return (
@@ -73,6 +73,15 @@ export function Header() {
             }`}
           >
             Inspector {inspector ? "on" : "off"}
+          </button>
+          <button
+            onClick={toggleAnnotate}
+            aria-pressed={annotate}
+            className={`rounded-md border px-3 py-1 text-sm font-medium ${
+              annotate ? "border-fuchsia-600 bg-fuchsia-600 text-white" : "border-slate-300 bg-white text-slate-700"
+            }`}
+          >
+            Annotate {annotate ? "on" : "off"}
           </button>
           <Link to="/audit" className="rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-800">
             Audit

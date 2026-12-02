@@ -18,6 +18,7 @@ export interface Order { mode: Mode; lines: CartLine[]; quote: Quote; route: Rou
 interface State {
   mode: Mode;
   inspector: boolean;
+  annotate: boolean;
   scenarioId: number | null;
   cart: CartLine[];
   code: string;
@@ -38,6 +39,7 @@ interface State {
 
   setMode: (m: Mode) => void;
   toggleInspector: () => void;
+  toggleAnnotate: () => void;
   addToCart: (sku: string) => void;
   setQty: (sku: string, qty: number) => void;
   removeFromCart: (sku: string) => void;
@@ -66,6 +68,7 @@ export const useStore = create<State>()(
     (set) => ({
       mode: "turnaround",
       inspector: false,
+      annotate: false,
       scenarioId: null,
       cart: [],
       code: "",
@@ -85,6 +88,7 @@ export const useStore = create<State>()(
 
       setMode: (mode) => set({ mode }),
       toggleInspector: () => set((s) => ({ inspector: !s.inspector })),
+      toggleAnnotate: () => set((s) => ({ annotate: !s.annotate })),
       addToCart: (sku) =>
         set((s) => {
           const found = s.cart.find((l) => l.sku_id === sku);
@@ -123,7 +127,7 @@ export const useStore = create<State>()(
     {
       name: "ua-turnaround",
       partialize: (s) => ({
-        mode: s.mode, inspector: s.inspector, scenarioId: s.scenarioId, cart: s.cart, code: s.code,
+        mode: s.mode, inspector: s.inspector, annotate: s.annotate, scenarioId: s.scenarioId, cart: s.cart, code: s.code,
         preferred: s.preferred, lastOrder: s.lastOrder,
       }),
     },
