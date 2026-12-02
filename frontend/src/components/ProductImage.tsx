@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { imageUrl } from "../api/client";
 import { useStore } from "../store/useStore";
 import { Lightbox, ZoomImage } from "./ImageViewer";
 
@@ -37,7 +38,7 @@ export function ProductImage({ sku, category, colorCode, className = "", zoom = 
   );
 
   if (entry && zoom) {
-    const image = { src: `/images/${entry.file}`, alt: name ? `${name} product photo` : "Product photo",
+    const image = { src: imageUrl(entry.file), alt: name ? `${name} product photo` : "Product photo",
                     label: name ? `${name} · product photo${labelText ? ` · ${labelText.toLowerCase()}` : ""}` : undefined };
     return (
       <div data-inspect={JSON.stringify({ image: entry.file, source_url: entry.source_url, retrieved_on: entry.retrieved_on,
@@ -55,7 +56,7 @@ export function ProductImage({ sku, category, colorCode, className = "", zoom = 
   if (entry) {
     const img = (
       <img
-        src={`/images/${entry.file}`}
+        src={imageUrl(entry.file)}
         alt=""
         className={`aspect-square w-full rounded-lg bg-slate-100 object-cover ${className}`}
         data-inspect={JSON.stringify({ image: entry.file, source_url: entry.source_url, retrieved_on: entry.retrieved_on,

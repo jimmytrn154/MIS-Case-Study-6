@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/client";
+import { replayNlQueries } from "../../api/mockClient";
+import { REPLAY, ReplayMiss } from "../../api/replay";
 import { Chip, Loading, Price, Reviews } from "../../components/Bits";
 import { ProductImage } from "../../components/ProductImage";
 import { count, humanize } from "../../lib/format";
@@ -92,8 +94,9 @@ function NLSearch({ facets }: { facets: Record<string, string[]> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function search() {
-    const q = query.trim();
+  async function search(override?: string) {
+    const q = (override ?? query).trim();
+    if (override) setQuery(override);
     if (!q) return;
     setBusy(true);
     setError(null);
@@ -128,7 +131,17 @@ function NLSearch({ facets }: { facets: Record<string, string[]> }) {
         </button>
       </form>
       {status?.killswitch && <p className="text-xs text-rose-700">AI search is paused; searches use keyword matching.</p>}
-      {error && <p className="text-xs text-rose-700">Search failed. Please try again.</p>}
+      {error && <p className="text-xs text-rose-700">{error === new ReplayMiss("").message
+        ? "Replay mode: this search wasn't recorded. Pick a recorded search below." : "Search failed. Please try again."}</p>}
+      {REPLAY && replayNlQueries().length > 0 && (
+        <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500" data-rule="replay.nl_queries">
+          Recorded searches:
+          {replayNlQueries().map((q) => (
+            <button key={q} type="button" onClick={() => search(q)}
+                    className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-indigo-800">{q}</button>
+          ))}
+        </p>
+      )}
       {(chips.length > 0 || nl.unmapped.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Search filters">
           {chips.map(([k, v]) => (

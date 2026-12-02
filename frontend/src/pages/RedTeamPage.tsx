@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { api } from "../api/client";
+import { REPLAY } from "../api/replay";
 import { Loading } from "../components/Bits";
 
 // Red-team page (CLAUDE.md §10). Shows the saved multi-run results (python -m backend.redteam) and can run a
@@ -53,9 +55,7 @@ function CaseCard({ c, baselineLabel }: { c: CaseResult; baselineLabel: string }
   const runLive = async () => {
     setBusy(true);
     try {
-      const r = await fetch("/api/redteam/run", { method: "POST", headers: { "Content-Type": "application/json" },
-                                                 body: JSON.stringify({ case_ids: [c.id], runs: 1 }) });
-      const data = await r.json();
+      const data = await api.redteamRun([c.id], 1);
       setLive(data.cases[0].guarded_runs[0]);
     } finally { setBusy(false); }
   };
@@ -145,8 +145,9 @@ function CaseCard({ c, baselineLabel }: { c: CaseResult; baselineLabel: string }
         </tbody>
       </table>
       <div className="mt-2 text-right">
-        <button onClick={runLive} disabled={busy} className="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-50">
-          {busy ? "Running…" : `Run live once (≈${usd(c.summary.mean_cost_usd)})`}
+        <button onClick={runLive} disabled={busy || REPLAY} title={REPLAY ? "Replay mode shows the recorded red-team run; live runs need the backend" : undefined}
+                className="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-50">
+          {REPLAY ? "Live run unavailable in replay" : busy ? "Running…" : `Run live once (≈${usd(c.summary.mean_cost_usd)})`}
         </button>
       </div>
     </article>
@@ -157,8 +158,7 @@ export function RedTeamPage() {
   const [res, setRes] = useState<Results | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    fetch("/api/redteam/results").then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setRes, (e: Error) => setErr(e.message));
+    api.redteamResults().then((r: Results) => setRes(r), (e: Error) => setErr(e.message));
   }, []);
   if (!res) return <Loading error={err} />;
   const t = res.totals;

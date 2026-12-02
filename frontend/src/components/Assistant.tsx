@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../api/client";
+import { replayChatPrompts } from "../api/mockClient";
+import { REPLAY, ReplayMiss } from "../api/replay";
 import type { ChatResponse, Queue } from "../api/types";
 import { humanize } from "../lib/format";
 import { useStore } from "../store/useStore";
@@ -106,8 +108,8 @@ export function AssistantPanel() {
   const paused = !!status?.killswitch;
   const unavailable = status ? !status.assistant_available : false;
 
-  async function send() {
-    const msg = assistantDraft.trim();
+  async function send(override?: string) {
+    const msg = (override ?? assistantDraft).trim();
     if (!msg || busy) return;
     pushChat({ role: "user", text: msg });
     setDraft("");
@@ -154,7 +156,17 @@ export function AssistantPanel() {
           ? <p key={i} className="ml-8 rounded-xl rounded-tr-sm bg-slate-900 p-3 text-sm text-white">{m.text}</p>
           : <AssistantAnswer key={i} res={m.res} />)}
         {busy && <p className="text-xs text-slate-500">Checking product data…</p>}
-        {error && <p className="text-xs text-rose-700">Something went wrong. Please try again.</p>}
+        {error && <p className="text-xs text-rose-700">{error === new ReplayMiss("").message
+          ? "Replay mode: this question wasn't recorded. Pick a recorded question below." : "Something went wrong. Please try again."}</p>}
+        {REPLAY && replayChatPrompts(contextSku).length > 0 && (
+          <div className="space-y-1" data-rule="replay.chat_prompts">
+            <p className="text-[11px] font-semibold text-indigo-800">Recorded questions{contextSku ? " for this product" : ""}:</p>
+            {replayChatPrompts(contextSku).map((q) => (
+              <button key={q} type="button" disabled={busy} onClick={() => send(q)}
+                      className="block w-full rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-left text-xs text-indigo-900">{q}</button>
+            ))}
+          </div>
+        )}
         <div ref={endRef} />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2 border-t border-slate-100 p-3">

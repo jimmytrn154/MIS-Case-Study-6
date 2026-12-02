@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
 import { api } from "./api/client";
 import { AssistantPanel, KillSwitchBanner, useStatusPolling } from "./components/Assistant";
-import { DisclaimerBanner, Header, ScenarioBar } from "./components/Chrome";
+import { DisclaimerBanner, Header, ReplayBadge, ScenarioBar } from "./components/Chrome";
 import { AuditPage } from "./pages/AuditPage";
 import { RedTeamPage } from "./pages/RedTeamPage";
 import { Inspector } from "./overlays/Inspector";
@@ -22,6 +22,7 @@ export default function App() {
   return (
     <HashRouter>
       <div className={`min-h-screen ${mode === "failing" ? "bg-stone-50 font-serif" : "bg-slate-50"} text-slate-900`}>
+        <ReplayBadge />
         <DisclaimerBanner />
         <KillSwitchBanner />
         <Header />

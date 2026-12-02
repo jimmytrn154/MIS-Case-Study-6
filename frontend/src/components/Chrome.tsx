@@ -1,4 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
+import { replayInfo } from "../api/mockClient";
+import { REPLAY } from "../api/replay";
 import { resolveScenario, SCENARIOS } from "../scenarios";
 import { useStore } from "../store/useStore";
 
@@ -7,6 +9,19 @@ export function DisclaimerBanner() {
   return (
     <div role="note" className="bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-950">
       Academic prototype — not affiliated with Under Armour. Store stock is simulated.
+    </div>
+  );
+}
+
+/** Persistent badge in the offline replay build (CLAUDE.md §13). */
+export function ReplayBadge() {
+  if (!REPLAY) return null;
+  const info = replayInfo();
+  return (
+    <div role="note" data-rule="replay.badge" className="bg-indigo-700 px-4 py-1 text-center text-xs font-semibold text-white"
+         title={`Recorded ${info.recordedAt} · ${info.fixtures} recorded responses`}>
+      Replay mode — recorded AI sessions
+      <span className="ml-2 font-normal text-indigo-200">recorded {info.recordedAt.slice(0, 10)} · nothing is sent anywhere</span>
     </div>
   );
 }

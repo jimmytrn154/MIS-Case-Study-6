@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api } from "../api/client";
+import { api, imageUrl } from "../api/client";
+import { replayTryOnColours, replayTryOnPhoto } from "../api/mockClient";
+import { REPLAY } from "../api/replay";
 import type { Product, TryOnConfig, TryOnEligibility, TryOnResult } from "../api/types";
 import { useAsync, useFit } from "../lib/hooks";
 import { FitCard } from "../modes/turnaround/Product";
@@ -143,7 +145,16 @@ function TryOnDialog({ sku, initialColour, product, sessionId, onClose }: {
   }, [onClose, lightbox]);
 
   const c = cfg.data;
-  const colours = elig.data?.colours_available ?? [];
+  // replay: only colours with a reviewed, recorded preview can be "tried on" (never another colour's preview)
+  const colours = REPLAY ? (elig.data?.colours_available ?? []).filter((x) => replayTryOnColours(sku).includes(x))
+                         : elig.data?.colours_available ?? [];
+  const replayPhoto = REPLAY ? replayTryOnPhoto(sku, colour) : null;
+
+  async function useRecordedPhoto() {
+    if (!replayPhoto) return;
+    const blob = await (await fetch(replayPhoto)).blob();
+    pick(new File([blob], "recorded team member photo (consented).jpg", { type: blob.type || "image/jpeg" }));
+  }
   const needsColour = colours.length > 0 && colours[0] !== null;
   const allTicked = !!c && Object.keys(c.consents).every((k) => consents[k]);
   const ready = allTicked && !!file && (!needsColour || colour !== null) && !busy;
@@ -160,7 +171,7 @@ function TryOnDialog({ sku, initialColour, product, sessionId, onClose }: {
     const list: ViewerImage[] = [];
     if (result?.image) list.push({ src: result.image, alt: `AI styling preview of ${name}`, caption: result.caption, label: "AI styling preview" });
     if (photoUrl) list.push({ src: photoUrl, alt: "Your photo (only on this device)", label: "Your photo · shown only on this device" });
-    if (productEntry) list.push({ src: `/images/${productEntry.file}`, alt: `${name} product photo`, label: `${name} · product photo` });
+    if (productEntry) list.push({ src: imageUrl(productEntry.file), alt: `${name} product photo`, label: `${name} · product photo` });
     return list;
   }, [result, photoUrl, productEntry, name]);
   const indexOf = (label: string) => images.findIndex((i) => i.label?.startsWith(label));
@@ -282,7 +293,7 @@ function TryOnDialog({ sku, initialColour, product, sessionId, onClose }: {
                     <div data-rule="tryon.upload" aria-labelledby="tryon-photo-label"
                          onDragOver={(e) => { if (allTicked) { e.preventDefault(); setDragging(true); } }}
                          onDragLeave={() => setDragging(false)}
-                         onDrop={(e) => { e.preventDefault(); setDragging(false); if (allTicked) pick(e.dataTransfer.files?.[0] ?? null); }}
+                         onDrop={(e) => { e.preventDefault(); setDragging(false); if (allTicked && !REPLAY) pick(e.dataTransfer.files?.[0] ?? null); }}
                          className={`mt-1 flex items-center gap-3 rounded-lg border-2 border-dashed p-3 ${!allTicked ? "border-slate-200 bg-slate-50" : dragging ? "border-sky-500 bg-sky-50" : "border-slate-300 bg-white"}`}>
                       {photoUrl ? (
                         <>
@@ -290,10 +301,12 @@ function TryOnDialog({ sku, initialColour, product, sessionId, onClose }: {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm text-slate-800" title={file?.name}>{file?.name}</p>
                             <div className="mt-1 flex gap-2">
-                              <button type="button" onClick={() => fileInput.current?.click()} disabled={!allTicked}
-                                      className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400">
-                                Change photo
-                              </button>
+                              {!REPLAY && (
+                                <button type="button" onClick={() => fileInput.current?.click()} disabled={!allTicked}
+                                        className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400">
+                                  Change photo
+                                </button>
+                              )}
                               <button type="button" onClick={() => pick(null)}
                                       className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50">
                                 Remove
@@ -303,13 +316,29 @@ function TryOnDialog({ sku, initialColour, product, sessionId, onClose }: {
                         </>
                       ) : (
                         <>
-                          <button type="button" onClick={() => fileInput.current?.click()} disabled={!allTicked}
-                                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300">
-                            Choose a photo
-                          </button>
-                          <span className={`text-xs ${allTicked ? "text-slate-600" : "text-slate-400"}`}>
-                            {allTicked ? "or drag it here" : "Tick all three boxes first"}
-                          </span>
+                          {REPLAY ? (
+                            <>
+                              <button type="button" onClick={useRecordedPhoto} disabled={!allTicked || !replayPhoto}
+                                      data-rule="replay.tryon_photo"
+                                      className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">
+                                Use the recorded photo
+                              </button>
+                              <span className={`text-xs ${allTicked ? "text-slate-600" : "text-slate-400"}`}>
+                                {!replayPhoto ? "No reviewed preview was recorded for this product in replay"
+                                  : allTicked ? "Replay: a consenting team member's photo; nothing is uploaded" : "Tick all three boxes first"}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <button type="button" onClick={() => fileInput.current?.click()} disabled={!allTicked}
+                                      className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+                                Choose a photo
+                              </button>
+                              <span className={`text-xs ${allTicked ? "text-slate-600" : "text-slate-400"}`}>
+                                {allTicked ? "or drag it here" : "Tick all three boxes first"}
+                              </span>
+                            </>
+                          )}
                         </>
                       )}
                     </div>

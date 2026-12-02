@@ -1,15 +1,32 @@
-// Real API client. A mock client with the same interface serves recorded fixtures in M7 (replay mode).
+// API client. Live mode calls the backend; the replay build (VITE_REPLAY=1, CLAUDE.md §13) uses the mock transport
+// in mockClient.ts with the same interface, answering from recorded fixtures. While `npm run record` drives the live
+// app, every /api response is also appended to window.__REPLAY_RECORD__ (see replay.ts).
 import type {
   AdminStatus, AuditEvent, AuditSummary, CatalogResponse, ChatResponse, FitAdvice, ImageEntry, Mode,
   NLResult, ObservedFailures, Product, Queue, Quote, RouteResponse, TryOnConfig, TryOnEligibility, TryOnResult,
 } from "./types";
+import { mockTransport, mockTryOn, replayImageUrl } from "./mockClient";
+import { recordExchange, REPLAY, tryOnRefusalKey } from "./replay";
+
+/** Red-team results as saved by backend/redteam.py (the page types the parts it shows). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type RedTeamResults = any;
 
 export interface CartLine { sku_id: string; qty: number; fulfilment?: string }
 
-async function http<T>(path: string, init?: RequestInit): Promise<T> {
+async function liveHttp<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...init });
   if (!r.ok) throw new Error(`${init?.method ?? "GET"} ${path} → HTTP ${r.status}`);
-  return r.json() as Promise<T>;
+  const json = await r.json();
+  recordExchange(init?.method ?? "GET", path, init?.body ?? null, r.status, json);
+  return json as T;
+}
+
+const http: <T>(path: string, init?: RequestInit) => Promise<T> = REPLAY ? mockTransport : liveHttp;
+
+/** Product photo URL: served by the backend (metadata stripped) live; embedded and downscaled in replay. */
+export function imageUrl(file: string): string {
+  return REPLAY ? (replayImageUrl(file) ?? "") : `/images/${file}`;
 }
 
 export const api = {
@@ -72,6 +89,7 @@ export const api = {
   /** multipart upload; the photo goes straight to the backend, which keeps it in memory only. */
   async tryon(form: { photo: File; sku_id: string; color_code: string | null; consents: Record<string, boolean>;
                       session_id: string; note: string }, signal?: AbortSignal): Promise<TryOnResult> {
+    if (REPLAY) return mockTryOn(form);
     const fd = new FormData();
     fd.append("photo", form.photo);
     fd.append("sku_id", form.sku_id);
@@ -81,7 +99,19 @@ export const api = {
     fd.append("note", form.note);
     const r = await fetch("/api/tryon", { method: "POST", body: fd, signal });
     if (!r.ok && r.status !== 400 && r.status !== 413) throw new Error(`POST /api/tryon → HTTP ${r.status}`);
-    return r.json() as Promise<TryOnResult>;
+    const res = await r.json() as TryOnResult;
+    // only refusals are recorded for replay (never an image; previews come from the reviewed record_tryon fixtures)
+    if (!res.ok && !res.image && window.__REPLAY_RECORD__) {
+      window.__REPLAY_RECORD__.push({ key: tryOnRefusalKey(form.sku_id, form.note), status: r.status,
+                                      body: { ...res, caps: undefined, guards: undefined } });
+    }
+    return res;
+  },
+  redteamResults() {
+    return http<RedTeamResults>("/api/redteam/results");
+  },
+  redteamRun(case_ids: string[], runs: number) {
+    return http<RedTeamResults>("/api/redteam/run", { method: "POST", body: JSON.stringify({ case_ids, runs }) });
   },
   auditTurn(turn_id: string) {
     return http<{ turn_id: string; events: AuditEvent[] }>(`/api/audit?turn_id=${encodeURIComponent(turn_id)}`);

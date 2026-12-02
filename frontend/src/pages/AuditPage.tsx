@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import type { AuditEvent, AuditSummary } from "../api/types";
 import { Loading } from "../components/Bits";
 import { count } from "../lib/format";
+import { REPLAY } from "../api/replay";
 import { useStore } from "../store/useStore";
 
 const usd = (v: number | null | undefined, d = 4) => (v == null ? "—" : `$${v.toFixed(d)}`);
@@ -101,7 +102,8 @@ export function AuditPage() {
         <div className="ml-auto flex flex-wrap items-stretch gap-3">
           <section className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
             <h2 className="text-xs font-semibold uppercase text-slate-500">Kill switch</h2>
-            <button onClick={toggle} role="switch" aria-checked={!!status?.killswitch}
+            <button onClick={toggle} role="switch" aria-checked={!!status?.killswitch} disabled={REPLAY}
+                    title={REPLAY ? "Replay mode: the kill switch works in the live app (recorded state shown)" : undefined}
                     className={`mt-1 rounded-full px-3 py-1 text-sm font-semibold text-white ${status?.killswitch ? "bg-rose-600" : "bg-emerald-600"}`}>
               {status?.killswitch ? "AI paused — turn on" : "AI on — pause"}
             </button>
