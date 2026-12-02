@@ -81,7 +81,7 @@ backend/.venv/bin/python -m backend.record_tryon --measure low --n 5      # cost
 backend/.venv/bin/python -m backend.record_tryon --photo /path/outside/repo/me.jpg --consent-ref CONSENT-ID --reviewer "Your name"
 ```
 
-The recorder writes only watermarked previews and metadata to `frontend/replay/fixtures/tryon/`. It refuses an output that lacks the watermark, and it never writes the source photo. Before each fixture is written, it shows the photo next to the preview and asks the reviewer to confirm three checks: identity preserved, outfit unchanged outside the region, no added garments. Any "no" discards that preview. It needs a terminal; nothing is approved automatically.
+The recorder writes watermarked previews, their metadata and one downscaled, metadata-free copy of the source photo (for the compare slider) to `REPLAY_PRIVATE_DIR/tryon/` (default `~/Documents/ua-private/replay/tryon/`). It refuses a folder inside the repo and an output that lacks the watermark. Nothing of the person is ever in git. Before each fixture is written, it shows the photo next to the preview and asks the reviewer to confirm three checks: identity preserved, outfit unchanged outside the region, no added garments. Any "no" discards that preview. It needs a terminal; nothing is approved automatically.
 
 **Region control** (only the product's region can change; CLAUDE.md §7 step 7, `backend/tryon_regions.py`). Tests use the mannequins' exact body points. To check detection and the composite on a real photo, run the live evaluation on **your own** photo. The photo and every output must stay outside the repo; the script refuses repo paths and stops at $5:
 
@@ -92,6 +92,26 @@ backend/.venv/bin/python -m backend.eval_tryon --photo /path/outside/repo/me.jpg
 It runs every try-on product with and without the API mask hint (medium quality). It writes `report.md`, `report.json` and before/after contact sheets per category to `--out`.
 
 Known warning: the FastAPI test client prints a `StarletteDeprecationWarning` asking for `httpx2`. TODO: switch to `httpx2` later; it is left as-is for now by the repo owner's decision.
+
+## Replay build (offline, single file)
+
+The professor's copy (CLAUDE.md §13): one `.html` file that runs with no backend and no network, with the badge "Replay mode — recorded AI sessions". Every response in it was recorded from the live backend; nothing is recomputed in the browser, and a request that was not recorded shows "Not recorded in replay".
+
+```bash
+# 1. Record (backend + dev server running; ~$0.15). Use a DISPOSABLE audit DB and the committed try-on cap:
+export AUDIT_DB_PATH=$(mktemp -d)/rec.db
+MAX_TRYON_PER_SESSION=3 backend/.venv/bin/uvicorn backend.app:app --port 8000   # terminal 1
+cd frontend && npm run dev                                                      # terminal 2
+cd frontend && npm run record                                                   # terminal 3 → replay/fixtures/api.json
+# 2. (Optional) try-on previews: record_tryon with --reviewer (above), same cap
+# 3. Build → frontend/dist/ua-turnaround-replay.html
+cd frontend && npm run build:replay
+```
+
+- `npm run record` refuses to run unless the backend uses a disposable audit DB, the committed try-on cap and the kill switch is off. It records both modes, all 15 products, the 8 scenarios, the cart, 4 NL searches, 9 scripted chats, a refused body-modification try-on request (no paid call), the audit and red-team pages, and an over-budget session. `replay/fixtures/api.json` contains no images, no session ids and no key; it is committed.
+- `npm run build:replay` first runs `python -m backend.export_replay_assets`, which writes `~/Documents/ua-private/replay/replay_assets.json`: product photos (downscaled, metadata stripped) and **only** try-on previews that passed human review. The build embeds that file.
+- **The replay file is for private submission only.** It embeds UA's product photos and, if recorded, a consenting team member's photo and previews. It is git-ignored; send it directly to the professor, never post it publicly.
+- In replay, the live red-team run, the kill switch and photo upload are disabled; chat and NL search offer the recorded questions as chips.
 
 ## Data
 

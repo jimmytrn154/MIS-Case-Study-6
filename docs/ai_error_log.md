@@ -332,3 +332,9 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
 - **Correction:**
   - Image choice is now exact colour, then a catalog-only main image labelled "Colour not specified", then another colour labelled "Photo shows colour <code>".
   - A `count()` helper pluralises every count label.
+
+## E-39 · 2026-12-02 · replay recorder (`frontend/scripts/record.mjs`)
+- **What the AI produced:** the coding agent's recorder seeded the over-budget replay session with **10** used previews, the local development cap, although the backend it recorded from ran with the committed cap of 3. The script checked the backend's cap but started the seeding subprocess without passing that cap on, so it read the uncommitted local `constants.py`.
+- **Why it was wrong:** the repo owner's rule for M7: recordings and screenshots must show the committed cap (`MAX_TRYON_PER_SESSION = 3`), never the local value. A replay showing "10 of 3 previews used" would misstate a business number from `constants.py` (CLAUDE.md §18.3).
+- **How it was caught:** the coding agent reading the recorder's own log line ("10 previews marked as used") after the first recording run.
+- **Correction:** the recorder passes the committed cap (read from `git show HEAD:backend/constants.py`) to the seeding step. The recording was redone on a fresh disposable audit DB (log: "3 previews marked as used"); `test_replay` checks that the fixtures carry the committed cap.
