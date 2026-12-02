@@ -2,10 +2,13 @@
 
 Replay recordings (one consenting team member only; written consent kept outside the repo):
 
-    python -m backend.record_tryon --photo /path/outside/repo/me.jpg --consent-ref CONSENT-2026-001
+    python -m backend.record_tryon --photo ~/Documents/ua-private/me.png --consent-ref CONSENT-2026-001 --reviewer "Name"
 
   - the photo must live OUTSIDE the repo; it is read once and processed in memory by the normal pipeline
-  - only the watermarked preview (PNG) + metadata JSON are written to frontend/replay/fixtures/tryon/
+  - fixtures go to the private folder REPLAY_PRIVATE_DIR/tryon (default ~/Documents/ua-private/replay/tryon),
+    OUTSIDE the repo and never committed (repo owner decision 2026-12-02): per product the watermarked preview
+    (PNG) + metadata JSON, and once per recording a downscaled, EXIF-free copy of the photo (source_<ref>.jpg) for
+    the replay compare slider. `python -m backend.export_replay_assets` bundles them for `npm run build:replay`.
   - an output without the watermark, or with EXIF, is refused and nothing is written
   - human review (repo owner decision 2026-12-02): each preview is shown next to the photo, and the reviewer must
     confirm all three checks (REVIEW_CHECKS) before its fixture is written. Any "no" discards it. Needs a terminal:
@@ -23,6 +26,7 @@ import argparse
 import base64
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -36,7 +40,9 @@ from backend import constants as C
 from backend import synthetic_images as S
 from backend.tryon_regions import SyntheticLocator
 
-FIXTURES = config.REPO_ROOT / "frontend" / "replay" / "fixtures" / "tryon"
+PRIVATE_DIR = Path(os.getenv("REPLAY_PRIVATE_DIR") or (Path.home() / "Documents" / "ua-private" / "replay")).expanduser()
+FIXTURES = PRIVATE_DIR / "tryon"
+SOURCE_MAX_EDGE = 1024   # px; display copy for the replay compare slider
 ALL_CONSENTS = {k: True for k in C.TRYON_CONSENTS}
 
 # Human review before a fixture is written (repo owner decision 2026-12-02). All three must be confirmed.
@@ -58,6 +64,16 @@ def targets(skus: list[str] | None) -> list[tuple[str, str | None]]:
         if colours:
             out.append((sku, colours[0]))
     return out
+
+
+def source_copy(photo: bytes) -> bytes:
+    """The photo as the pipeline sees it (EXIF removed, orientation applied), downscaled for display only."""
+    im, _ = tryon.process_upload_image(photo)
+    im = im.convert("RGB")
+    im.thumbnail((SOURCE_MAX_EDGE, SOURCE_MAX_EDGE))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=85)
+    return buf.getvalue()
 
 
 def side_by_side(photo: bytes, preview: bytes) -> bytes:
@@ -108,6 +124,9 @@ def record(client, photo: bytes, consent_ref: str, skus: list[str] | None, quali
         raise SystemExit("--consent-ref must be a short id (letters, digits, . _ -)")
     if not re.fullmatch(r"[A-Za-z0-9 ._-]{2,40}", reviewer or ""):
         raise SystemExit("--reviewer must name who reviews the previews (2-40 letters, digits, space . _ -)")
+    if config.inside_repo(FIXTURES):
+        raise SystemExit("try-on fixtures must be written outside the repo (REPLAY_PRIVATE_DIR)")
+    source_name = f"source_{consent_ref}.jpg"
     FIXTURES.mkdir(parents=True, exist_ok=True)
     written = []
     for i, (sku, colour) in enumerate(targets(skus)):
@@ -126,11 +145,14 @@ def record(client, photo: bytes, consent_ref: str, skus: list[str] | None, quali
             print(f"  {sku} {colour}: not confirmed in review; nothing written")
             continue
         name = f"{sku}_{colour or 'nocolour'}"
+        if not (FIXTURES / source_name).exists():
+            (FIXTURES / source_name).write_bytes(source_copy(photo))
         (FIXTURES / f"{name}.png").write_bytes(png)
         meta = {"sku_id": sku, "color_code": colour, "product": res["product"]["name"], "caption": res["caption"],
                 "watermarked": True, "quality": quality, "model": res["model"], "cost_usd": res["cost_usd"],
                 "consent_ref": consent_ref, "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "region": res.get("region"), "fit_advice": res["fit_advice"], "turn_id": res["turn_id"],
+                "source_photo": source_name, "checks": res.get("checks"),
                 "human_review": {"reviewer": reviewer, "confirmed": list(REVIEW_CHECKS),
                                  "reviewed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}}
         (FIXTURES / f"{name}.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

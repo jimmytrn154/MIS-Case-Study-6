@@ -1,12 +1,11 @@
-# Try-on replay fixtures (CLAUDE.md §7)
+# Try-on replay fixtures (CLAUDE.md §7, §13)
 
-Only **watermarked previews** of **one team member who gave written consent** live here, each with a
-`<name>.json` metadata file (SKU, colour, caption, quality, consent reference, recorded date).
+**Nothing of a real person is stored here** (repo owner decision 2 Dec 2026). Reviewed try-on fixtures live
+outside the repo, in `~/Documents/ua-private/replay/tryon` (`REPLAY_PRIVATE_DIR`), and everything in this folder
+except this README is git-ignored as a second line of defence.
 
-- Recorded with `python -m backend.record_tryon --photo <path outside the repo> --consent-ref <id>`.
-- The **source photo is never written here or anywhere in the repo**: the recorder reads it from outside the repo,
-  processes it in memory and writes only the watermarked output. It refuses to write an image without the watermark.
-- The signed consent form is kept outside the repo; only its reference id is recorded.
-- `backend/tests/test_tryon.py::test_replay_fixtures_are_watermarked_previews_only` checks every image here.
-
-Status: TODO(team) — no consented recording yet.
+- Recorded with `python -m backend.record_tryon --photo ~/Documents/ua-private/<photo> --consent-ref <id> --reviewer "<name>"`.
+  Each preview is shown next to the photo and written only after the reviewer confirms: identity preserved,
+  outfit unchanged outside the region, no added garments.
+- `python -m backend.export_replay_assets` bundles the reviewed previews and the downscaled product photos for
+  `npm run build:replay`. The replay file is for private submission only and is never committed.

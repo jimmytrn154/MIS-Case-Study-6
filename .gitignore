@@ -40,10 +40,15 @@ backend/data/images/
 
 # Try-on (§7): shopper/team source photos must never be committed. Only watermarked PNG previews + JSON metadata
 # may live in frontend/replay/fixtures/tryon/ (checked by backend/tests/test_tryon.py).
-frontend/replay/fixtures/tryon/*.jpg
-frontend/replay/fixtures/tryon/*.jpeg
-frontend/replay/fixtures/tryon/*.heic
-frontend/replay/fixtures/tryon/*.webp
+frontend/replay/fixtures/tryon/*
+!frontend/replay/fixtures/tryon/README.md
+# M7 (repo owner decision 2026-12-02): try-on fixtures and replay assets (product photos, the owner's previews)
+# live outside the repo in ~/Documents/ua-private/replay; these patterns are a second line of defence.
+frontend/replay/private/
+replay_assets.json
+ua-turnaround-replay.html
+# Try-on screenshots show a real person: written to ~/Documents/ua-private/screenshots, never here.
+docs/screenshots/private/
 **/tryon_source*
 **/consent_form*
 

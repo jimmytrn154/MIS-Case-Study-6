@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "record": "node scripts/record.mjs",
+    "build:replay": "cd .. && backend/.venv/bin/python -m backend.export_replay_assets && cd frontend && tsc -b && VITE_REPLAY=1 vite build && node scripts/finish-replay.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

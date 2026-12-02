@@ -60,7 +60,24 @@ function lookup<T>(key: string): T {
   const hit = FX?.exchanges[key];
   if (!hit) throw new ReplayMiss(key);
   if (hit.status >= 400 && hit.status !== 400 && hit.status !== 413) throw new Error(`${key} → HTTP ${hit.status} (recorded)`);
-  return structuredClone(hit.body) as T;
+  return withReplayCaps(structuredClone(hit.body)) as T;
+}
+
+/** Recorded try-on caps describe a fresh session; replay shows this replay session's own count instead (the cap
+ *  itself is the recorded backend value, never a number written here). */
+function withReplayCaps(body: unknown): unknown {
+  const fix = (caps: Record<string, unknown> | undefined) => {
+    if (!caps || typeof caps.session_max !== "number") return;
+    caps.session_used = previewsUsed;
+    caps.previews_left = Math.max(0, caps.session_max - previewsUsed);
+    caps.session_hit = previewsUsed >= caps.session_max;
+  };
+  if (body && typeof body === "object") {
+    const b = body as Record<string, Record<string, unknown> | undefined>;
+    fix(b.caps);
+    fix(b.tryon_caps);
+  }
+  return body;
 }
 
 export async function mockTransport<T>(path: string, init?: RequestInit): Promise<T> {

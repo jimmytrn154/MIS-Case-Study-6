@@ -494,12 +494,15 @@ def test_recorder_writes_only_watermarked_previews(product_images, tmp_path, mon
     assert [w["sku_id"] for w in written] == [TECH]                       # excluded / no-photo SKUs skipped
     assert shown == [(f"{TECH} 001", C.TRYON_REGION_DESCRIPTION["tops"], True)]   # reviewed the watermarked preview
     files = sorted(p.name for p in out_dir.iterdir())
-    assert files == ["UA-1326413_001.json", "UA-1326413_001.png"]
+    assert files == ["UA-1326413_001.json", "UA-1326413_001.png", "source_CONSENT-TEST-1.jpg"]
+    src = Image.open(out_dir / "source_CONSENT-TEST-1.jpg")
+    assert max(src.size) <= R.SOURCE_MAX_EDGE and not src.getexif()          # display copy only, no camera data
     png = (out_dir / "UA-1326413_001.png").read_bytes()
     assert tryon.has_watermark(png) and not tryon.has_exif(png)
     meta = json.loads((out_dir / "UA-1326413_001.json").read_text())
     assert meta["consent_ref"] == "CONSENT-TEST-1" and meta["quality"] == "medium" and meta["fit_advice"]
     assert meta["human_review"]["reviewer"] == "Repo owner"
+    assert meta["source_photo"] == "source_CONSENT-TEST-1.jpg" and "image" not in meta
     assert meta["human_review"]["confirmed"] == list(R.REVIEW_CHECKS) and len(R.REVIEW_CHECKS) == 3
 
 
@@ -521,6 +524,19 @@ def test_recorder_review_never_approves_without_a_terminal(product_images, tmp_p
     with pytest.raises(SystemExit, match="interactive terminal"):
         R.record(FakeImageClient(), S.silhouette(2), "CONSENT-TEST-4", [TECH], "medium", reviewer="Repo owner")
     assert not any((tmp_path / "fx").glob("*.png"))
+
+
+def test_recorder_never_writes_fixtures_inside_the_repo(product_images, monkeypatch):
+    from backend import record_tryon as R
+    monkeypatch.setattr(R, "FIXTURES", config.REPO_ROOT / "frontend" / "replay" / "fixtures" / "tryon")
+    with pytest.raises(SystemExit, match="outside the repo"):
+        R.record(FakeImageClient(), S.silhouette(2), "CONSENT-TEST-6", [TECH], "medium", reviewer="Repo owner",
+                 review=lambda *a: {"confirmed": list(R.REVIEW_CHECKS)})
+
+
+def test_recorder_default_fixture_folder_is_outside_the_repo():
+    from backend import record_tryon as R
+    assert not config.inside_repo(R.FIXTURES)
 
 
 def test_recorder_requires_a_reviewer(product_images, tmp_path, monkeypatch):
