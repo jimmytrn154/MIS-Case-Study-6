@@ -8,6 +8,9 @@ export const pct = (fraction: number, digits = 1) => `${(fraction * 100).toFixed
 export const displayClaim = (c: string) =>
   c.replace(/^\s*(badges|q&a)\s*:\s*/i, "").replace(/\s*(\(q&a only\)|per q&a only)\s*$/i, "");
 
+/** "1 product" / "2 products" (pass the plural when it isn't singular + "s"). */
+export const count = (n: number, singular: string, plural = `${singular}s`) => `${n} ${n === 1 ? singular : plural}`;
+
 export const humanize = (s: string) => s.replace(/_/g, " ");
 
 const TOKEN = /([^.[\]]+)|\[(\d+)\]/g;

@@ -51,6 +51,45 @@ def test_missing_retrieved_on_is_a_warning_never_filled_in(tiny_dir):
     assert r["errors"] == [] and any("retrieved_on" in w for w in r["warnings"])
 
 
+# --- colour rule (2026-12-02): catalog-only main images may have color_code null for any product -------------
+TECH_URL = "https://www.underarmour.com/en-us/p/x/1326413.html"
+
+
+def test_catalog_only_main_image_without_colour_is_valid_for_a_product_with_colours(tiny_dir):
+    e = entry(sku_id="UA-1326413", color_code=None, use=["catalog"], source_url=TECH_URL)
+    r = V.validate([e], tiny_dir)
+    assert r["errors"] == [] and not any("color_code" in w for w in r["warnings"])
+    usable, skipped = V.usable_entries([e], tiny_dir)
+    assert usable == [e] and skipped == []
+
+
+def test_null_colour_marked_for_tryon_is_an_error_when_the_pim_lists_colours(tiny_dir):
+    e = entry(sku_id="UA-1326413", color_code=None, use=["catalog", "tryon"], source_url=TECH_URL)
+    errs = V.validate([e], tiny_dir)["errors"]
+    assert any("try-on needs a PIM colour" in x for x in errs), errs
+    usable, skipped = V.usable_entries([e], tiny_dir)                 # still served, for the catalog only
+    assert usable == [{**e, "use": ["catalog"]}]
+    assert [x["why"] for x in skipped] == [V.TRYON_NEEDS_COLOUR]
+
+
+def test_null_colour_for_tryon_is_fine_when_the_pim_lists_no_colours(tiny_dir):
+    usable, skipped = V.usable_entries([entry()], tiny_dir)            # the Swacket: PIM has no colour list
+    assert V.validate([entry()], tiny_dir)["errors"] == [] and usable == [entry()] and skipped == []
+
+
+def test_catalog_only_null_colour_image_is_never_used_for_tryon(tiny_dir, monkeypatch):
+    from backend import tryon
+    e = entry(sku_id="UA-1326413", color_code=None, use=["catalog", "tryon"], source_url=TECH_URL)
+    m = tiny_dir / "manifest.json"
+    m.write_text(json.dumps([e]))
+    monkeypatch.setattr(V, "IMAGES_DIR", tiny_dir)
+    monkeypatch.setattr(V, "MANIFEST_PATH", m)
+    assert tryon.available_colours("UA-1326413") == []
+    with pytest.raises(tryon.Refusal) as r:
+        tryon.product_photo("UA-1326413", None)
+    assert r.value.reason == "preview_unavailable_colour"
+
+
 needs_photos = pytest.mark.skipif(not V.IMAGES_DIR.is_dir() or not any(V.IMAGES_DIR.glob("*.png")),
                                   reason="product photos are kept local (git-ignored)")
 
@@ -74,7 +113,8 @@ def test_current_manifest_served_entries_are_all_valid():
     served = V.validate(usable)
     assert served["skus_covered"] == 15
     assert served["tryon_ready_skus"] == sorted(__import__("backend.constants", fromlist=["x"]).TRYON_ALLOWED_SKUS)
-    assert all(x["why"] in ("color_code not in the PIM", "file missing", "duplicate") for x in skipped)
+    assert all(x["why"] in ("color_code not in the PIM", "file missing", "duplicate", V.TRYON_NEEDS_COLOUR)
+               for x in skipped)
 
 
 @needs_photos

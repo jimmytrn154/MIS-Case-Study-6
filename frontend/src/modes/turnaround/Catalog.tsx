@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../api/client";
 import { Chip, Loading, Price, Reviews } from "../../components/Bits";
 import { ProductImage } from "../../components/ProductImage";
-import { humanize } from "../../lib/format";
+import { count, humanize } from "../../lib/format";
 import { useCatalog } from "../../lib/hooks";
 import { useStore } from "../../store/useStore";
 
@@ -48,7 +48,7 @@ export function TurnaroundCatalog() {
         <NLSearch facets={data?.facets ?? {}} />
         {loading && !data ? <Loading /> : error ? <Loading error={error} /> : (
           <>
-            <p className="mb-3 text-sm text-slate-500">{data!.items.length} products</p>
+            <p className="mb-3 text-sm text-slate-500">{count(data!.items.length, "product")}</p>
             <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
               {data!.items.map((p) => (
                 <li key={p.sku_id} data-sku={p.sku_id}>
@@ -70,7 +70,7 @@ export function TurnaroundCatalog() {
                         <Chip tone="blue" data-pim-field="performance.water_protection">Water-resistant, not waterproof</Chip>
                       )}
                       <Chip data-pim-field="variants.colors" data-rule="adapter.colours">
-                        {p.variants.colors.length ? `${p.variants.colors.length} colours` : "Colours not published"}
+                        {p.variants.colors.length ? count(p.variants.colors.length, "colour") : "Colours not published"}
                       </Chip>
                     </div>
                   </Link>

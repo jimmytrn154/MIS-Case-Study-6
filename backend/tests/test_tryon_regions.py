@@ -332,7 +332,40 @@ def test_landscape_photo_uses_landscape_canvas_and_preview_keeps_the_photo_frami
     fake, out = go("headwear", photo=photo)
     assert fake.edit_calls[0]["size"] == "1536x1024"
     im = Image.open(io.BytesIO(__import__("base64").b64decode(out["image"].split(",", 1)[1])))
-    assert abs(im.width / im.height - 1.5) < 0.01                            # same framing as the upload
+    photo_h = im.height - int(im.info["CaptionBandPx"])                      # caption band sits below the photo
+    assert abs(im.width / photo_h - 1.5) < 0.01                              # same framing as the upload
+
+
+def test_caption_band_never_covers_shoes_with_feet_at_the_bottom_edge(product_images):
+    """Feet 9 px from the bottom of the photo: the caption band is added as padding below the photo, so every pixel
+    of the photo area (shoes included) is the composite's own, apart from the faint diagonal mark."""
+    full = Image.open(io.BytesIO(S.silhouette(0)))
+    pts = S.body_points(0, full.size)
+    cut = int(max(pts["left_foot"][1], pts["right_foot"][1])) + 14          # leg_bottom + 9 px
+    buf = io.BytesIO()
+    full.crop((0, 0, full.width, cut)).save(buf, format="PNG")
+
+    class FeetAtEdge(R.SyntheticLocator):                                    # same coordinates: the crop is at the bottom
+        def locate(self, im):
+            return R.BodyPoints(im.size, S.body_points(0, (1024, 1536)), 1, self.name)
+    seen = []
+    fake, out = go("footwear", photo=buf.getvalue(), locator=FeetAtEdge(0), debug=seen.append)
+    assert out["ok"], out["refused"]
+    im = Image.open(io.BytesIO(__import__("base64").b64decode(out["image"].split(",", 1)[1]))).convert("RGB")
+    band = int(Image.open(io.BytesIO(__import__("base64").b64decode(out["image"].split(",", 1)[1]))).info["CaptionBandPx"])
+    assert band == tryon.caption_band_px(cut) and im.size == (1024, cut + band)
+    x0, y0, x1, y1 = seen[-1]["box"]
+    comp = np.asarray(seen[-1]["composite"].convert("RGB").crop((x0, y0, x1, y1))).astype(int)
+    shown = np.asarray(im.crop((0, 0, 1024, cut))).astype(int)
+    feet = slice(cut - 40, cut)                                              # the shoes' rows, at the photo's edge
+    assert np.abs(shown[feet] - comp[feet]).mean() < 12                      # only the faint diagonal mark
+    assert np.abs(shown[feet] - np.array(tryon._BAND)).mean() > 60           # no caption band over the shoes
+    assert np.abs(np.asarray(im.crop((0, cut + 4, 20, cut + band - 4))) - np.array(tryon._BAND)).mean() < 12
+    assert tryon.has_watermark(base64_png(out))
+
+
+def base64_png(out) -> bytes:
+    return __import__("base64").b64decode(out["image"].split(",", 1)[1])
 
 
 def test_mask_hint_can_be_turned_off(product_images):

@@ -10,6 +10,7 @@ import os
 import re
 import sqlite3
 import tempfile
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -475,27 +476,67 @@ def test_replay_fixtures_are_watermarked_previews_only():
             assert tryon.has_watermark(data) and not tryon.has_exif(data), p.name
             meta = json.loads(p.with_suffix(".json").read_text())
             assert meta["consent_ref"] and meta["watermarked"] is True and "source" not in json.dumps(meta).lower()
+            from backend.record_tryon import REVIEW_CHECKS
+            assert meta["human_review"]["reviewer"] and meta["human_review"]["confirmed"] == list(REVIEW_CHECKS), p.name
 
 
 def test_recorder_writes_only_watermarked_previews(product_images, tmp_path, monkeypatch):
     from backend import record_tryon as R
     out_dir = tmp_path / "fixtures"
     monkeypatch.setattr(R, "FIXTURES", out_dir)
-    written = R.record(FakeImageClient(), S.silhouette(2), "CONSENT-TEST-1", [TECH, CROSSBACK, SWACKET], "medium")
+    shown = []
+
+    def approve(photo, png, label, region):
+        shown.append((label, region, tryon.has_watermark(png)))
+        return {"confirmed": list(R.REVIEW_CHECKS)}
+    written = R.record(FakeImageClient(), S.silhouette(2), "CONSENT-TEST-1", [TECH, CROSSBACK, SWACKET], "medium",
+                       reviewer="Repo owner", review=approve)
     assert [w["sku_id"] for w in written] == [TECH]                       # excluded / no-photo SKUs skipped
+    assert shown == [(f"{TECH} 001", C.TRYON_REGION_DESCRIPTION["tops"], True)]   # reviewed the watermarked preview
     files = sorted(p.name for p in out_dir.iterdir())
     assert files == ["UA-1326413_001.json", "UA-1326413_001.png"]
     png = (out_dir / "UA-1326413_001.png").read_bytes()
     assert tryon.has_watermark(png) and not tryon.has_exif(png)
     meta = json.loads((out_dir / "UA-1326413_001.json").read_text())
     assert meta["consent_ref"] == "CONSENT-TEST-1" and meta["quality"] == "medium" and meta["fit_advice"]
+    assert meta["human_review"]["reviewer"] == "Repo owner"
+    assert meta["human_review"]["confirmed"] == list(R.REVIEW_CHECKS) and len(R.REVIEW_CHECKS) == 3
+
+
+@pytest.mark.parametrize("verdict", [None, {"confirmed": []},
+                                     {"confirmed": ["identity preserved (same person, face, hair, body shape)"]}])
+def test_recorder_writes_nothing_unless_every_review_check_is_confirmed(product_images, tmp_path, monkeypatch, verdict):
+    from backend import record_tryon as R
+    out_dir = tmp_path / "fixtures"
+    monkeypatch.setattr(R, "FIXTURES", out_dir)
+    written = R.record(FakeImageClient(), S.silhouette(2), "CONSENT-TEST-3", [TECH], "medium",
+                       reviewer="Repo owner", review=lambda *a: verdict)
+    assert written == [] and not any(out_dir.glob("*"))
+
+
+def test_recorder_review_never_approves_without_a_terminal(product_images, tmp_path, monkeypatch):
+    from backend import record_tryon as R
+    monkeypatch.setattr(R, "FIXTURES", tmp_path / "fx")
+    monkeypatch.setattr(R.sys.stdin, "isatty", lambda: False, raising=False)
+    with pytest.raises(SystemExit, match="interactive terminal"):
+        R.record(FakeImageClient(), S.silhouette(2), "CONSENT-TEST-4", [TECH], "medium", reviewer="Repo owner")
+    assert not any((tmp_path / "fx").glob("*.png"))
+
+
+def test_recorder_requires_a_reviewer(product_images, tmp_path, monkeypatch):
+    from backend import record_tryon as R
+    monkeypatch.setattr(R, "FIXTURES", tmp_path / "fx")
+    with pytest.raises(SystemExit, match="reviewer"):
+        R.record(FakeImageClient(), S.silhouette(2), "CONSENT-TEST-5", [TECH], "medium", reviewer="",
+                 review=lambda *a: {"confirmed": list(R.REVIEW_CHECKS)})
 
 
 def test_recorder_refuses_unwatermarked_output(product_images, tmp_path, monkeypatch):
     from backend import record_tryon as R
     monkeypatch.setattr(R, "FIXTURES", tmp_path / "fx")
     monkeypatch.setattr(tryon, "watermark", lambda png, caption=None: png)   # simulate a broken watermark step
-    assert R.record(FakeImageClient(), S.silhouette(), "CONSENT-TEST-2", [TECH], "medium") == []
+    assert R.record(FakeImageClient(), S.silhouette(), "CONSENT-TEST-2", [TECH], "medium", reviewer="Repo owner",
+                    review=lambda *a: {"confirmed": list(R.REVIEW_CHECKS)}) == []
     assert not any((tmp_path / "fx").glob("*.png"))
 
 
@@ -503,6 +544,47 @@ def test_recorder_requires_photo_outside_repo():
     from backend import record_tryon as R
     assert not R._outside_repo(config.REPO_ROOT / "backend" / "me.jpg")
     assert R._outside_repo(config.REPO_ROOT.parent / "elsewhere" / "me.jpg")
+
+
+def _inside_spellings(tmp_path):
+    """Ways to name a file inside the repo: plain, the repo root itself, a differently-cased spelling (macOS file
+    systems are case-insensitive), a ../ detour, and a symlink from outside that points into the repo."""
+    root = config.REPO_ROOT
+    out = [root / "me.png", root / "docs" / "sub" / "me.jpg", root / "backend" / ".." / "me.png"]
+    swapped = Path(str(root / "me.png").swapcase())
+    if swapped.parent.exists():                      # only on a case-insensitive file system
+        out.append(swapped)
+    link = tmp_path / "into-repo"
+    link.symlink_to(root / "docs", target_is_directory=True)
+    out.append(link / "me.png")
+    return out
+
+
+def test_inside_repo_catches_every_spelling_and_allows_real_outside_paths(tmp_path):
+    for p in _inside_spellings(tmp_path):
+        assert config.inside_repo(p), p
+    assert not config.inside_repo(tmp_path / "me.png")
+    assert not config.inside_repo(Path("~/Documents/ua-private/me.png"))     # ~ expanded, outside the repo
+
+
+@pytest.mark.parametrize("script", ["record_tryon", "eval_tryon"])
+def test_cli_refuses_a_photo_inside_the_repo_before_anything_else(script, tmp_path, monkeypatch):
+    """--photo inside the repo: the CLI stops before reading the photo, configuring the audit DB or creating an
+    OpenAI client (a paid call can't happen)."""
+    import importlib
+    import sys as _sys
+    from backend import llm
+    mod = importlib.import_module(f"backend.{script}")
+    monkeypatch.setattr(llm, "OpenAIImageClient", lambda *a, **k: pytest.fail("client created"))
+    monkeypatch.setattr(mod.audit, "ensure_configured", lambda *a, **k: pytest.fail("audit configured"))
+    monkeypatch.setattr(Path, "read_bytes", lambda self: pytest.fail(f"read {self}"))
+    extra = {"record_tryon": ["--consent-ref", "CONSENT-T", "--reviewer", "Repo owner"],
+             "eval_tryon": ["--out", str(tmp_path / "out")]}[script]
+    for p in _inside_spellings(tmp_path):
+        monkeypatch.setattr(_sys, "argv", [script, "--photo", str(p), *extra])
+        with pytest.raises(SystemExit) as e:
+            mod.main()
+        assert "outside the repo" in str(e.value), (p, e.value)
 
 
 def test_caption_never_drawn_with_missing_glyph_boxes():

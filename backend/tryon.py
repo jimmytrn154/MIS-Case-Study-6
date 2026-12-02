@@ -374,11 +374,18 @@ def _draw_caption(d, x: float, y: float, text: str, font, fill) -> None:
             x += w
 
 
+def caption_band_px(photo_h: int) -> int:
+    """Height of the caption band added BELOW the photo (never over it)."""
+    return max(44, photo_h // 20)
+
+
 def watermark(png: bytes, caption: str = C.TRYON_CAPTION) -> bytes:
-    """Caption band + faint diagonal mark, burned into the pixels; caption also in a PNG text chunk."""
-    im = Image.open(io.BytesIO(png)).convert("RGB")
-    w, h = im.size
-    # faint diagonal "AI STYLING PREVIEW" tiles
+    """Faint diagonal mark over the photo + a caption band in padding added below it, burned into the pixels; the
+    caption is also in a PNG text chunk. The band extends the canvas, so it can never cover the product (e.g. shoes
+    near the bottom edge of the photo)."""
+    photo = Image.open(io.BytesIO(png)).convert("RGB")
+    w, h = photo.size
+    # faint diagonal "AI STYLING PREVIEW" tiles over the photo area
     tile = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     td = ImageDraw.Draw(tile)
     f_mark = _font(max(18, w // 22))
@@ -386,28 +393,30 @@ def watermark(png: bytes, caption: str = C.TRYON_CAPTION) -> bytes:
     for y in range(-h, 2 * h, step):
         td.text((w // 10, y), "AI STYLING PREVIEW", font=f_mark, fill=(255, 255, 255, 46))
     tile = tile.rotate(30, resample=Image.BICUBIC, center=(w // 2, h // 2))
-    im = Image.alpha_composite(im.convert("RGBA"), tile).convert("RGB")
-    # caption band
-    band_h = max(44, h // 20)
+    photo = Image.alpha_composite(photo.convert("RGBA"), tile).convert("RGB")
+    # caption band: new padding under the photo
+    band_h = caption_band_px(h)
+    im = Image.new("RGB", (w, h + band_h), _BAND)
+    im.paste(photo, (0, 0))
     d = ImageDraw.Draw(im)
-    d.rectangle((0, h - band_h, w, h), fill=_BAND)
     size = int(band_h * 0.45)
     f = _font(size)
     while _caption_width(caption, f) > w * 0.92 and size > 10:
         size -= 1
         f = _font(size)
     tw = _caption_width(caption, f)
-    _draw_caption(d, (w - tw) / 2, h - band_h + (band_h - size) / 2 - 2, caption, f, (255, 255, 255))
+    _draw_caption(d, (w - tw) / 2, h + (band_h - size) / 2 - 2, caption, f, (255, 255, 255))
     meta = PngImagePlugin.PngInfo()
     meta.add_text("Description", caption)
     meta.add_text("Comment", "AI-generated styling preview (academic prototype); not a fit or size guarantee")
+    meta.add_text("CaptionBandPx", str(band_h))
     out = io.BytesIO()
     im.save(out, format="PNG", pnginfo=meta)
     return out.getvalue()
 
 
 def has_watermark(png: bytes) -> bool:
-    """True if the caption chunk is present AND the caption band is burned into the pixels."""
+    """True if the caption chunk is present AND the caption band is burned into the pixels (bottom padding)."""
     try:
         im = Image.open(io.BytesIO(png))
         im.load()
@@ -417,8 +426,7 @@ def has_watermark(png: bytes) -> bool:
         return False
     rgb = im.convert("RGB")
     w, h = rgb.size
-    band_h = max(44, h // 20)
-    edge = rgb.crop((0, h - band_h + 4, max(8, w // 40), h - 4))      # band edge: background, no text
+    edge = rgb.crop((0, h - 40, max(8, w // 40), h - 4))      # band edge (min band is 44 px): background, no text
     mean = ImageStat.Stat(edge).mean
     return all(abs(mean[i] - _BAND[i]) < 12 for i in range(3))
 

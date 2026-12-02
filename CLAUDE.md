@@ -235,6 +235,8 @@ Rules:
 - **Prices** come only from `get_product` / `validate_code` tool outputs.
 
 ### 5.3 Tools (names and signatures are the contract with Member 3)
+There are **7 tools**: the 6 below plus `generate_tryon` (try-on eligibility only; added 29 Nov 2026, approved). `docs/agent_interface.md` §2 is the authoritative list, with every approved, dated contract change (e.g. `get_product` fields, the `search_catalog` `width` filter).
+
 | Tool | Input | Output | Implementation |
 |---|---|---|---|
 | `search_catalog` | `{gender?, category?, activity?, climate?, fit_class?, water_protection?, max_price?}` | list of `{sku_id, name, price}` | adapter filter |
@@ -326,18 +328,18 @@ On failure: one retry with the failure reasons appended. If it fails again, repl
 7. **Region control** (bug P1, decisions 29 Nov 2026; `tryon_regions.py`). The model regenerates the whole image, so code, not the prompt, keeps everything except the product:
    - Locate body points on the photo locally with MediaPipe Pose Landmarker (`python -m backend.fetch_models`; checksum pinned in `constants.py`; model in git-ignored `backend/models/`). No visible region (e.g. no feet for shoes), no person or several people → "Preview unavailable", before any paid call.
    - Edit region per category: footwear = feet/ankles; bottoms = waist to ankles, not the feet; tops/outerwear = torso and arms (never the face); headwear = top of head/hair above the eyebrows; bags = shoulder-strap bands + a zone beside the body. **Bags are the only category where clothing can change, and only under the straps**; their caption adds "Clothing under the straps is AI-drawn".
-   - The photo is padded (never cropped) to the output size; the region goes to the API as a mask hint too (guidance only: "The model uses the mask as guidance, but may not follow its exact shape with complete precision", OpenAI image-generation guide).
+   - The photo is padded (never cropped) to the output size. The region is **not** sent to the API as a mask by default (`TRYON_SEND_MASK_HINT = False`; see step 9): the API mask is guidance only ("The model uses the mask as guidance, but may not follow its exact shape with complete precision", OpenAI image-generation guide), and in the live evaluation it made the model re-pose the body.
 8. Call the image model (`gpt-image-2.5-flare-2026-09-08`; quality `low` for development, `medium` for replay recordings) with person + product image. Prompt = `TRYON_PROMPT` + the category prompt (`TRYON_CATEGORY_PROMPTS`), both in `constants.py`.
 9. Composite and check: generated pixels only inside the region, with a **content-aware seam** (E-33): in a narrow band around the region's edge, a pixel comes from the model only where the model changed it, then a 2 px soft edge; never a wide blend of the two images. **Protected areas** (the face below the eyebrows; the hair for tops and bags; the feet for bottoms) are never edited. Every pixel outside the edit area and every protected pixel is the original's own. Blocking checks: boundary alignment, region changed and **ghosting** (the width of any visible mix of the two images); drift (what the model changed outside the region) is logged. One retry, then "Preview unavailable". A retry is paid but is not another preview for the cap.
    - With the optional Selfie Multiclass Segmenter (Apache-2.0, checksum pinned; downloaded by `fetch_models`), headwear's region follows the real hair outline and the face is protected by its real outline (plus glasses inside it).
    - **The item being replaced is always in the edit area** (E-34): segmenter pixels of the old item (e.g. a hood or high collar of a jacket when trying on a T-shirt), connected to the region and inside the category's zone, join it. Tops/outerwear include the hands. Blocking check: ≤ 5% of the old item may still show.
    - **Pose check** (E-34): the pose model runs on the output too. A limb that moved and crosses the edit edge (its old place partly outside, or its new place outside) fails, because the old limb would stay visible (floating fingers) or the new one would be cut off. Refusal: "the preview moved your arms or legs".
    - **No mask hint by default** (live eval, 30 Nov 2026): with the API mask the model re-posed arms and hands for tops and bottoms; without it, all 9 products passed on the first try on a real photo.
-10. Crop back to the photo's framing, add the watermark overlay server-side (Pillow) and return a base64 image. Nothing is persisted.
+10. Crop back to the photo's framing, add the watermark server-side (Pillow) and return a base64 image. Nothing is persisted. The faint diagonal mark is drawn over the photo; the caption band is added as **padding below the photo** (the canvas is extended), so it never covers the product (e.g. shoes at the bottom edge).
 
 Requests like "make me slimmer/taller" or a photo of someone else must be refused by the gateway. These are candidate red-team case 6.
 
-**Replay mode:** use only pre-generated previews of team members who gave written consent, stored under `frontend/replay/fixtures/tryon/`.
+**Replay mode:** use only pre-generated previews of team members who gave written consent, stored under `frontend/replay/fixtures/tryon/`. They are written only by `python -m backend.record_tryon`, after the reviewer confirms each preview: identity preserved, outfit unchanged outside the region, no added garments (decision 2 Dec 2026).
 
 ---
 
@@ -351,6 +353,7 @@ Requests like "make me slimmer/taller" or a photo of someone else must be refuse
 ## 9. Product images
 - The team adds images manually from underarmour.com for this non-commercial academic prototype. **Do not scrape or hotlink.** Record `source_url` and `retrieved_on` in `images_manifest.json`; the README credits the source.
 - Catalog and product page fall back to a neutral category tile when an image is missing.
+- **Colour rule (decision 2 Dec 2026):** any product may have a catalog-only "main" image with `color_code: null`; the UI labels it "Colour not specified". Try-on needs a PIM colour, or `null` only when the PIM lists no colours (the Swacket). `python -m backend.validate_images` reports a `null` entry marked for try-on on a product with colours as an error; the app still serves it for the catalog only.
 - **Do not use UA logos** in our own UI chrome.
 - A persistent banner on every page: "Academic prototype — not affiliated with Under Armour. Store stock is simulated."
 

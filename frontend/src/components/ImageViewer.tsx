@@ -140,9 +140,10 @@ export function CompareSlider({ before, after, caption }: { before: ViewerImage;
            onPointerMove={(e) => { if (e.buttons) fromPointer(e.clientX); }}>
         <img src={after.src} alt={after.alt} draggable={false}
              onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
-             className="absolute inset-0 h-full w-full object-contain" />
+             className="absolute inset-0 h-full w-full object-contain object-top" />
+        {/* The preview is taller than the photo (caption band added below it): both are top-aligned, same width. */}
         <img src={before.src} alt={before.alt} draggable={false}
-             className="absolute inset-0 h-full w-full object-contain" style={{ clipPath: `inset(0 ${100 - v}% 0 0)` }} />
+             className="absolute inset-0 h-full w-full object-contain object-top" style={{ clipPath: `inset(0 ${100 - v}% 0 0)` }} />
         <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-white shadow" style={{ left: `${v}%` }} />
         <span aria-hidden="true" className="absolute top-2 left-2 rounded bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">{before.label ?? "Before"}</span>
         <span aria-hidden="true" className="absolute top-2 right-2 rounded bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">{after.label ?? "After"}</span>

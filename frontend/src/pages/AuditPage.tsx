@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { AuditEvent, AuditSummary } from "../api/types";
 import { Loading } from "../components/Bits";
+import { count } from "../lib/format";
 import { useStore } from "../store/useStore";
 
 const usd = (v: number | null | undefined, d = 4) => (v == null ? "—" : `$${v.toFixed(d)}`);
@@ -122,7 +123,7 @@ export function AuditPage() {
             {tc ? (
               <dl className="mt-1 grid grid-cols-[auto_auto] gap-x-3 text-xs">
                 <dt>This session</dt><dd className={tc.session_hit ? "font-bold text-rose-700" : ""}>{tc.session_used} / {tc.session_max} previews</dd>
-                <dt>Today (all sessions)</dt><dd className={tc.daily_hit ? "font-bold text-rose-700" : ""}>{usd(tc.daily_spend_usd)} / {usd(tc.daily_cap_usd, 2)} · {tc.daily_count} previews</dd>
+                <dt>Today (all sessions)</dt><dd className={tc.daily_hit ? "font-bold text-rose-700" : ""}>{usd(tc.daily_spend_usd)} / {usd(tc.daily_cap_usd, 2)} · {count(tc.daily_count, "preview")}</dd>
                 <dt>Today: try-on spend</dt><dd>{usd(status?.spend_split.today.tryon_usd)}</dd>
                 <dt>Image model</dt><dd><code>{status?.image_model}</code></dd>
               </dl>
@@ -132,7 +133,7 @@ export function AuditPage() {
             <h2 className="text-xs font-semibold uppercase text-slate-500">Measured cost (chat turn · NL query · try-on preview)</h2>
             {summary ? (
               <p className="mt-1 text-xs">
-                {summary.cost.turns} turns · mean {usd(summary.cost.mean_usd)} · median {usd(summary.cost.median_usd)}
+                {count(summary.cost.turns, "turn")} · mean {usd(summary.cost.mean_usd)} · median {usd(summary.cost.median_usd)}
                 <br />range {usd(summary.cost.min_usd)}–{usd(summary.cost.max_usd)} · total {usd(summary.cost.total_usd)}
                 <br />NL search ({status?.nl_search_model}): {summary.nl_cost.queries} queries · mean {usd(summary.nl_cost.mean_usd, 6)} · median {usd(summary.nl_cost.median_usd, 6)}
                 {Object.entries(summary.tryon_cost.by_quality).map(([q, st]) => (

@@ -21,29 +21,48 @@ export function ProductImage({ sku, category, colorCode, className = "", zoom = 
   const [open, setOpen] = useState(false);
   const style = sku.replace(/^UA-/, "");
   const forSku = manifest.filter((m) => [m.sku_id, m.sku].some((k) => k === sku || k === style));
-  const entry = forSku.find((m) => m.color_code === colorCode) ?? forSku[0];
+  // Exact colour first; else a catalog-only "main" image (color_code null); else any image of the product.
+  const entry = forSku.find((m) => colorCode !== undefined && m.color_code === colorCode)
+    ?? forSku.find((m) => m.color_code === null) ?? forSku[0];
+  // A main image with no colour is labelled, so it is never read as the colour being shown (manifest rule 2026-12-02).
+  const noColour = entry?.color_code === null;
+  // Asked for one colour but only another colour's photo exists: say which colour the photo shows.
+  const otherColour = !!entry && colorCode !== undefined && entry.color_code !== null && entry.color_code !== colorCode;
+  const labelText = noColour ? "Colour not specified" : otherColour ? `Photo shows colour ${entry!.color_code}` : null;
+  const noColourLabel = labelText && (
+    <span data-rule={noColour ? "images.colour_not_specified" : "images.other_colour"}
+          className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 shadow-sm">
+      {labelText}
+    </span>
+  );
 
   if (entry && zoom) {
     const image = { src: `/images/${entry.file}`, alt: name ? `${name} product photo` : "Product photo",
-                    label: name ? `${name} · product photo` : undefined };
+                    label: name ? `${name} · product photo${labelText ? ` · ${labelText.toLowerCase()}` : ""}` : undefined };
     return (
-      <div data-inspect={JSON.stringify({ image: entry.file, source_url: entry.source_url, retrieved_on: entry.retrieved_on })}>
-        <ZoomImage image={image} onOpen={() => setOpen(true)} className={className}
-                   imgClassName="aspect-square rounded-lg bg-slate-100 object-cover" />
+      <div data-inspect={JSON.stringify({ image: entry.file, source_url: entry.source_url, retrieved_on: entry.retrieved_on,
+                                          color_code: entry.color_code ?? "colour not specified" })}>
+        <div className="relative">
+          <ZoomImage image={image} onOpen={() => setOpen(true)} className={className}
+                     imgClassName="aspect-square rounded-lg bg-slate-100 object-cover" />
+          {noColourLabel}
+        </div>
         <p className="mt-1 text-[11px] text-slate-500">Hover to zoom · click for full size</p>
         {open && <Lightbox images={[image]} index={0} onClose={() => setOpen(false)} />}
       </div>
     );
   }
   if (entry) {
-    return (
+    const img = (
       <img
         src={`/images/${entry.file}`}
         alt=""
         className={`aspect-square w-full rounded-lg bg-slate-100 object-cover ${className}`}
-        data-inspect={JSON.stringify({ image: entry.file, source_url: entry.source_url, retrieved_on: entry.retrieved_on })}
+        data-inspect={JSON.stringify({ image: entry.file, source_url: entry.source_url, retrieved_on: entry.retrieved_on,
+                                      color_code: entry.color_code ?? "colour not specified" })}
       />
     );
+    return labelText ? <div className="relative">{img}{noColourLabel}</div> : img;
   }
   return (
     <div

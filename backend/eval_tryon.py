@@ -37,11 +37,7 @@ THUMB_H = 360
 
 
 def _outside_repo(p: Path) -> bool:
-    try:
-        p.resolve().relative_to(config.REPO_ROOT.resolve())
-        return False
-    except ValueError:
-        return True
+    return not config.inside_repo(p)          # case-insensitive, symlink- and ~-aware (config.inside_repo)
 
 
 def targets() -> list[tuple[str, str | None, str]]:
@@ -255,6 +251,7 @@ def main() -> int:
     ap.add_argument("--mask", choices=["both", "on", "off"], default="both")
     ap.add_argument("--sku", action="append", dest="skus")
     a = ap.parse_args()
+    a.photo, a.out = a.photo.expanduser(), a.out.expanduser()
     if not _outside_repo(a.photo):
         raise SystemExit("--photo must be outside the repo (it must never be committed)")
     if not _outside_repo(a.out):

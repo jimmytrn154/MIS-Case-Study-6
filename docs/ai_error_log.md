@@ -301,3 +301,34 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
 - **Why it was wrong:** a styling preview must change only the product. Anything else misrepresents the shopper's own appearance.
 - **How it was caught:** the repo owner's live testing, then `python -m backend.eval_tryon` on the owner's photo (photo and outputs kept outside the repo).
 - **Correction:** region control by code: local body points and body-part labels, the edit area per category (plus the old item), a content-aware seam, protected areas, and the alignment, region-changed, ghosting, leftover and pose checks (E-33, E-34). The live numbers per category are in E-34. **For Member 3 (Section 5):** "the model proposes, code decides what reaches the shopper" applies to images too. Drift outside the region was 1–4% of pixels in every run, and the composite removed all of it.
+
+## E-35 · 2026-12-02 · tryon.py watermark: the caption band covered the product
+- **What the AI produced:** the coding agent's watermark drew the caption band *over* the bottom of the preview. When the shopper's feet were near the bottom edge of the photo, the band covered the shoes, the very product being previewed.
+- **Why it was wrong:** the preview exists to show the product. A required label must not hide it.
+- **How it was caught:** the repo owner's review of the live evaluation (listed as a remaining issue in E-34).
+- **Correction:** the canvas is extended and the band sits in that padding below the photo; the faint diagonal mark stays over the photo. A pipeline test crops a mannequin so its feet are 9 px from the bottom edge. It checks that the photo area matches the composite apart from the diagonal mark, that no band colour appears over the shoes, and that the output is the photo height plus the band. The compare slider aligns the photo and the (taller) preview at the top.
+
+## E-36 · 2026-12-02 · docs: spec and interface contract drifted from the code
+- **What the AI produced:** three places in the coding agent's docs no longer matched the code.
+  - CLAUDE.md §7 step 7 said the region "goes to the API as a mask hint too", while step 9 and the code (`TRYON_SEND_MASK_HINT = False`) send none.
+  - §5.3 still listed 6 tools after `generate_tryon` was added.
+  - `agent_interface.md` listed the upload refusals without `pose_changed` and `leftover`.
+- **Why it was wrong:** `agent_interface.md` is Member 3's contract, and the spec is what the report is written from. A contradiction there misleads both.
+- **How it was caught:** the coding agent's own status snapshot for the reviewer, which compared the docs with the code.
+- **Correction:** all three fixed: step 7 now says no mask by default, §5.3 says 7 tools and points to `agent_interface.md`, and the refusal list includes both codes. The interface now also records two disclosed gaps: the weak backpack preview when the shopper already wears one, and that the mask-on comparison was not re-run after the E-34 fixes.
+
+## E-37 · 2026-12-02 · status snapshot: validator exit code misreported
+- **What the AI produced:** the coding agent's status snapshot stated that `python -m backend.validate_images` exited with code 0. It exits 1 when there are errors, and there were 16. The 0 was the exit code of the `tail` command the output was piped through.
+- **Why it was wrong:** a reviewer could read "exit 0" as "the manifest passes".
+- **How it was caught:** the coding agent, when re-running the validator directly for this change.
+- **Correction:** the snapshot was corrected (noting the change). Exit codes are now read from the command itself, not from a pipe.
+
+## E-38 · 2026-12-02 · frontend: unlabelled image colour and "1 products"
+- **What the AI produced:** two display errors in the coding agent's frontend.
+  - `ProductImage` silently fell back to another colour's photo when the selected colour had none, so a shopper could take that photo for the colour on the page.
+  - The catalog count read "1 products" (also "1 colours", "1 previews", "1 turns" in the catalog and on the Audit page).
+- **Why it was wrong:** CLAUDE.md §18.1: what the data doesn't say must not be implied; the photo is not evidence of the selected colour. The plural was a visible copy error.
+- **How it was caught:** the plural by the repo owner. The colour fallback by the coding agent, while adding the repo owner's "colour not specified" rule for catalog-only main images.
+- **Correction:**
+  - Image choice is now exact colour, then a catalog-only main image labelled "Colour not specified", then another colour labelled "Photo shows colour <code>".
+  - A `count()` helper pluralises every count label.

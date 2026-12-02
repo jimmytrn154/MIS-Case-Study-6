@@ -78,10 +78,10 @@ Try-on (CLAUDE.md §7). All test images are synthetic silhouettes generated in c
 ```bash
 backend/.venv/bin/python -m backend.record_tryon --measure low --n 5      # cost per preview, from the audit log
 # Replay recordings: ONE consenting team member, photo kept OUTSIDE the repo, signed consent kept outside the repo
-backend/.venv/bin/python -m backend.record_tryon --photo /path/outside/repo/me.jpg --consent-ref CONSENT-ID
+backend/.venv/bin/python -m backend.record_tryon --photo /path/outside/repo/me.jpg --consent-ref CONSENT-ID --reviewer "Your name"
 ```
 
-The recorder writes only watermarked previews and metadata to `frontend/replay/fixtures/tryon/`. It refuses an output that lacks the watermark, and it never writes the source photo.
+The recorder writes only watermarked previews and metadata to `frontend/replay/fixtures/tryon/`. It refuses an output that lacks the watermark, and it never writes the source photo. Before each fixture is written, it shows the photo next to the preview and asks the reviewer to confirm three checks: identity preserved, outfit unchanged outside the region, no added garments. Any "no" discards that preview. It needs a terminal; nothing is approved automatically.
 
 **Region control** (only the product's region can change; CLAUDE.md §7 step 7, `backend/tryon_regions.py`). Tests use the mannequins' exact body points. To check detection and the composite on a real photo, run the live evaluation on **your own** photo. The photo and every output must stay outside the repo; the script refuses repo paths and stops at $5:
 

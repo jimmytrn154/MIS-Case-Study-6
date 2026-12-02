@@ -11,6 +11,20 @@ REPO_ROOT = BACKEND_DIR.parent
 DATA_DIR = BACKEND_DIR / "data"
 DOCS_DIR = REPO_ROOT / "docs"
 
+
+def inside_repo(path) -> bool:
+    """True if `path` (existing or not) is the repo or anywhere inside it. Compares real files, not spellings:
+    `~` is expanded, symlinks are followed, and the check holds on case-insensitive file systems (macOS), where
+    "/users/.../mis-case-study-6/x.png" is inside the repo too. Personal photos and their outputs must stay outside."""
+    p = Path(path).expanduser().resolve()
+    for anc in (p, *p.parents):
+        try:
+            if anc.exists() and os.path.samefile(anc, REPO_ROOT):
+                return True
+        except OSError:
+            continue
+    return False
+
 load_dotenv(BACKEND_DIR / ".env")
 
 from backend import constants as _C  # noqa: E402
