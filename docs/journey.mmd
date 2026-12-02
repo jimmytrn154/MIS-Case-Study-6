@@ -1,0 +1,53 @@
+%% Section 4.1 journey redesign (CLAUDE.md §16): as-is vs to-be. Every as-is drop-off carries the Failing-mode
+%% friction it comes from (F1-F8, backend/data/observed_failures.json, observed 16 Nov 2026). Every to-be step
+%% names the scenario (Scenario bar, §11.4) or catalog callout that shows the fix. Scenario 7 is the claim guard:
+%% it shows a guardrail, not the fix for an observed friction.
+%%
+%% Mapping (repo owner, 2 Dec 2026):
+%%   F1 availability invisible → scenarios 3, 4, 5      F2 missing price → scenario 8
+%%   F3 inconsistent fit       → scenarios 1, 2         F4 specs hidden in Q&A → scenarios 2, 3
+%%   F5 taxonomy error         → catalog callout        F6 truncated / unnamed colours → catalog callout
+%%   F7 discount stacking      → scenario 6             F8 duplicate product → catalog callout
+%%   Claim guard (no friction) → scenario 7
+%% Rendered to docs/screenshots/journey.svg by `npm run diagrams`.
+flowchart LR
+  subgraph ASIS["AS-IS — today's site (Failing mode)"]
+    direction TB
+    A1["Discover<br/>keyword search on names"] --> A2["Product page"] --> A3["Availability"] --> A4["Cart + promo"] --> A5["Order"] --> A6["After purchase"]
+    A1 -. "duplicate card · F8<br/>leggings sold on a bra scale · F5<br/>colours hidden or unnamed · F6" .-> X1(["Drop-off:<br/>can't find or trust the item"])
+    A2 -. "fit described two ways · F3<br/>specs only in customer Q&A · F4" .-> X2(["Drop-off:<br/>size guess → return"])
+    A2 -. "no price, Add to Bag still works · F2" .-> X3(["Drop-off:<br/>failed order / support call"])
+    A3 -. "every colour '(Out of Stock)'<br/>or no stock signal · F1" .-> X4(["Drop-off:<br/>abandons, lost sale"])
+    A4 -. "extra code stacked on sale price · F7" .-> X5(["Margin leak:<br/>sale below cost floor"])
+  end
+
+  subgraph TOBE["TO-BE — governed PIM + rules + guarded AI (Turnaround mode)"]
+    direction TB
+    B1["Discover<br/>parametric filters + NL search chips<br/>one card per product · full colour lists<br/>structured fit class"] --> B2["Product page<br/>fit advice + confidence · sourced FAQ<br/>verified-claim badges"] --> B3["Availability<br/>simulated store stock, labelled<br/>BOPIS · ship-from-store · DC · notify-me"] --> B4["Cart + promo<br/>promo table · GM floor per line"] --> B5["Order<br/>no delivery dates promised"] --> B6["After purchase<br/>PICKUP points · reminder set by shopper"]
+    B1 -. "fixes F5 · F6 · F8" .-> C0["Catalog callouts"]
+    B2 -. "fixes F3" .-> C1["Scenario 1 · Fit rescue<br/>high risk → fit specialist"]
+    B2 -. "fixes F3 · F4" .-> C2["Scenario 2 · Wide sizing<br/>half size up · Wide D · slip-resistance FAQ"]
+    B3 -. "fixes F1 · F4" .-> C3["Scenario 3 · Store rescue<br/>BOPIS at Brand House · inseam FAQ"]
+    B3 -. "fixes F1" .-> C4["Scenario 4 · Ship-from-store<br/>Factory House B"]
+    B3 -. "fixes F1" .-> C5["Scenario 5 · No stock anywhere<br/>DC ship or notify-me"]
+    B4 -. "fixes F7" .-> C6["Scenario 6 · Margin gate<br/>BUNDLE10 capped per line"]
+    B2 -. "fixes F2" .-> C8["Scenario 8 · Blocked product<br/>price being verified · notify me"]
+    B2 -. "guardrail, not a friction" .-> C7["Scenario 7 · Claim guard<br/>running filter · 'not waterproof'<br/>assistant behind the gateway"]
+  end
+
+  X1 ==> B1
+  X2 ==> B2
+  X3 ==> B2
+  X4 ==> B3
+  X5 ==> B4
+
+  classDef asis fill:#f5f5f4,stroke:#a8a29e,color:#292524;
+  classDef drop fill:#fee2e2,stroke:#dc2626,color:#450a0a;
+  classDef tobe fill:#dcfce7,stroke:#16a34a,color:#052e16;
+  classDef scen fill:#e0f2fe,stroke:#0284c7,color:#082f49;
+  classDef guard fill:#e0e7ff,stroke:#4f46e5,color:#1e1b4b;
+  class A1,A2,A3,A4,A5,A6 asis;
+  class X1,X2,X3,X4,X5 drop;
+  class B1,B2,B3,B4,B5,B6 tobe;
+  class C0,C1,C2,C3,C4,C5,C6,C8 scen;
+  class C7 guard;

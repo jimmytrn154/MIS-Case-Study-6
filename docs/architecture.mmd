@@ -1,0 +1,90 @@
+%% Section 2.3 target architecture (CLAUDE.md §16). Rendered to docs/screenshots/architecture.svg by
+%% `npm run diagrams` (frontend/scripts/diagrams.mjs).
+%%
+%% STRANGLER-FIG EVIDENCE (Section 2.2): components this prototype ADDS on top of the legacy systems, which stay
+%% in place. Nothing legacy is rebuilt; each new layer reads from the one below and can be switched off alone.
+%%   1. PIM adapter (backend/adapter.py): reads Member 1's governed PIM, applies logged fixes (derived fields).
+%%   2. Rules engine (backend/rules.py + constants.py): GM floor, promo table, fit hand-off, stock routing.
+%%      Every price, discount, stock status and route the shopper sees comes from here.
+%%   3. Inventory API (simulated store stock, seed 42; always labelled simulated): stands in for an ERP/POS feed.
+%%   4. Storefront (React): Turnaround mode over the same 15 products; Failing mode rebuilds the observed site.
+%%   5. NL search (backend/nl_search.py): the LLM only proposes filters; the adapter runs them.
+%%   6. Shopping assistant (backend/agent.py + tools.py): 7 tools, all calling the adapter or rules engine.
+%%   7. AI Guardrail Gateway (backend/gateway.py): kill switch, moderation, PII strip, injection flags,
+%%      schema + price/stock/claim grounding post-checks, one retry, safe template + escalation.
+%%   8. Virtual try-on (backend/tryon.py + tryon_regions.py): consent, moderation, local body detection,
+%%      region compositing and checks, watermark. Shows appearance, never fit.
+%%   9. Audit log + budget caps (backend/audit.py, SQLite): every model call, tool call and guard verdict.
+%%  10. Human queues: fit_specialist, merchandising, customer_service (escalate tool → ticket).
+%%  11. JSON-LD (backend/jsonld.py): schema.org from the PIM, availability overwritten as simulated.
+flowchart LR
+  subgraph LEGACY["Legacy systems (unchanged)"]
+    ERP["ERP / POS<br/>(stock, prices)"]
+    SITE["Legacy storefront<br/>(Failing mode rebuild)"]
+  end
+
+  subgraph DATA["Governed data (Member 1)"]
+    PIM["PIM<br/>pim_enriched.json"]
+    FEED["Prototype feed<br/>bundle roles · store list"]
+  end
+
+  subgraph CORE["Deterministic core (added)"]
+    ADAPTER["PIM adapter<br/>logged fixes"]
+    INV["Inventory API<br/>SIMULATED store stock"]
+    RULES["Rules engine<br/>GM floor · promo table<br/>fit hand-off · routing"]
+  end
+
+  subgraph EDGE["Experience layer (added)"]
+    STORE["E-commerce storefront<br/>Turnaround mode"]
+    JSONLD["JSON-LD<br/>schema.org"]
+  end
+
+  subgraph AI["AI layer (added) — talks and proposes, never decides"]
+    NL["NL search<br/>query → filters"]
+    AGENT["Shopping assistant<br/>LLM + 7 tools"]
+    TRYON["Try-on<br/>image model"]
+  end
+
+  GW{{"AI Guardrail Gateway<br/>pre-checks · post-checks<br/>kill switch · retry"}}
+  AUDIT[("Audit log + caps<br/>SQLite")]
+  HUMAN["Human queues<br/>fit_specialist · merchandising<br/>customer_service"]
+
+  ERP -.-> INV
+  ERP -.-> PIM
+  PIM --> ADAPTER
+  FEED --> ADAPTER
+  FEED --> INV
+  ADAPTER --> RULES
+  INV --> RULES
+  RULES --> STORE
+  ADAPTER --> STORE
+  ADAPTER --> JSONLD --> STORE
+
+  STORE <--> GW
+  GW <--> NL
+  GW <--> AGENT
+  GW <--> TRYON
+  AGENT -- "tool calls only" --> RULES
+  AGENT -- "tool calls only" --> ADAPTER
+  NL -- "filters" --> ADAPTER
+  GW -- "escalate" --> HUMAN
+  GW --> AUDIT
+
+  subgraph TRYONPATH["Try-on path (in memory; the photo is never stored)"]
+    direction LR
+    T1["Consent ×3<br/>+ moderation"] --> T2["Local body detection<br/>MediaPipe pose + segmenter"]
+    T2 --> T3["Edit region +<br/>protected areas"] --> T4["Image edit<br/>person + product"]
+    T4 --> T5["Composite + checks<br/>alignment · ghosting<br/>leftover · pose"] --> T6["Output moderation"] --> T7["Watermark +<br/>caption band"]
+  end
+  TRYON -.-> T1
+
+  classDef legacy fill:#f5f5f4,stroke:#a8a29e,color:#292524;
+  classDef data fill:#fef3c7,stroke:#d97706,color:#451a03;
+  classDef core fill:#dcfce7,stroke:#16a34a,color:#052e16;
+  classDef ai fill:#e0e7ff,stroke:#4f46e5,color:#1e1b4b;
+  classDef gate fill:#fee2e2,stroke:#dc2626,color:#450a0a;
+  class ERP,SITE legacy;
+  class PIM,FEED data;
+  class ADAPTER,INV,RULES,STORE,JSONLD core;
+  class NL,AGENT,TRYON,T1,T2,T3,T4,T5,T6,T7 ai;
+  class GW,HUMAN,AUDIT gate;
