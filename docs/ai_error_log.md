@@ -338,3 +338,33 @@ This log records errors made by the coding agent (Claude Code) or by the app's A
 - **Why it was wrong:** the repo owner's rule for M7: recordings and screenshots must show the committed cap (`MAX_TRYON_PER_SESSION = 3`), never the local value. A replay showing "10 of 3 previews used" would misstate a business number from `constants.py` (CLAUDE.md §18.3).
 - **How it was caught:** the coding agent reading the recorder's own log line ("10 previews marked as used") after the first recording run.
 - **Correction:** the recorder passes the committed cap (read from `git show HEAD:backend/constants.py`) to the seeding step. The recording was redone on a fresh disposable audit DB (log: "3 previews marked as used"); `test_replay` checks that the fixtures carry the committed cap.
+
+## E-40 · 2026-12-04 · screenshot script (`frontend/scripts/screenshots.mjs`): UA product photos in the committed set
+- **What the AI produced:** the coding agent's first screenshot run captured the replay file that embeds UA's product photos, and wrote those captures to `docs/screenshots/`, the committed folder.
+- **Why it was wrong:** UA's product photos are kept local and git-ignored (CLAUDE.md §9; repo owner decision for M7). Committing screenshots that contain them would publish the photos through the repo.
+- **How it was caught:** the coding agent's pre-commit check of the capture set against the rule "no UA product photo and no person in the committed set".
+- **Correction:** two builds. A photo-free build (`replay-tiles.html`, `REPLAY_OUT_NAME`) feeds the committed captures; the photo build feeds `docs/screenshots/private/` (git-ignored). The photo-free build first showed broken images, so `imageAvailable()` in `client.ts` now falls back to the neutral category tile.
+
+## E-41 · 2026-12-04 · report figures: text too small for the page budget
+- **What the AI produced:** report crops taken from the full product pages, whose smallest text printed at 6.5–7 pt at the sizes Section 4.2 allows.
+- **Why it was wrong:** Section 4.2 has 2 pages including prose; pairs must be 8 cm wide with text ≥ 7 pt. Shrinking whole pages to fit makes them unreadable in print.
+- **How it was caught:** the repo owner's review of the contact sheet.
+- **Correction:** `report-panels.mjs` renders only the panel each scenario is about, at a 572 px viewport. It raises any text below 7 pt instead of shrinking it, and cuts content (marked "…") instead. Every figure's print size and smallest text are measured into `sizes.json`. The old crops are kept as `report_full/` for the appendix.
+
+## E-42 · 2026-12-04 · report figures: margin-check strips hidden by a layout cut
+- **What the AI produced:** in the s6 "Analyst view (Inspector on)" panels, a CSS rule meant to hide empty spacer divs also hid the Inspector's margin-leak strips (Failing) and GM-check lines (Turnaround), the evidence the figure exists for.
+- **Why it was wrong:** the figure must show the modeled-GM numbers from the rules engine (CLAUDE.md §4.2, §11.5); without them it would not support the margin-gate claim.
+- **How it was caught:** the coding agent's visual review of the rendered s6 panels before reporting the sizes.
+- **Correction:** the rule now skips any element with a `data-rule` attribute. Both strips render: Charged Assert 10 M 30.7% → −15.5% and UA Infinite 39.4% → −1.0% (floor breached); HeatGear 40.7% → 35.5%, Crossback 45.5% → 39.4%, Rival 14.3% unchanged.
+
+## E-43 · 2026-12-04 · `backend/record_tryon.py`: crash after the recording
+- **What the AI produced:** the final summary line printed the fixture folder relative to the repo root. When fixtures moved to the private folder outside the repo (decision 2026-12-02), that line was not updated.
+- **Why it was wrong:** the recording finished and all 9 reviewed previews were written, but the command ended with a traceback, which reads as a failed recording.
+- **How it was caught:** the repo owner's recording run (`ValueError: ... is not in the subpath of ...`).
+- **Correction:** the line prints the absolute private path. No other `relative_to(config.REPO_ROOT)` use remains in the backend.
+
+## E-44 · 2026-12-04 · try-on capture script: over-cap state not shown
+- **What the AI produced:** the first try-on capture script used up the 3 replay previews on one product, then captured the over-cap state on a different product. That page still offered the button, with "Previews left this session: 0".
+- **Why it was wrong:** the over-budget response was recorded only for UA-1326413. On another product the replay fell back to a fresh-session response, so the capture would not show the refusal it was meant to document (CLAUDE.md §14: try-on refuses over-budget).
+- **How it was caught:** the script's own DOM check of the eligibility text and button state (the images were not opened, because they show the team member).
+- **Correction:** the capture returns to UA-1326413 after the cap. The button is disabled, with "You've used all AI styling previews for this session."

@@ -12,7 +12,8 @@
     "screenshots": "T=$(mktemp -d) && REPLAY_PRIVATE_DIR=$T VITE_REPLAY=1 vite build && REPLAY_OUT_NAME=replay-tiles.html node scripts/finish-replay.mjs && rmdir $T && SHOTS_FILE=dist/replay-tiles.html node scripts/screenshots.mjs && SHOTS_OUT=../docs/screenshots/private node scripts/screenshots.mjs",
     "diagrams": "node scripts/diagrams.mjs",
     "report-crops": "SHOTS_FILE=dist/replay-tiles.html SHOTS_OUT=../docs/screenshots/report_full node scripts/report-crops.mjs && SHOTS_OUT=../docs/screenshots/private/report_full node scripts/report-crops.mjs",
-    "report-panels": "SHOTS_FILE=dist/replay-tiles.html SHOTS_OUT=../docs/screenshots/report node scripts/report-panels.mjs && SHOTS_OUT=../docs/screenshots/private/report node scripts/report-panels.mjs"
+    "report-panels": "SHOTS_FILE=dist/replay-tiles.html SHOTS_OUT=../docs/screenshots/report node scripts/report-panels.mjs && SHOTS_OUT=../docs/screenshots/private/report node scripts/report-panels.mjs",
+    "tryon-shots": "node scripts/tryon-shots.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

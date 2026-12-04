@@ -204,7 +204,7 @@ def main() -> int:
     photo = a.photo.expanduser().read_bytes()
     written = record(client, photo, a.consent_ref, a.skus, a.quality, reviewer=a.reviewer)
     del photo
-    print(f"wrote {len(written)} preview(s) to {FIXTURES.relative_to(config.REPO_ROOT)}")
+    print(f"wrote {len(written)} preview(s) to {FIXTURES}")   # private folder, outside the repo
     return 0
 
 
