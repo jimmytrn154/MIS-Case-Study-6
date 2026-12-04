@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { imageUrl } from "../api/client";
+import { imageAvailable, imageUrl } from "../api/client";
 import { useStore } from "../store/useStore";
 import { Lightbox, ZoomImage } from "./ImageViewer";
 
@@ -21,7 +21,7 @@ export function ProductImage({ sku, category, colorCode, className = "", zoom = 
   const manifest = useStore((s) => s.manifest);
   const [open, setOpen] = useState(false);
   const style = sku.replace(/^UA-/, "");
-  const forSku = manifest.filter((m) => [m.sku_id, m.sku].some((k) => k === sku || k === style));
+  const forSku = manifest.filter((m) => [m.sku_id, m.sku].some((k) => k === sku || k === style) && imageAvailable(m.file));
   // Exact colour first; else a catalog-only "main" image (color_code null); else any image of the product.
   const entry = forSku.find((m) => colorCode !== undefined && m.color_code === colorCode)
     ?? forSku.find((m) => m.color_code === null) ?? forSku[0];

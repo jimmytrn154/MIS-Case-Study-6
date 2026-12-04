@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const FRONTEND = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const built = join(FRONTEND, "dist/replay-build/index.html");
-const out = join(FRONTEND, "dist/ua-turnaround-replay.html");
+// REPLAY_OUT_NAME: the photo-free build used for committed screenshots (npm run screenshots)
+const out = join(FRONTEND, "dist", process.env.REPLAY_OUT_NAME || "ua-turnaround-replay.html");
 if (!existsSync(built)) throw new Error(`no ${built}: run the replay build first`);
 const html = readFileSync(built, "utf-8");
 // a single file: no external script, stylesheet or API call left in it

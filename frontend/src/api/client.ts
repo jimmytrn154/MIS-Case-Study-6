@@ -25,6 +25,12 @@ async function liveHttp<T>(path: string, init?: RequestInit): Promise<T> {
 const http: <T>(path: string, init?: RequestInit) => Promise<T> = REPLAY ? mockTransport : liveHttp;
 
 /** Product photo URL: served by the backend (metadata stripped) live; embedded and downscaled in replay. */
+/** False in a replay build that carries no copy of this photo (e.g. the photo-free screenshot build): the UI then
+ *  shows the neutral category tile, as it does live when an image is missing (CLAUDE.md §9). */
+export function imageAvailable(file: string): boolean {
+  return !REPLAY || replayImageUrl(file) != null;
+}
+
 export function imageUrl(file: string): string {
   return REPLAY ? (replayImageUrl(file) ?? "") : `/images/${file}`;
 }
