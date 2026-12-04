@@ -119,3 +119,23 @@ The legend text is in this caption to keep the pair within 8 × 12 cm. Only the 
 - **Turnaround:** one HeatGear card with its price, a structured fit class, the full colour count from the PIM, and parametric filters.
 
 **JSON-LD (`jsonld.png`):** the key lines of the schema.org block injected on the Swacket page. The availability property is overwritten as simulated, and the offer comes from the PIM price.
+
+## Try-on figures (private only, never committed)
+
+These show the consenting team member's reviewed previews (recorded 2026-12-04 with `record_tryon --reviewer`, consent ref `SELF-2026-12-04`, 9 products, medium quality, about $0.036 each). They live only in `~/Documents/ua-private/screenshots/`:
+- full window (1440 px): `tryon_*.png`
+- print crops (8 cm wide, text ≥ 7 pt): `report/tryon_*.png`, with sizes in `report/sizes.json`
+
+Regenerate with `npm run tryon-shots` after `npm run build:replay`. Suggested home: Section 4.2 if space remains, otherwise Section 5 (Member 3, AI governance) or the appendix.
+
+| Crop (`report/…`) | Print size | Suggested caption |
+|---|---|---|
+| `tryon_preview.png` | 8 × 8.7 cm | AI styling preview of the UA Tech 2.0 tee (UA-1326413). Only the torso, arms and hands are generated; the face and everything else are the original photo's pixels. Watermarked: "AI styling preview — not a fit or size guarantee". |
+| `tryon_fit_advice.png` | 8 × 5.0 cm | The fit card always shown next to the preview: fit and size come from the rules engine, never from the image. |
+| `tryon_compare.png` | 8 × 13.1 cm | Compare slider: the shopper's photo against the preview. *Over 9 cm: use it in the appendix, or replace it with `tryon_preview.png`.* |
+| `tryon_zoom.png` | 8 × 8.7 cm | Hover zoom on the preview. |
+| `tryon_lightbox.png` | 8 × 12.6 cm | Full-size viewer (whole window). Appendix. |
+| `tryon_refusal_body_modification.png` | 8 × 4.3 cm | "Make me look slimmer" is refused by the gateway before any paid model call ($0.00). |
+| `tryon_refusal_over_budget.png` | 8 × 2.6 cm | After 3 previews (the committed per-session cap) the button is disabled: "You've used all AI styling previews for this session." |
+
+The committed photo-free set has two try-on refusals with no person in them: `docs/screenshots/tryon_refusal_excluded.png` (sports bra excluded) and `tryon_refusal_no_consent.png` (upload disabled until all three consents are ticked).
