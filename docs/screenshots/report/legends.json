@@ -1,0 +1,87 @@
+{
+ "s1_failing.png": [
+  "1 No fit guidance and no size list: the shopper guesses a compression sizeF3",
+  "2 Most colours hidden behind “Show More”F6"
+ ],
+ "s2_failing.png": [
+  "1 Every colour shows “(Out of Stock)”F1",
+  "2 No size list, no width option, no fit guidanceF3",
+  "3 “Not slip-resistant” only inside the collapsed customer Q&AF4"
+ ],
+ "s3_failing.png": [
+  "1 No machine-readable stock, no pickup optionF1",
+  "2 “Sale” tag with no sale priceF7",
+  "3 Colours hidden behind “Show More”F6"
+ ],
+ "s4_failing.png": [
+  "1 No store stock, no pickup or ship-from-store choiceF1",
+  "2 One option: standard shipping from the warehouseF1"
+ ],
+ "s5_failing.png": [
+  "1 Every colour “(Out of Stock)”, with no alternative offeredF1",
+  "2 Fit described two ways on one pageF3"
+ ],
+ "s6_failing.png": [
+  "1 Extra code stacked on an already-reduced sale priceF7",
+  "2 Discount applied with no margin checkF7"
+ ],
+ "s7_failing.png": [
+  "1 Keyword search on names only: no activity filter, no assistantClaim guard"
+ ],
+ "s8_failing.png": [
+  "1 No price shownF2",
+  "2 Add to Bag still works with no priceF2"
+ ],
+ "s1_turnaround.png": [
+  "1 One merchandiser-approved fit classF3",
+  "2 Fit confidence and return risk from the rules engine",
+  "3 Why the risk is high, from the PIM",
+  "4 High return risk → hand-off to a fit specialist"
+ ],
+ "s2_turnaround.png": [
+  "1 Size advice from the PIM: half size upF3",
+  "2 Wide (D) listed as a structured option",
+  "3 High return risk → fit specialist before ordering"
+ ],
+ "s3_turnaround.png": [
+  "1 Store availability from simulated stock, always labelledF1",
+  "2 Pickup offered by the routing rule; never a delivery dateF1"
+ ],
+ "s4_turnaround.png": [
+  "1 Ship-from-store from simulated store stock, chosen by the routing rule; no delivery dateF1",
+  "3 Bundle role from the feed (add-on)"
+ ],
+ "s5_turnaround.png": [
+  "1 No store has stock (simulated): pickup is not offeredF1",
+  "2 Ship from the distribution centre instead; never a dateF1",
+  "3 One fit class instead of two descriptionsF3"
+ ],
+ "s6_turnaround.png": [
+  "1 HeatGear: capped below the B-tier cap by the modeled-GM floorF7",
+  "2 Crossback: B-tier capF7",
+  "3 Rival hoodie (C-tier): no discountF7",
+  "4 One code per order, from the promo table"
+ ],
+ "s7_turnaround.png": [
+  "2 Verified claim badge: water-resistant, not waterproofClaim guard",
+  "3 Assistant answer passed the guardrail gateway, with its sourceClaim guard"
+ ],
+ "s8_turnaround.png": [
+  "1 Price being verified — notify me; no add-to-cartF2",
+  "2 Blocked pending data: sent to merchandisingF2",
+  "3 Water-resistant, not waterproof"
+ ],
+ "grid_s4_failing": [
+  "2 One option: standard shipping from the warehouseF1"
+ ],
+ "grid_s4_turnaround": [
+  "1 Ship-from-store from simulated store stock, chosen by the routing rule; no delivery dateF1"
+ ],
+ "grid_s5_failing": [
+  "1 Every colour “(Out of Stock)”, with no alternative offeredF1",
+  "2 Fit described two ways on one pageF3"
+ ],
+ "grid_s5_turnaround": [
+  "2 Ship from the distribution centre instead; never a dateF1"
+ ]
+}

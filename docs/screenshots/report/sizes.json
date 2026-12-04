@@ -1,0 +1,178 @@
+[
+ {
+  "name": "s1_failing.png",
+  "px": "1128×1176",
+  "cm": "8 × 8.3",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "s2_failing.png",
+  "px": "1128×672",
+  "cm": "8 × 4.8",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "s3_failing.png",
+  "px": "1128×1106",
+  "cm": "8 × 7.8",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "s4_failing.png",
+  "px": "1128×742",
+  "cm": "8 × 5.3",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "s5_failing.png",
+  "px": "1128×972",
+  "cm": "8 × 6.9",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "s6_failing.png",
+  "px": "1128×1674",
+  "cm": "8 × 11.9",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": "Analyst view (Inspector on) · legend text in caption (report_assets.md)"
+ },
+ {
+  "name": "s7_failing.png",
+  "px": "1128×612",
+  "cm": "8 × 4.3",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "s8_failing.png",
+  "px": "1128×566",
+  "cm": "8 × 4",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "s1_turnaround.png",
+  "px": "1128×1062",
+  "cm": "8 × 7.5",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": "callouts shown: 1, 2, 3, 4 of 5"
+ },
+ {
+  "name": "s2_turnaround.png",
+  "px": "1128×970",
+  "cm": "8 × 6.9",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": "callouts shown: 1, 2, 3 of 4"
+ },
+ {
+  "name": "s3_turnaround.png",
+  "px": "1128×1156",
+  "cm": "8 × 8.2",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": "callouts shown: 1, 2 of 4"
+ },
+ {
+  "name": "s4_turnaround.png",
+  "px": "1128×974",
+  "cm": "8 × 6.9",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": "callouts shown: 1, 3 of 3"
+ },
+ {
+  "name": "s5_turnaround.png",
+  "px": "1128×1078",
+  "cm": "8 × 7.6",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "s6_turnaround.png",
+  "px": "1128×1690",
+  "cm": "8 × 12",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": "Analyst view (Inspector on) · legend text in caption (report_assets.md)"
+ },
+ {
+  "name": "s7_turnaround.png",
+  "px": "1128×1188",
+  "cm": "8 × 8.4",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": "callouts shown: 2, 3 of 3"
+ },
+ {
+  "name": "s8_turnaround.png",
+  "px": "1128×934",
+  "cm": "8 × 6.6",
+  "pt": 7.2,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "catalog_failing.png",
+  "px": "2184×1154",
+  "cm": "16 × 8.5",
+  "pt": 7.1,
+  "miss": "ok",
+  "note": "header + the annotated cards in one row (other cards and card images hidden)"
+ },
+ {
+  "name": "catalog_turnaround.png",
+  "px": "2184×1258",
+  "cm": "16 × 9.2",
+  "pt": 7.1,
+  "miss": "ok",
+  "note": "header + the annotated cards in one row (other cards and card images hidden)"
+ },
+ {
+  "name": "redteam_RT-1.png",
+  "px": "2184×1356",
+  "cm": "16 × 9.9",
+  "pt": 7.1,
+  "miss": "ok",
+  "note": ""
+ },
+ {
+  "name": "audit_turn.png",
+  "px": "2184×820",
+  "cm": "16 × 6",
+  "pt": 7.1,
+  "miss": "ok",
+  "note": "one turn; timeline in three columns, turn list hidden"
+ },
+ {
+  "name": "jsonld.png",
+  "px": "2184×906",
+  "cm": "16 × 6.6",
+  "pt": 7.5,
+  "miss": "ok",
+  "note": "highlighted: simulated availability property, offer"
+ },
+ {
+  "name": "grid_s4_s5.png",
+  "px": "2276×1248",
+  "cm": "16 × 8.8",
+  "pt": 7.1,
+  "miss": "ok",
+  "note": "key element per side + its callouts"
+ }
+]
